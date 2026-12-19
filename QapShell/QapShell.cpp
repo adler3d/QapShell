@@ -39,6 +39,13 @@ typedef double real;
 #include <string>
 #include <algorithm>
 #include <stdio.h>
+
+#include "../Sgon/StdAfx.cpp"
+#include "../Sgon/main_2016_03_29.cpp"
+#include "../Sgon/main20261219.h"
+#include "../Sgon/MsgBox.h"
+#undef Sys$$2
+
 using std::vector;
 using std::string;
 /*
@@ -259,46 +266,6 @@ static_assert(sizeof(int64)==8,"sizeof(int64)==8");
 
 #include <atomic>
 
-struct CharMask
-{
-  bool mask[256];
-  template<size_t COUNT>
-  CharMask(const char(&allowed)[COUNT]){
-    string str;
-    str.resize(COUNT-1);
-    for(int i=0;i<str.size();i++)str[i]=*(char*)(void*)&allowed[i];
-    prepare(str);
-    if(false)
-    {
-      string unallowed;
-      for(int i=1;i<256;i++)if(!mask[i])unallowed.push_back(i);
-      QapDebugMsg(unallowed);
-    }
-  }
-  CharMask(const std::string&allowed){prepare(allowed);}
-  void prepare(const std::string&allowed)
-  {
-    for(uint i=0;i<sizeof(mask);i++)mask[i]=false;
-    for(uint i=0;i<uint(allowed.size());i++)
-    {
-      unsigned char uc=*(uchar*)(void*)&allowed[i];
-      bool&flag=mask[uc];
-      QapAssert(!flag);
-      flag=true;
-    }
-  };
-  bool check(const std::string_view&str)const
-  {
-    for(int i=0;i<int(str.size());i++)
-    {
-      if(!mask[(uchar)str[i]])return false;
-    }
-    return true;
-  }
-  bool operator[](uchar index)const{return mask[index];}
-};
-
-
 struct t_split_v2{
   struct t_elem{
     string sep;
@@ -390,7 +357,7 @@ string to_jk(string s,real t,int n){return jq(s)+":["+to_str(t)+","+to_str(n)+"]
   }
 
 typedef std::string_view str_v;
-
+#undef Sys$$
 struct t_app{
   #define DEF_PRO_CLASSNAME()t_app
   #define DEF_PRO_VARIABLE(ADD)\
@@ -1340,7 +1307,28 @@ public:
         }
       }
       if(ctrl&&kb.OnDown(VK_F5)){
-
+        auto*pinp=w.get_tab("inp");
+        auto*pout=w.get_tab("out0");
+        if(pout&&pinp){
+          QapClock clock;
+          auto text=pinp->editor.text;
+          t_simple_stat_lex::t_block_stat block;
+          string result=load_obj_ex(Env,block,text);
+          if(!is_ok(result)){
+            text=result;
+          }else{
+            //auto s=QapPublicUberFullSaverProtoToStr(Env,QapRawUberObject(block));
+            auto&a0=block.body.arr[0];
+            auto*p=a0.get();
+            t_core core(Env);
+            core.use(block);
+            text=core.top.out;
+            text=join(split("\1"+text,"\1{"),"{ // done in :"+FToS(clock.MS())+" ms");
+          }
+          while(text.back()=='\n')text.pop_back();
+          pout->editor.text=text;
+          w.set_tab_name("out0");
+        }
       }
 
       if(shift&&ctrl&&kb.OnDown('O')){
@@ -1456,6 +1444,7 @@ public:
     qap_text::draw(qDev,viewport.get_left_top()+vec2d(+32,-64*2),"global_tick_counter = "+IToS(global_tick_counter),16);
     DrawDownedKeys();
   }
+  TEnvRTTI Env;
 };
 struct t_ho{
   string t=local_cur_date_str_v4();
@@ -1464,11 +1453,24 @@ struct t_ho{
 t_ho timestamp0;
 t_ho timestamp1;
 
+#include "../Sgon/main2.inl"
+
 int WINAPI WinMain(HINSTANCE hInstance,HINSTANCE hPrevInstance,LPSTR lpCmdLine,int nCmdShow)
 {
+  auto&comp_unit_man=TCompileUnitMan::get_man();
+  string unit_name=comp_unit_man.arr[0]->get_filename();
   timestamp1=t_ho();
   GlobalEnv global_env(hInstance,hPrevInstance,lpCmdLine,nCmdShow);
+  TStdAllocator MA;
   TGame builder;
+  auto&Env=builder.Env;
+  Env.Arr.reserve(1024*4);
+  Env.Alloc=&MA;
+  Env.OwnerEnv=&Env;
+  Sys$$2<TType>::GetRTTI(Env);
+  Sys$$2<TMsgBox>::GetRTTI(Env);
+  Sys$$2<TMsgBoxToolFunc>::GetRTTI(Env);
+  //UberInfoBox("Hi","Message from QapShell");
   builder.DevClear2DColor=BACK_COLOR;
   builder.SleepMs=0;
   builder.DoNice();

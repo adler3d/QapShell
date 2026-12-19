@@ -5399,7 +5399,7 @@ public:
   int64 freq,beg,tmp;
   bool run;
 public:
-  QapClock(){QueryPerformanceFrequency((LARGE_INTEGER*)&freq);run=false;tmp=0;}
+  QapClock(){QueryPerformanceFrequency((LARGE_INTEGER*)&freq);run=false;tmp=0;Start();}
   void Start(){QueryPerformanceCounter((LARGE_INTEGER*)&beg);run=true;}
   void Stop(){QueryPerformanceCounter((LARGE_INTEGER*)&tmp);run=false;tmp-=beg;}
   double Time(){if(run)QueryPerformanceCounter((LARGE_INTEGER*)&tmp);return run?double(tmp-beg)/double(freq):double(tmp)/double(freq);}
