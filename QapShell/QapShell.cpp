@@ -28,7 +28,7 @@
 #define tab_name_size_limit 128
 
 #define _CRT_SECURE_NO_WARNINGS
-
+#define QAP_DEBUG
 #include "QapLite.h"
 #include "TQapGameV2.inl"
 #include <mmsystem.h>
@@ -44,7 +44,8 @@ typedef double real;
 #include "../Sgon/main_2016_03_29.cpp"
 #include "../Sgon/main20261219.h"
 #include "../Sgon/MsgBox.h"
-//#include "../SgonFromAsmCppLike2026\main_2016_06_27.cpp"
+#include "../Sgon/QapStrFinder.inl"
+#include "../SgonFromAsmCppLike2026/main_2016_06_27.cpp"
 #undef Sys$$2
 
 using std::vector;
@@ -1310,6 +1311,9 @@ public:
       if(ctrl&&kb.OnDown(VK_F5)){
         auto*pinp=w.get_tab("inp");
         auto*pout=w.get_tab("out0");
+        w.set_tab_name("out0");
+        //auto*pout=w.get_tab("out0");
+        string cpplike_ms,asmlike_ms;
         if(pout&&pinp){
           QapClock clock;
           auto text=pinp->editor.text;
@@ -1317,6 +1321,7 @@ public:
           string result=load_obj_ex(Env,block,text);
           if(!is_ok(result)){
             text=result;
+            goto end;
           }else{
             //auto s=QapPublicUberFullSaverProtoToStr(Env,QapRawUberObject(block));
             auto&a0=block.body.arr[0];
@@ -1324,11 +1329,56 @@ public:
             t_core core(Env);
             core.use(block);
             text=core.top.out;
-            text=join(split("\1"+text,"\1{"),"{ // done in :"+FToS(clock.MS())+" ms");
+            cpplike_ms="// CppLike::V3::done in :"+FToS(clock.MS())+" ms";
+            //text=join(split("\1"+text,"\1{"),"{ "+cpplike_ms);
+            clock.Start();
           }
           while(text.back()=='\n')text.pop_back();
+          {
+            t_asmcpplike2016 tree;
+            result=load_obj_ex(Env,tree,text);
+            if(!is_ok(result)){
+              text=result+"\n//cpplike:\n"+text;
+            }else{
+              //auto s=QapPublicUberFullSaverProtoToStr(Env,QapRawUberObject(block));
+              //auto&a0=block.body.arr[0];
+              //auto*p=a0.get();
+              t_asm_core core(Env);
+              #define F(CODE)core.emit(#CODE)
+              F(jmp("begin"););
+              core.use(tree);
+              F(label("begin");{VAR("int",var_eax);pushlea(var_eax);push(ecx);call("func_main(int)");add(esp,2);mov(eax,var_eax);}mov(err,1););
+              #undef F
+              auto out=join(core.out,"\n");
+              asmlike_ms="// AsmLike::done in :"+FToS(clock.MS())+" ms";
+              clock.Start();
+              auto&cs2=(t_asm_core_stage2&)core;cs2.update_cmds();
+              bool fail=false;
+              for(int i=0;i<core.out.size();i++){
+                auto&ex=core.out[i];
+                t_asm_core::t_cmd_stat obj;
+                auto result=load_obj_ex(Env,obj,ex);
+                if(!is_ok(result)){
+                  text=result+"\ninternal asm transform failed at line "+IToS(i)+". internal asm:"+out+"\n//asmlike:\n"+text;
+                  fail=true;
+                  break;
+                }
+                cs2.use(obj);
+                if(cs2.fails.size()){
+                  text="asm_core_stage2::fails:"+cs2.fails+"\n"+result+"\ninternal asm transform failed at line "+IToS(i)+". internal asm:"+out+"\n//asmlike:\n"+text;
+                  fail=true;
+                  break;
+                }
+              }
+              if(!fail){
+                auto lines=join(core.lines,"\n");
+                //auto cmds_types=join(core.cmds_types,"\n");
+                text="/* // "+cpplike_ms+" -> "+asmlike_ms+" -> // mashkod::done in :"+FToS(clock.MS())+" ms\n"+lines+"\n*/\n"+out;
+              }
+            }
+          }
+          end:
           pout->editor.text=text;
-          w.set_tab_name("out0");
         }
       }
 

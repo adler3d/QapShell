@@ -1,9 +1,19 @@
 
-struct CharMask
-{
+class CharMask{
+public:
   bool mask[256];
+  CharMask(CharMask&&ref){for(uint i=0;i<sizeof(mask);i++)mask[i]=ref.mask[i];}
+  CharMask(){for(uint i=0;i<sizeof(mask);i++)mask[i]=false;}
+public:
+  static CharMask fromStr(const string&str)
+  {
+    CharMask tmp;
+    tmp.prepare(str);
+    return std::move(tmp);
+  }
+public:
   template<size_t COUNT>
-  CharMask(const char(&allowed)[COUNT]){
+  explicit CharMask(const char(&allowed)[COUNT]){
     string str;
     str.resize(COUNT-1);
     for(int i=0;i<str.size();i++)str[i]=*(char*)(void*)&allowed[i];
@@ -21,7 +31,7 @@ struct CharMask
     for(uint i=0;i<sizeof(mask);i++)mask[i]=false;
     for(uint i=0;i<uint(allowed.size());i++)
     {
-      unsigned char uc=*(uchar*)(void*)&allowed[i];
+      unsigned char uc=uchar(allowed[i]);
       bool&flag=mask[uc];
       QapAssert(!flag);
       flag=true;
@@ -32,6 +42,18 @@ struct CharMask
     for(int i=0;i<int(str.size());i++)
     {
       if(!mask[(uchar)str[i]])return false;
+    }
+    return true;
+  }
+  bool check(const std::string&str)const
+  {
+    auto n=str.size();
+    if(!n)return true;
+    const auto*p=&str[0];
+    auto e=p+n;
+    for(;p<e;p++)
+    {
+      if(!mask[uchar(*p)])return false;
     }
     return true;
   }

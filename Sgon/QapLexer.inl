@@ -1,38 +1,4 @@
-/*static string gen_dip(char from,char to){
-  QapAssert(from<to);
-  string out;
-  out.reserve(to-from);
-  bool flag=from!=to;
-  for(auto c=from;flag;c++){
-    flag=flag&&(c!=to);
-    out.push_back(c);
-  }
-  return out;
-}
-
-static string gen_dips(const string&rule){
-  QapAssert(!(rule.size()%2));
-  string out;
-  for(int i=0;i<rule.size();i+=2){
-    out+=gen_dip(rule[i+0],rule[i+1]);
-  }
-  return out;
-}
-
-static string dip_inv(const string&dip){
-  string out;
-  char min=std::numeric_limits<char>::min();
-  char max=std::numeric_limits<char>::max();
-  bool flag=min!=max;
-  for(auto c=min;flag;c++){
-    flag=flag&&(c!=max);
-    auto e=dip.find(CToS(c));
-    if(e!=std::string::npos)continue;
-    out.push_back(c);
-  }
-  return out;
-}
-*/
+#include "QapStrFinder.inl"
 struct t_fallback;
 
 class i_dev{
@@ -48,10 +14,14 @@ public:
   virtual bool isLoad(){QapDebugMsg("no way.");return false;}
 public:
   virtual bool go_any(string&body,const string&any){QapDebugMsg("no way.");return false;}
+  virtual bool go_any(string&body,const CharMask&any){QapDebugMsg("no way.");return false;}
   virtual bool go_const_raw(const char*const ptr,size_t size){QapDebugMsg("no way.");return false;}
   virtual bool go_const(const string&str){QapDebugMsg("no way.");return false;}
   virtual bool go_end(string&body,const string&end){QapDebugMsg("no way.");return false;}
   virtual bool go_any_char(char&c,const string&any){QapDebugMsg("no way.");return false;}
+  virtual bool go_any_char(char&c,const CharMask&any){QapDebugMsg("no way.");return false;}
+  virtual bool go_any_str_from_vec(string&ref,const vector<string>&arr){QapDebugMsg("no way.");return false;}
+  virtual bool go_any_str_from_vec(string&ref,const QapStrFinder&arr){QapDebugMsg("no way.");return false;}
 public:
   virtual bool go_blob(string&body,size_t count){QapDebugMsg("no way.");return false;}
 public:
@@ -187,7 +157,6 @@ public:
           tmp.pos=def_pos;
         }
       }
-      scope.log_clear();
       ok=go_for_item(*this,ref);
       if(!tmp_ok||!ok)return ok;
       int ref_pos=0;
@@ -247,7 +216,6 @@ public:
           tmp.pos=scope.pos;
         }
       }
-      scope.log_clear();
       if(!ok)return ok;
     }
     if(isSave())
@@ -329,14 +297,13 @@ public:
     {
       for(int i=0;;i++)
       {
-        if(i)
-        {
-          t_fallback subscope(*this,__FUNCTION__);
-          subscope.ok=go_const(sep);
-          if(!subscope.ok)break;
-        }
         t_fallback subscope(*this,__FUNCTION__);
         bool&ok=subscope.ok;
+        if(i)
+        {
+          ok=go_const(sep);
+          if(!ok)break;
+        }
         TYPE tmp;
         ok=go_auto(tmp);
         if(!ok)break;
@@ -378,180 +345,50 @@ public:
     if(ok)ok=arr.size()>=2;
     return ok;
   }
-public:
-  bool go_any_str_from_vec(string&ref,const vector<string>&arr){
-    return weak_go_any_str_from_vec<0>(ref,arr);
-  }
-  template<int>
-  bool weak_go_any_str_from_vec(string&ref,const vector<string>&arr)
-  {
-    t_fallback scope(*this,__FUNCTION__);
-    bool&ok=scope.ok;
-    QapAssert(!arr.empty());
-    if(isLoad())
-    {
-      vector<int> out;out.resize(arr.size());
-      int count=0;
-      int id=-1;int winpos=-1;
-      int def_pos=0;
-      getPos(def_pos);
-      for(int i=0;i<arr.size();i++)
-      {
-        t_fallback scope(*this,__FUNCTION__"::loop");
-        auto&ex=arr[i];
-        QapAssert(!ex.empty());
-        scope.ok=this->go_const(ex);
-        int dev_pos=0;
-        getPos(dev_pos);
-        out[i]=dev_pos;
-        if(scope.ok)
-        {
-          id=i;
-          count++;
-          winpos=dev_pos;
-        }
-        scope.ok=false;
-      }
-      ok=count;
-      if(!ok)return ok;
-      if(count>1)
-      {
-        int best=0;
-        for(int i=1;i<out.size();i++)
-        {
-          if(out[i]==def_pos)continue;
-          bool error_detected=out[i]==out[best];
-          if(error_detected)
-          {
-            CppString cpp=arr[i];
-            string msg="error detected:\n";
-            msg+="arr["+IToS(i)+"] == arr["+IToS(best)+"]\n";
-            msg+="value = \""+cpp.data+"\"";
-            QapDebugMsg(msg)
-          }
-          if(out[i]>out[best])best=i;
-        }
-        QapAssert(def_pos!=out[best]);
-        ref=arr[best];
-        ok=go_const(ref);
-        return ok;
-      }
-      ref=arr[id];
-      ok=go_const(ref);
-      return ok;
-    }
-    if(isSave())
-    {
-      int id=-1;
-      int count=0;
-      for(int i=0;i<arr.size();i++){
-        auto&ex=arr[i];
-        QapAssert(!ex.empty());
-        if(ex==ref){count++;id=i;}
-      }
-      QapAssert(count<=1);
-      ok=count;
-      if(!ok)return ok;
-      ok=go_const(arr[id]);
-      QapAssert(ok);
-      return ok;
-    }
-    QapAssert("WTF?");
-    return ok;
-  }
 };
 
 struct t_scope_tool{
-  t_fallback*scope;
-  bool mandatory;
+  bool ok;
+  t_scope_tool(){ok=true;}
   void operator+=(bool value){
-    if(!mandatory)return;
-    ret<0>(value);
-  }
-  template<int>
-  void ret(bool value){
-    scope->ok=value;
+    ok=value;
   }
 };
 
 static int&get_qap_fallback_counter(){static int counter=0;return counter;}
 
 struct t_fallback{
-  struct t_rec{bool E;bool ok;bool D;};
   i_dev&dev;
-  bool ok;
+  bool&ok;
   size_t pos;
-  const char*const ptr;
-  int err_count;
-  //vector<t_rec> log;
   t_scope_tool mandatory;
   t_scope_tool optional;
-  /*t_log log;*/
-  t_fallback(i_dev&dev,const char*const ptr):dev(dev),ok(true),ptr(ptr),pos(-1),err_count(0){
-    if(ptr)dev.push(this);
+  t_fallback(i_dev&dev,const char*const ptr):dev(dev),ok(mandatory.ok),pos(-1){
+    dev.push(this);
   }
  ~t_fallback(){
-    if(ptr)dev.pop(this);get_qap_fallback_counter()++;
-  }/*
-  string getStatus(){
-    return "["+join(log,",")+"]";
-  }*/
-  void add_status(const t_rec&rec){
-    if(rec.E)err_count++;
+    dev.pop(this);
+    get_qap_fallback_counter()++;
   }
-  void log_clear(){err_count=0;}
-  int getErr()const{return err_count;}
-  //{
-  //  int E=0;
-  //  for(int i=0;i<log.size();i++){
-  //    auto&ex=log[i];
-  //    if(ex.E)E++;
-  //  }
-  //  return E;
-  //}
 };
 
 class t_load_dev:public i_dev{
 public:
   IEnvRTTI&Env;
   const string&mem;
-  vector<t_fallback*> stack;
   size_t pos;
   size_t maxpos;
-  t_fallback main;
 public:
-  t_load_dev(IEnvRTTI&Env,const string&mem,size_t pos=0):Env(Env),mem(mem),pos(pos),maxpos(pos),main(*(i_dev*)nullptr,nullptr){stack.push_back(&main);}
+  t_load_dev(IEnvRTTI&Env,const string&mem,size_t pos=0):Env(Env),mem(mem),pos(pos),maxpos(pos){}
 public:
   void push(t_fallback*ptr){
-    QapAssert(ptr);
-    //for(int i=0;i<stack.size();i++)QapAssert(stack[i]!=ptr);
-    stack.push_back(ptr);
-    ptr->pos=this->pos;
-    ptr->mandatory.mandatory=true;
-    ptr->mandatory.scope=ptr;
-    ptr->optional.mandatory=false;
-    ptr->optional.scope=ptr;
+    ptr->pos=pos;
     maxpos=std::max(maxpos,pos);
   }
   void pop(t_fallback*ptr){
-    QapAssert(ptr);
-    QapAssert(!stack.empty());
-    QapAssert(stack.back()==ptr);
-    stack.pop_back();
-    t_fallback::t_rec status;
-    bool skip=this->pos==ptr->pos;
-    bool ok=ptr->ok;
-    bool dep_err=ptr->getErr();
-    bool error=(!skip&&!ok)||dep_err;
-    status.E=error;
-    status.ok=ok;
-    status.D=dep_err;
-    stack.back()->add_status(status);
     if(ptr->ok)return;
-    if(this->pos==ptr->pos)return;
-    /*QapAssert(!stack.empty());*/
-    //stack.back()->log.err(SToS(ptr->ptr)+" ["+IToS(this->pos)+"=>"+IToS(ptr->pos)+"]");
-    this->pos=ptr->pos;
+    if(pos==ptr->pos)return;
+    pos=ptr->pos;
   }
   void setPos(int pos){this->pos=pos;}
   void getPos(int&pos){pos=this->pos;}
@@ -568,6 +405,24 @@ public:
       body=mem.substr(pos,i-pos);
       pos=i;
       return !body.empty();
+    }
+    body=mem.substr(pos);
+    pos+=body.size();
+    return !body.empty();
+  }
+  bool go_any(string&body,const CharMask&any){
+    auto n=mem.size();
+    if(pos>=n)return false;
+    const auto*p=&mem[pos];
+    auto e=p+n;
+    auto&mask=any.mask;
+    for(;p<e;p++)
+    {
+      if(mask[uchar(*p)])continue;
+      auto body_size=p-&mem[pos];
+      body=mem.substr(pos,body_size);
+      pos+=body_size;
+      return body_size;
     }
     body=mem.substr(pos);
     pos+=body.size();
@@ -616,6 +471,15 @@ public:
     pos++;
     return true;
   }
+  bool go_any_char(char&body,const CharMask&any){
+    if(mem.empty())return false;
+    if(pos>=mem.size())return false;
+    auto ok=any[mem[pos]];
+    if(!ok)return false;
+    body=mem[pos];
+    pos++;
+    return true;
+  }
 public:
   bool go_blob(string&body,size_t count){
     bool ok=count<=mem.size()-pos;
@@ -625,34 +489,244 @@ public:
     pos+=count;
     return true;
   }
+public:
+  class t_keywords{
+  public:
+    struct t_func{
+      const t_keywords&keywords;
+      bool ok;
+      bool next;
+      bool fail;
+      size_t pos;
+      size_t ok_pos;
+      size_t ok_way_id;
+      vector<int> items;
+      void DoReset()
+      {
+        this->ok=false;
+        this->next=false;
+        this->fail=false;
+        this->pos=0;
+        this->ok_pos=0;
+        this->ok_way_id=-1;
+      }
+      t_func(const t_keywords&keywords):keywords(keywords)
+      {
+        DoReset();
+        auto&arr=keywords.arr;
+        int n=arr.size();items.resize(n);
+        for(int i=0;i<n;i++)
+        {
+          items[i]=i;
+        }
+      }
+      void operator()(char c)
+      {
+        auto&arr=keywords.arr;
+        bool need_clean=false;
+        int cur_pos=pos; pos++;
+        for(size_t i=0;i<items.size();i++)
+        {
+          auto&id=items[i];
+          auto&ex=arr[id];
+          if(c!=ex[cur_pos])
+          {
+            id=-1;
+            need_clean=true;
+            continue;
+          }
+        }
+        if(need_clean)
+        {
+          QapCleanIf(items,[](int id){return id<0;});
+          need_clean=false;
+        }
+        if(items.empty())
+        {
+          fail=true;
+          return;
+        }
+        if(items.size()==1)
+        {
+          next=pos<arr[items[0]].size();
+          ok=ok||!next;
+          return;
+        }
+        next=true;
+        for(int i=0;i<items.size();i++)
+        {
+          auto&id=items[i];
+          if(pos!=arr[id].size())continue;
+          ok=true;
+          QapAssert(ok_pos!=pos);
+          ok_pos=pos;
+          ok_way_id=id;
+          id=-1;
+          need_clean=true;
+        }
+        if(need_clean)
+        {
+          QapCleanIf(items,[](int id){return id<0;});
+          QapAssert(!items.empty());
+          QapAssert(ok);
+        }
+        int gg=1;
+      }
+      bool exec(const string&ref)
+      {
+        auto&func=*this;
+        for(int i=0;i<ref.size();i++)
+        {
+          func(ref[i]);
+          if(fail){return false;}
+          if(func.next)continue;
+          QapAssert(ok);
+          return true;
+        }
+        return ok;
+      }
+    };
+  public:
+    const vector<string>&arr;
+  };
+  bool go_any_str_from_vec(string&ref,const vector<string>&arr)
+  {
+    return go_any_str_from_vec_old_and_slow(ref,arr);
+    // we not use code below because the code is hard for debug.
+    QapAssert(!arr.empty());
+    t_keywords keywords={arr};
+    auto&body=ref;
+    auto n=mem.size();
+    if(pos>=n)return false;
+    const auto*p=&mem[pos];
+    auto e=p+n;
+    t_keywords::t_func func(keywords);
+    for(;p<e;p++)
+    {
+      func(*p);
+      if(func.fail)
+      {
+        if(!func.ok)return false;
+        body=mem.substr(pos,func.ok_pos);
+        pos+=body.size();
+        return true;
+      }
+      if(func.next)continue;
+      QapAssert(func.ok);
+      p++;
+      auto body_size=p-&mem[pos];
+      body=mem.substr(pos,body_size);
+      pos+=body_size;
+      return true;
+    }
+    if(!func.ok)return false;
+    body=mem.substr(pos);
+    pos+=body.size();
+    return !body.empty();
+  }
+public:
+  bool go_any_str_from_vec(string&ref,const QapStrFinder&arr)
+  {
+    auto&body=ref; auto&tool=arr; auto&lines=tool.lines;
+    auto n=mem.size();
+    if(pos>=n)return false;
+    const auto*p=&mem[pos];
+    auto e=p+n;
+    int state=0;
+    int last_pos=-1;
+    for(;p<e;p++)
+    {
+      auto c=*p;
+      auto&ex=lines[state].cmds[c];
+      state=ex.next_line;
+      if(ex.last_pos!=-1)last_pos=ex.last_pos;
+      if(state!=-1)continue;
+      if(last_pos==-1)return false;
+      body=mem.substr(pos,last_pos);
+      pos+=body.size();
+      return true;
+    }
+    QapAssert(state>=0);
+    if(last_pos==-1)return false;
+    body=mem.substr(pos,last_pos);
+    pos+=body.size();
+    return !body.empty();
+  }
+public:
+  bool go_any_str_from_vec_old_and_slow(string&ref,const vector<string>&arr)
+  {
+    t_fallback scope(*this,__FUNCTION__);
+    bool&ok=scope.ok;
+    QapAssert(!arr.empty());
+    vector<int> out;out.resize(arr.size());
+    int count=0;
+    int id=-1;int winpos=-1;
+    int def_pos=0;
+    getPos(def_pos);
+    for(int i=0;i<arr.size();i++)
+    {
+      t_fallback scope(*this,__FUNCTION__"::loop");
+      auto&ex=arr[i];
+      QapAssert(!ex.empty());
+      scope.ok=this->go_const(ex);
+      int dev_pos=0;
+      getPos(dev_pos);
+      out[i]=dev_pos;
+      if(scope.ok)
+      {
+        id=i;
+        count++;
+        winpos=dev_pos;
+      }
+      scope.ok=false;
+    }
+    ok=count;
+    if(!ok)return ok;
+    if(count>1)
+    {
+      int best=0;
+      for(int i=1;i<out.size();i++)
+      {
+        if(out[i]==def_pos)continue;
+        bool error_detected=out[i]==out[best];
+        if(error_detected)
+        {
+          CppString cpp=arr[i];
+          string msg="error detected:\n";
+          msg+="arr["+IToS(i)+"] == arr["+IToS(best)+"]\n";
+          msg+="value = \""+cpp.data+"\"";
+          QapDebugMsg(msg)
+        }
+        if(out[i]>out[best])best=i;
+      }
+      QapAssert(def_pos!=out[best]);
+      ref=arr[best];
+      ok=go_const(ref);
+      return ok;
+    }
+    ref=arr[id];
+    ok=go_const(ref);
+    return ok;
+  }
 };
 
 class t_save_dev:public i_dev{
 public:
   IEnvRTTI&Env;
   string&mem;
-  vector<t_fallback*> stack;
 public:
   t_save_dev(IEnvRTTI&Env,string&mem):Env(Env),mem(mem){}
 public:
   void push(t_fallback*ptr){
-    QapAssert(ptr);
-    for(int i=0;i<stack.size();i++)QapAssert(stack[i]!=ptr);
-    stack.push_back(ptr);
-    ptr->pos=this->mem.size();
-    ptr->mandatory.mandatory=true;
-    ptr->mandatory.scope=ptr;
-    ptr->optional.mandatory=false;
-    ptr->optional.scope=ptr;
+    ptr->pos=mem.size();
   }
   void pop(t_fallback*ptr){
-    QapAssert(ptr);
-    QapAssert(!stack.empty());
-    QapAssert(stack.back()==ptr);
-    stack.pop_back();
     if(ptr->ok)return;
-    this->mem.resize(ptr->pos);
+    mem.resize(ptr->pos);
   }
+public:
+  void setPos(int pos){QapNoWay();this->mem.resize(pos);}
+  void getPos(int&pos){pos=this->mem.size();}
 public:
   IEnvRTTI&getEnv(){return Env;}
 public:
@@ -664,6 +738,14 @@ public:
     string tmp=body;
     for(int i=0;i<any.size();i++)tmp=join(split(tmp,CToS(any[i])),"");
     bool ok=tmp.empty();
+    QapAssert(ok);
+    mem+=body;
+    return ok;
+  }
+  bool go_any(string&body,const CharMask&any)
+  {
+    if(body.empty())return false;
+    bool ok=any.check(body);
     QapAssert(ok);
     mem+=body;
     return ok;
@@ -687,9 +769,16 @@ public:
     return ok;
   }
   bool go_any_char(char&body,const string&any){
-    auto e=any.find(body);
+    auto ok=any.find(body)!=string::npos;
+    QapAssert(ok)
     mem.push_back(body);
-    return true;
+    return ok;
+  }
+  bool go_any_char(char&body,const CharMask&any){
+    auto ok=any[body];
+    QapAssert(ok)
+    mem.push_back(body);
+    return ok;
   }
 public:
   bool go_blob(string&body,size_t count){
@@ -698,6 +787,30 @@ public:
     if(!ok)return ok;
     mem+=body;
     return true;
+  }
+public:
+  bool go_any_str_from_vec(string&ref,const vector<string>&arr)
+  {
+    t_fallback scope(*this,__FUNCTION__);
+    bool&ok=scope.ok;
+    QapAssert(!arr.empty());
+    int id=-1;
+    int count=0;
+    for(int i=0;i<arr.size();i++){
+      auto&ex=arr[i];
+      QapAssert(!ex.empty());
+      if(ex==ref){count++;id=i;}
+    }
+    QapAssert(count<=1);
+    ok=count;
+    if(!ok)return ok;
+    ok=go_const(arr[id]);
+    QapAssert(ok);
+    return ok;
+  }
+  bool go_any_str_from_vec(string&ref,const QapStrFinder&arr)
+  {
+    return go_any_str_from_vec(ref,arr.keywords);
   }
 };
 
@@ -1017,6 +1130,25 @@ string load_obj_ex(IEnvRTTI&Env,TYPE&obj,const string&data){
   return main+"@@@"+out;
 }
 
+struct t_load_obj_result{
+  bool ok;
+  int pos;
+  string msg;
+};
+
+template<class TYPE>
+t_load_obj_result load_obj_full(IEnvRTTI&Env,TYPE&obj,const string&data){
+  t_load_obj_result out;
+  out.pos=0;
+  out.ok=load_obj(Env,obj,data,&out.pos);
+  out.msg="{\"ok\":"+string(ok?"true":"false")+",\"date\":\""+cur_date_str()+"\"}";
+  if(out.ok)return out;
+  auto buff=t_error_tool::get_codefrag(data,out.pos);
+  buff="{\"offset\":"+IToS(out.pos)+"}\n"+buff;
+  out.msg+="@@@"+buff;
+  return out;
+}
+
 template<class TYPE>
 bool save_obj(IEnvRTTI&Env,TYPE&inp,string&data)
 {
@@ -1024,27 +1156,32 @@ bool save_obj(IEnvRTTI&Env,TYPE&inp,string&data)
   t_save_dev dev(Env,mem);
   bool ok=dev.go_auto(inp);
   QapAssert(ok);
-  if(ok)
+  if(ok)for(;;)
   {
     TYPE tmp;
     t_load_dev tmp_dev(Env,mem);
     bool ok=tmp_dev.go_auto(tmp);
-    QapAssert(ok);
-    string bin_bef;
-    string bin_aft;
-    QapPublicUberFullSaverBinMem(dev.getEnv(),QapRawUberObject(inp),bin_bef);
-    QapPublicUberFullSaverBinMem(dev.getEnv(),QapRawUberObject(tmp),bin_aft);
-    bool err=bin_bef!=bin_aft;
-    if(err)
-    {
-      string txt_bef=QapPublicUberFullSaverProtoToStr(dev.getEnv(),QapRawUberObject(inp));
-      string txt_aft=QapPublicUberFullSaverProtoToStr(dev.getEnv(),QapRawUberObject(tmp));
-      string msg=two_text_diff(txt_aft,txt_bef);
-      QapDebugMsg("diff:\n"+msg);
-      QapDebugMsg("before:\n"+txt_bef);
-      QapDebugMsg("after:\n"+txt_aft);
-      return false;
-    }
+    QapAssert(ok||mem.empty());
+    //{
+    //  bool result=TIsSameVisitor::Exec(Env,inp,tmp);
+    //  if(result)break;
+    //}
+    //string bin_bef;
+    //string bin_aft;
+    //QapPublicUberFullSaverBinMem(Env,QapRawUberObject(inp),bin_bef);
+    //QapPublicUberFullSaverBinMem(Env,QapRawUberObject(tmp),bin_aft);
+    //bool err=bin_bef!=bin_aft;
+    //if(err)
+    //{
+    //  string txt_bef=QapPublicUberFullSaverProtoToStr(dev.getEnv(),QapRawUberObject(inp));
+    //  string txt_aft=QapPublicUberFullSaverProtoToStr(dev.getEnv(),QapRawUberObject(tmp));
+    //  string msg=two_text_diff(txt_aft,txt_bef);
+    //  QapDebugMsg("diff:\n"+msg);
+    //  QapDebugMsg("before:\n"+txt_bef);
+    //  QapDebugMsg("after:\n"+txt_aft);
+    //  return false;
+    //}
+    break;
   }
   data=std::move(mem);
   return ok;

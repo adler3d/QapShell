@@ -677,12 +677,36 @@ public:
     }
     Members.push_back(std::move(field));
   }
+  void AddMemberSET(TType*MemType,const string&MemName,int Offset,const string&Mode,const string&Value)
+  {
+    //if(FindMember(Number))MACRO_ADD_LOG("Member("+MemName+":"+MemType->GetName()+") id("+IToS(Number)+") not unique",lml_ERROR);
+    //Members.push_back(Member(Number,MemType,MemName,Offset));
+    Member tmp;
+    tmp.Number=0;
+    tmp.Type=MemType;
+    tmp.Name=MemName;
+    tmp.Offset=Offset;
+    tmp.Mode=Mode;
+    tmp.Value=Value;
+    AddField(std::move(tmp));
+  }
   void AddMemberSET(int Number,TType*MemType,const string&MemName,int Offset,const string&Mode,const string&Value)
   {
     //if(FindMember(Number))MACRO_ADD_LOG("Member("+MemName+":"+MemType->GetName()+") id("+IToS(Number)+") not unique",lml_ERROR);
     //Members.push_back(Member(Number,MemType,MemName,Offset));
     Member tmp;
     tmp.Number=Number;
+    tmp.Type=MemType;
+    tmp.Name=MemName;
+    tmp.Offset=Offset;
+    tmp.Mode=Mode;
+    tmp.Value=Value;
+    AddField(std::move(tmp));
+  }
+  void AddMemberDEF(TType*MemType,const string&MemName,int Offset,const string&Mode,const string&Value)
+  {
+    Member tmp;
+    tmp.Number=0;
     tmp.Type=MemType;
     tmp.Name=MemName;
     tmp.Offset=Offset;

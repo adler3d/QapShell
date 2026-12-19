@@ -1,21 +1,21 @@
-#include "StdAfx.h"
+//#include "StdAfx.h"
 
 #ifdef DEF_BUILD_MACRO
   #include "../Macro/main_2016_03_29.h"
 #else
 //=====>>>>>main_2016_03_29
-#include "Entity/OutDeviceBase.inl"
-#include "IsSameVisitor.inl"
-#include "t_error_tool.inl"
-#include "QapLexer.inl"
-#include "t_config.inl"
-#include "t_poly_tool.inl"
-#include "raw_cpp_lexem.inl"
-#include "t_line_lexer.inl"
+//#include "Entity/OutDeviceBase.inl"
+//#include "IsSameVisitor.inl"
+//#include "t_error_tool.inl"
+//#include "QapLexer.inl"
+//#include "t_config.inl"
+//#include "t_poly_tool.inl"
+//#include "raw_cpp_lexem.inl"
+//#include "t_line_lexer.inl"
 #include "t_asmcpplike2016_lexer.inl"
 //<<<<<=====main_2016_03_29
 #endif //DEF_BUILD_MACRO//
-
+/*
 #define PRO_FUNCGEN_OVERLOAD_VEC(func)template<class TYPE>void func(const vector<TYPE>&arr){for(int i=0;i<arr.size();i++)func(arr[i]);}
 
 #define PRO_FUNCGEN_GETP_BY_FIELD(rettype,getp,arr,field_type,field)\
@@ -41,7 +41,7 @@
     }\
     return false;\
   }
-
+  */
 #define I_PARAM_LIST(F)\
 F(t_char_param)\
 F(t_str_param)\
@@ -150,7 +150,7 @@ struct t_ctti{
 bool is_ok(string s);
 static string IntToStrWithSign(int i){return (i<0?"-":"+")+IToS(abs(i));}
 
-struct t_core:t_asmcpplike2016{
+struct t_asm_core:t_asmcpplike2016{
   static const int int_size=1;
   static const int phs=int_size+int_size;
   template<class TYPE>string lex2str(TYPE&ref){string out;save_obj(Env,ref,out);return out;}
@@ -185,51 +185,51 @@ struct t_core:t_asmcpplike2016{
   struct t_param{
     t_type_and_name tn;
     int pos_param;
-    void set(t_core&core,const t_type_and_name&tn){pos_param=core.pos_param;this->tn=tn;}
+    void set(t_asm_core&core,const t_type_and_name&tn){pos_param=core.pos_param;this->tn=tn;}
     string get_param(int offset=0)const{QapAssert(phs+pos_param>=0);return "ptr[ebp+"+IToS(phs+pos_param+offset)+"]";}
   };
   struct t_member{
     t_type_and_name tn;
     int pos_member;
-    void set(t_core&core,const t_type_and_name&tn){pos_member=core.pos_member;this->tn=tn;}
+    void set(t_asm_core&core,const t_type_and_name&tn){pos_member=core.pos_member;this->tn=tn;}
     string get_param(int offset=0)const{return "ptr[ecx+"+IToS(pos_member+offset)+"]";}
   };
   struct t_var_scope{
     t_type_and_name tn;
     int size;
     int pos_var;
-    void set_and_start(t_core&core,t_type_and_name type_and_name){
+    void set_and_start(t_asm_core&core,t_type_and_name type_and_name){
       tn=type_and_name;
       size=core.ctti.type2size(tn.type);
       start(core);
       pos_var=core.pos_var;
     }
     string get_param(int offset=0)const{return "ptr[ebp-"+IToS(pos_var-offset)+"]";}
-    void start(t_core&core){
+    void start(t_asm_core&core){
       core.pos_var+=size;
       core.emit(1==size?"dec(esp);":"sub(esp,"+IToS(size)+");");
     }
-    void finish(t_core&core){
+    void finish(t_asm_core&core){
       core.pos_var-=size;
       core.emit(1==size?"inc(esp);":"add(esp,"+IToS(size)+");");
     }
   };
   struct t_loop_scope{
     int beg_eip;
-    void start(t_core&core){
+    void start(t_asm_core&core){
       beg_eip=core.out.size();
     }
-    void finish(t_core&core){
+    void finish(t_asm_core&core){
       core.emit("loop("+IToS(beg_eip)+");");
     }
   };
   struct t_caller_scope{
     int old_pos;
-    void start(t_core&core){
+    void start(t_asm_core&core){
       old_pos=core.pos_var;
       core.esp_info.caller_scope_bef();
     }
-    void finish(t_core&core){
+    void finish(t_asm_core&core){
       core.esp_info.caller_scope_aft();
       QapAssert(core.pos_var==old_pos);
       core.emit("add(esp,"+IToS(old_pos-core.pos_var+core.esp_info.n)+");");
@@ -257,7 +257,7 @@ struct t_core:t_asmcpplike2016{
     //
     vector<t_param> params;
     vector<t_member> members;
-    void finish(t_core&core)
+    void finish(t_asm_core&core)
     {
       {auto&arr=vars;while(arr.size()){arr.back().finish(core);arr.pop_back();}}
       {auto&arr=loops;while(arr.size()){arr.back().finish(core);arr.pop_back();}}
@@ -292,9 +292,9 @@ struct t_core:t_asmcpplike2016{
   struct t_result{
     string type;
     int offset;
-    void set_and_start(t_core&core,const string&type){this->type=type;start(core);}
-    void reserve_mem_for_result(t_core&core,const string&type){core.pos_param+=core.ctti.type2size(type);}
-    void start(t_core&core){
+    void set_and_start(t_asm_core&core,const string&type){this->type=type;start(core);}
+    void reserve_mem_for_result(t_asm_core&core,const string&type){core.pos_param+=core.ctti.type2size(type);}
+    void start(t_asm_core&core){
       reserve_mem_for_result(core,"int");
       core.pos_param-=core.ctti.type2size("int");
       offset=core.pos_param;
@@ -322,7 +322,8 @@ struct t_core:t_asmcpplike2016{
   t_esp_info esp_info;
   t_result result;
   string proc_name;
-  t_core(IEnvRTTI&Env):Env(Env){init();}
+  string fails;
+  t_asm_core(IEnvRTTI&Env):Env(Env){init();}
   //------------------------------------------------------------------------------
   PRO_FUNCGEN_GETP_BY_FIELD(t_label,name2label,labels,const string&,name);
   struct t_name2label_rv{t_label*p=0;int n=0;};
@@ -648,7 +649,7 @@ public:
     for(int i=0;i<cmds.size();i++)
     {
       auto&ex=cmds[i];
-      t_core::t_cmd_stat obj;
+      t_asm_core::t_cmd_stat obj;
       auto result=load_obj_ex(Env,obj,ex+";");
       if(!is_ok(result)){QapDebugMsg(result);TerminateProcess(GetCurrentProcess(),2);}
       auto&arr=obj.arr;
@@ -686,7 +687,7 @@ public:
 
 
 
-struct t_core_stage2:t_core{
+struct t_asm_core_stage2:t_asm_core{
   void use(i_param&ref){
     #define F(T)if(auto*ptr=T::UberCast(&ref))return use(*ptr);
     I_PARAM_LIST(F);
@@ -696,7 +697,11 @@ struct t_core_stage2:t_core{
   void use(t_str_param&ref){
     auto lex=lex2str(ref);
     auto r=name2label_v2(lex);
-    if(r.n!=1)QapDebugMsg("not found(but found "+IToS(r.n)+" times) unique label with name: "+lex);
+    if(r.n!=1){
+      //QapDebugMsg("not found(but found "+IToS(r.n)+" times) unique label with name: "+lex);
+      fails+="not found(but found "+IToS(r.n)+" times) unique label with name: "+lex+"\n";
+      return;
+    }
     qap_add_back(cmd_params).set("int","raw",IToS(r.p->pos));
   }
   void use(t_num_param&ref){qap_add_back(cmd_params).set("int","raw",ref.value.value);}
@@ -735,6 +740,10 @@ struct t_core_stage2:t_core{
   string norm(const string&cmd)
   {
     auto a=split(cmd,",");
+    if(a.size()>4){
+      fails+=cmd;
+      return "error happen: "+cmd;
+    }
     a.resize(4);
     for(int i=0;i<a.size();i++){
       auto&ex=a[i];
@@ -745,14 +754,20 @@ struct t_core_stage2:t_core{
   string cmdt2id(const string&t)const{
     auto v=qap_find_str(cmds_types,t);
     bool is_single=v.size()==1;
-    QapAssert(is_single);
+    //QapAssert(is_single);
+    if(!is_single){
+      return "cmdt2id::say v.size()=="+IToS(v.size())+" but must be 1. t='"+t+"'\n";
+    }
     auto id=v[0];
     return IToS(id);
   }
   string reg2id(const string&reg)const{
     auto v=qap_find_str(regs,reg);
     bool is_reg=v.size()==1;
-    QapAssert(is_reg);
+    //QapAssert(is_reg);
+    if(!is_reg){
+      return "in cmdt2id reg is not found with name: '"+reg+"'\n";
+    }
     auto id=v[0];
     return IToS(id);
   }
@@ -760,13 +775,13 @@ struct t_core_stage2:t_core{
 
 void UberInfoBox(const string&caption,const string&text);
 
-bool is_ok(string s){string head="{\"ok\":"+BToS(true)+",";return head==s.substr(0,head.size());}
+//bool is_ok(string s){string head="{\"ok\":"+BToS(true)+",";return head==s.substr(0,head.size());}
 
-#include "GlobalEnv.inl"
+//#include "GlobalEnv.inl"
 
 
-#include "GlobalEnv.inl"
-
+//#include "GlobalEnv.inl"
+#if(0)
 #include <windows.h>
 #include <shellapi.h>
 #include <string>
@@ -909,17 +924,17 @@ void main2026(IEnvRTTI&Env,struct t_conv_cpp2asm(*)=0)
   //auto s=QapPublicUberFullSaverProtoToStr(Env,QapRawUberObject(block));
   //auto&a0=block.body.arr[0];
   //auto*p=a0.get();
-  t_core core(Env);
+  t_asm_core core(Env);
   #define F(CODE)core.emit(#CODE)
   F(jmp("begin"););
   core.use(tree);
   F(label("begin");{VAR("int",var_eax);pushlea(var_eax);push(ecx);call("func_main(int)");add(esp,2);mov(eax,var_eax);}mov(err,1););
   #undef F
   auto out=join(core.out,"\n");
-  auto&cs2=(t_core_stage2&)core;cs2.update_cmds();
+  auto&cs2=(t_asm_core_stage2&)core;cs2.update_cmds();
   for(int i=0;i<core.out.size();i++){
     auto&ex=core.out[i];
-    t_core::t_cmd_stat obj;
+    t_asm_core::t_cmd_stat obj;
     auto result=load_obj_ex(Env,obj,ex);
     if(!is_ok(result)){QapDebugMsg(result);TerminateProcess(GetCurrentProcess(),2);}
     cs2.use(obj);
@@ -973,17 +988,17 @@ void main2016(IEnvRTTI&Env)
   //auto s=QapPublicUberFullSaverProtoToStr(Env,QapRawUberObject(block));
   //auto&a0=block.body.arr[0];
   //auto*p=a0.get();
-  t_core core(Env);
+  t_asm_core core(Env);
   #define F(CODE)core.emit(#CODE)
   F(jmp("begin"););
   core.use(tree);
   F(label("begin");{VAR("int",var_eax);pushlea(var_eax);push(ecx);call("func_main(int)");add(esp,2);mov(eax,var_eax);}mov(err,1););
   #undef F
   auto out=join(core.out,"\n");
-  auto&cs2=(t_core_stage2&)core;cs2.update_cmds();
+  auto&cs2=(t_asm_core_stage2&)core;cs2.update_cmds();
   for(int i=0;i<core.out.size();i++){
     auto&ex=core.out[i];
-    t_core::t_cmd_stat obj;
+    t_asm_core::t_cmd_stat obj;
     auto result=load_obj_ex(Env,obj,ex);
     if(!is_ok(result)){QapDebugMsg(result);TerminateProcess(GetCurrentProcess(),2);}
     cs2.use(obj);
@@ -1032,3 +1047,4 @@ namespace
   };
   ThisCompileUnit ThisUnit;
 }
+#endif
