@@ -1508,6 +1508,7 @@ t_ho timestamp1;
 
 int WINAPI WinMain(HINSTANCE hInstance,HINSTANCE hPrevInstance,LPSTR lpCmdLine,int nCmdShow)
 {
+  TMessageBoxCaller::Get()=MegaMessageBox;
   auto&comp_unit_man=TCompileUnitMan::get_man();
   string unit_name=comp_unit_man.arr[0]->get_filename();
   timestamp1=t_ho();
