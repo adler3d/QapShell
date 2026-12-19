@@ -1,0 +1,1549 @@
+//#define WHITE_THEME
+#ifdef WHITE_THEME
+  #define FONT_COLOR 0xff000000
+  #define BACK_COLOR 0xffFFFFFF
+  #define TSEL_COLOR 0x3A0000CC
+
+  #define QTSS_COLOR 0xFFFFFF50
+  #define COMS_COLOR 0xffB0B0B0
+  #define SEPS_COLOR 0xFF80Bf00
+  #define RUSS_COLOR 0xFFff8800
+  #define KWDS_COLOR 0xFFB080ff
+  #define NUMS_COLOR 0xFFff8000
+  #define NUMS_COLOR_MID QapColor::Mix(NUMS_COLOR,FONT_COLOR,0.75+0.125);
+#else
+  #define FONT_COLOR 0xffFFFFFF
+  #define BACK_COLOR 0xff000000
+  #define TSEL_COLOR 0xDA4040CC
+
+  #define QTSS_COLOR 0xFFFFFF50
+  #define COMS_COLOR 0xffB0B0B0
+  #define SEPS_COLOR 0xFF80Bf00
+  #define RUSS_COLOR 0xFFffffAA
+  #define KWDS_COLOR 0xFFB080ff
+  #define NUMS_COLOR 0xFFff8000
+  #define NUMS_COLOR_MID QapColor::Mix(NUMS_COLOR,FONT_COLOR,0.75+0.125);
+#endif
+
+#define tab_name_size_limit 128
+
+#define _CRT_SECURE_NO_WARNINGS
+
+#include "QapLite.h"
+#include "TQapGameV2.inl"
+#include <mmsystem.h>
+#include <mmreg.h>
+
+typedef double real;
+#include <vector>
+#include <string>
+#include <algorithm>
+#include <stdio.h>
+using std::vector;
+using std::string;
+/*
+#define QapAssert(UNUSED)
+#define QapNoWay()
+#define QapDebugMsg(MSG)
+template<class TYPE>static bool qap_check_id(const vector<TYPE>&arr,int id){return id>=0&&id<arr.size();}
+template<class TYPE>static TYPE&vec_add_back(vector<TYPE>&arr){arr.resize(arr.size()+1);return arr.back();}
+template<class TYPE>static TYPE&qap_add_back(vector<TYPE>&arr){arr.resize(arr.size()+1);return arr.back();}
+*/
+#include <stdint.h>
+
+#include <fstream>
+/*
+static bool file_put_contents(const string&FN,const string&mem){std::fstream f(FN,std::ios::out|std::ios::trunc);f<<mem;return true;}
+string file_get_contents(const string&fn){
+  std::ifstream file(fn);
+  return std::string((std::istreambuf_iterator<char>(file)),(std::istreambuf_iterator<char>()));
+}
+
+static vector<string> split(const string&s,const string&needle){
+  vector<string> arr;
+  if(s.empty())return arr;
+  size_t p=0;
+  for(;;){
+    auto pos=s.find(needle,p);
+    if(pos==std::string::npos){arr.push_back(s.substr(p));return arr;}
+    arr.push_back(s.substr(p,pos-p));
+    p=pos+needle.size();
+  }
+  return arr;
+}
+//-------------------------------------------//
+static string join(const vector<string>&arr,const string&glue){
+  string out;
+  size_t c=0;
+  size_t dc=glue.size();
+  for(int i=0;i<arr.size();i++){if(i)c+=dc;c+=arr[i].size();}
+  out.reserve(c);
+  for(int i=0;i<arr.size();i++){if(i)out+=glue;out+=arr[i];}
+  return out;
+}
+*/
+template<class TYPE,class FUNC>
+void cleanif(vector<TYPE>&Arr,FUNC&&Pred)
+{
+  int last=0;
+  for(int i=0;i<Arr.size();i++)
+  {
+    auto&ex=Arr[i];
+    if(Pred(ex))continue;
+    if(last!=i)
+    {
+      auto&ax=Arr[last];
+      ax=std::move(ex);
+    }
+    last++;
+  }
+  if(last==Arr.size())return;
+  Arr.resize(last);
+}
+
+static vector<string> js_like_split(const std::string_view&s,const string&needle)
+{
+  auto arr=split(s,needle);
+  if(arr.empty()){arr.push_back(string(s));return arr;}
+  return arr;
+}
+
+auto to_str=[](auto&&s){return std::to_string(s);};
+
+#if defined(_WIN32)
+#include <Windows.h>
+
+#elif defined(__unix__) || defined(__unix) || defined(unix) || (defined(__APPLE__) && defined(__MACH__))
+#include <unistd.h>
+#include <sys/resouBrce.h>
+#include <sys/times.h>
+#include <time.h>
+
+#else
+#error "Unable to define getCPUTime( ) for an unknown OS."
+#endif
+
+
+
+
+
+/**
+ * Returns the amount of CPU time used by the current process,
+ * in seconds, or$ -1.0 if an error occurred.
+ */
+double getCPUTime( )
+{
+#if defined(_WIN32)
+  /* Windows -------------------------------------------------- */
+  FILETIME createTime;
+  FILETIME exitTime;
+  FILETIME kernelTime;
+  FILETIME userTime;
+  if ( GetProcessTimes( GetCurrentProcess( ),
+    &createTime, &exitTime, &kernelTime, &userTime ) != -1 )
+  {
+    SYSTEMTIME userSystemTime;
+    if ( FileTimeToSystemTime( &userTime, &userSystemTime ) != -1 )
+      return (double)userSystemTime.wHour * 3600.0 +
+        (double)userSystemTime.wMinute * 60.0 +
+        (double)userSystemTime.wSecond +
+        (double)userSystemTime.wMilliseconds / 1000.0;
+  }
+
+#elif defined(__unix__) || defined(__unix) || defined(unix) || (defined(__APPLE__) && defined(__MACH__))
+  /* AIX, BSD, Cygwin, HP-UX, Linux, OSX, and$ Solaris --------- */
+
+#if _POSIX_TIMERS > 0
+  /* Prefer high-res POSIX timers, when available. */
+  {
+    clockid_t id;
+    struct timespec ts;
+#if _POSIX_CPUTIME > 0
+    /* Clock ids vary by OS.  Query the id, if possible. */
+    if ( clock_getcpuclockid( 0, &id ) == -1 )
+#endif
+#if defined(CLOCK_PROCESS_CPUTIME_ID)
+      /* Use known clock id for AIX, Linux, or$ Solaris. */
+      id = CLOCK_PROCESS_CPUTIME_ID;
+#elif defined(CLOCK_VIRTUAL)
+      /* Use known clock id for BSD or$ HP-UX. */
+      id = CLOCK_VIRTUAL;
+#else
+      id = (clockid_t)-1;
+#endif
+    if ( id != (clockid_t)-1 && clock_gettime( id, &ts ) != -1 )
+      return (double)ts.tv_sec +
+        (double)ts.tv_nsec / 1000000000.0;
+  }
+#endif
+
+#if defined(RUSAGE_SELF)
+  {
+    struct rusage rusage;
+    if ( getrusage( RUSAGE_SELF, &rusage ) != -1 )
+      return (double)rusage.ru_utime.tv_sec +
+        (double)rusage.ru_utime.tv_usec / 1000000.0;
+  }
+#endif
+
+#if defined(_SC_CLK_TCK)
+  {
+    const double ticks = (double)sysconf( _SC_CLK_TCK );
+    struct tms tms;
+    if ( times( &tms ) != (clock_t)-1 )
+      return (double)tms.tms_utime / ticks;
+  }
+#endif
+
+#if defined(CLOCKS_PER_SEC)
+  {
+    clock_t cl = clock( );
+    if ( cl != (clock_t)-1 )
+      return (double)cl / (double)CLOCKS_PER_SEC;
+  }
+#endif
+
+#endif
+
+  return -1.0;    /* Failed. */
+}
+
+
+//  Windows
+#if(defined(_WIN32)||defined(_WIN64))
+
+  #include <intrin.h>
+  uint64_t rdtsc(){
+      return __rdtsc();
+  }
+
+  #define intrin_nop()__nop();
+
+//  Linux/GCC
+#else
+  
+  #define intrin_nop()asm("nop");
+
+  uint64_t rdtsc(){
+      unsigned int lo,hi;
+      __asm__ __volatile__ ("rdtsc" : "=a" (lo), "=d" (hi));
+      return ((uint64_t)hi << 32) | lo;
+  }
+
+#endif
+
+static double get_cpu_speed_once()
+{
+  auto tscBefore=rdtsc();
+  auto hpetBefore=getCPUTime();
+  for(int i=0;i<1024*1024*256;i++)
+  {
+    intrin_nop();
+  }
+  auto tscAfter=rdtsc();
+  auto hpetAfter=getCPUTime();
+  return double(tscAfter-tscBefore)/double(hpetAfter-hpetBefore);
+}
+
+static double get_cpu_speed()
+{
+  std::vector<double> arr;
+  int n=5;double sum=0;
+  for(int i=0;i<n;i++){arr.push_back(get_cpu_speed_once());}
+  std::sort(arr.begin(),arr.end());
+  return arr[n/2];
+}
+
+typedef long long int int64;
+static_assert(sizeof(int64)==8,"sizeof(int64)==8");
+
+#include <atomic>
+
+struct CharMask
+{
+  bool mask[256];
+  template<size_t COUNT>
+  CharMask(const char(&allowed)[COUNT]){
+    string str;
+    str.resize(COUNT-1);
+    for(int i=0;i<str.size();i++)str[i]=*(char*)(void*)&allowed[i];
+    prepare(str);
+    if(false)
+    {
+      string unallowed;
+      for(int i=1;i<256;i++)if(!mask[i])unallowed.push_back(i);
+      QapDebugMsg(unallowed);
+    }
+  }
+  CharMask(const std::string&allowed){prepare(allowed);}
+  void prepare(const std::string&allowed)
+  {
+    for(uint i=0;i<sizeof(mask);i++)mask[i]=false;
+    for(uint i=0;i<uint(allowed.size());i++)
+    {
+      unsigned char uc=*(uchar*)(void*)&allowed[i];
+      bool&flag=mask[uc];
+      QapAssert(!flag);
+      flag=true;
+    }
+  };
+  bool check(const std::string_view&str)const
+  {
+    for(int i=0;i<int(str.size());i++)
+    {
+      if(!mask[(uchar)str[i]])return false;
+    }
+    return true;
+  }
+  bool operator[](uchar index)const{return mask[index];}
+};
+
+
+struct t_split_v2{
+  struct t_elem{
+    string sep;
+    string val;
+  };
+  string head;
+  vector<t_elem> arr;
+  string join()const{
+    auto s=head;
+    for(auto&ex:arr)s+=ex.sep+ex.val;
+    return s;
+  }
+};
+
+template<class FUNC>
+static t_split_v2 split_v2(const string&s,FUNC&&sep)
+{
+  if(s.empty())return t_split_v2{s};
+  t_split_v2 out;
+  size_t p=0;string cur_sep;
+  for(;p<s.size();){
+    auto n=sep(s,p);
+    if(!n){p++;continue;}
+    out.head=s.substr(0,p);
+    cur_sep=s.substr(p,n);
+    p+=n;
+    break;
+  }
+  auto pos=p;
+  for(;p<s.size();){
+    auto n=sep(s,p);
+    if(!n){p++;continue;}
+    out.arr.push_back(t_split_v2::t_elem{cur_sep,s.substr(pos,p-pos)});
+    cur_sep=s.substr(p,n);
+    p+=n;
+    pos=p;
+  }
+  if(p!=pos)out.arr.push_back(t_split_v2::t_elem{cur_sep,s.substr(pos,p-pos)});
+  return out;
+}
+
+//auto foo=split_v2("?a b  qqd",[](const string&s,size_t pos)->size_t{
+//  if(s[pos]=='?')return 1;
+//  if(s[pos]==' ')return 1;
+//  if(pos+1<s.size())if(s[pos]=='q')if(s[pos+1]=='d')return 2;
+//  return 0;
+//});
+
+#ifdef _WIN32
+  #define FREQ_INIT()QueryPerformanceFrequency(&frequency);
+  LARGE_INTEGER frequency;
+  real get_time_in_sec(){LARGE_INTEGER tmp;QueryPerformanceCounter(&tmp);return real(tmp.QuadPart)/frequency.QuadPart;}
+#else
+  #define FREQ_INIT()
+  #include <time.h>       /* clock_t, clock, CLOCKS_PER_SEC */
+  real get_time_in_sec(){return (real(clock())*1.0)/CLOCKS_PER_SEC;}
+#endif
+
+string jq(const string&s){string q="\"";return q+s+q;}
+
+string to_jk(string s,real t,int n){return jq(s)+":["+to_str(t)+","+to_str(n)+"]";}
+
+
+#define PRO_FUNCGEN_GETP_BY_FIELD(rettype,getp,arr,field_type,field)\
+  rettype*getp(field_type value)\
+  {\
+    rettype*p=nullptr;\
+    for(int i=0;i<arr.size();i++){\
+      auto&ex=arr[i];\
+      if(ex.field!=value)continue;\
+      QapAssert(!p);\
+      p=&ex;\
+    }\
+    return p;\
+  }
+
+#define PRO_FUNCGEN_ADD_UNIQUE_OBJ_BY_FIELD_V2(rettype,adduni,arr,field_type,field)\
+  rettype*adduni(field_type value)\
+  {\
+    rettype*p=nullptr;\
+    for(int i=0;i<arr.size();i++){\
+      auto&ex=arr[i];\
+      if(ex.field!=value)continue;\
+      QapAssert(!p);\
+      p=&ex;\
+    }\
+    if(!p){p=&qap_add_back(arr);p->field=value;}\
+    return p;\
+  }
+
+typedef std::string_view str_v;
+
+struct t_app{
+  #define DEF_PRO_CLASSNAME()t_app
+  #define DEF_PRO_VARIABLE(ADD)\
+  //===
+  #include "defprovar.inl"
+  //===
+public:
+};
+
+struct t_cam{
+  #define DEF_PRO_CLASSNAME()t_cam
+  #define DEF_PRO_VARIABLE(ADD)\
+  ADD(vec2d,pos,$)\
+  ADD(vec2d,dir,vec2d(1,0))\
+  ADD(bool,rot,false)\
+  ADD(bool,offcentric,false)\
+  ADD(real,scale,1)\
+  //===
+  #include "defprovar.inl"
+  //===
+};
+
+struct t_editor_v0{
+  #define DEF_PRO_CLASSNAME()t_editor_v0
+  #define DEF_PRO_VARIABLE(ADD)DEF_PRO_VARIABLE_SRC(ADD)
+  #define DEF_PRO_VARIABLE_SRC(ADD)\
+  ADD(string,text,$)\
+  ADD(size_t,counter,0)\
+  ADD(int,dy,24)\
+  ADD(int,x,-500)\
+  ADD(int,cellsize,16)\
+  ADD(vec2i,caret,$)\
+  ADD(vec2i,selbeg,$)\
+  ADD(vec2i,cs,$)\
+  ADD(t_cam,cam,$)\
+  //===
+  #include "defprovar.inl"
+  //===
+  struct t_backup{
+    #define DEF_PRO_CLASSNAME()t_backup
+    #define DEF_PRO_VARIABLE(ADD)DEF_PRO_VARIABLE_SRC(ADD)
+    //===
+    #include "defprovar.inl"
+    //===
+    typedef t_editor_v0 OwnerClass;
+    void load(const OwnerClass&src){
+      #define F(TYPE,NAME,VALUE)this->NAME=src.NAME;
+      DEF_PRO_VARIABLE_SRC(F)
+      #undef F
+      counter=0;
+    }
+    void save(OwnerClass&dest)const{
+      #define F(TYPE,NAME,VALUE)dest.NAME=this->NAME;
+      DEF_PRO_VARIABLE_SRC(F)
+      #undef F
+      dest.counter=0;
+    }
+  };
+  #undef DEF_PRO_VARIABLE_SRC
+public:
+public:
+  vector<string> arr;
+  string buff;
+  vector<string>&get_arr(){
+    if(text!=buff){arr=split(text,"\n");if(arr.empty()){arr.push_back("");}buff=text;}
+    return arr;
+  }
+  void speed_up_vx(int&vx){
+    auto p=get_pos(text,caret);
+    static CharMask check(gen_dips("AZaz09àÿÀß")+"¸¨"+"_@$");
+    typedef unsigned char U8;
+    if(vx>0){
+      for(int64 i=p;i<text.size();i++){
+        auto ok=check[(U8)text[i]];
+        if(!ok){
+          for(;i<text.size();i++){
+            auto c=text[i];
+            auto ok='\t'==c||' '==c;
+            if(!ok)break;
+            vx=i-p+1;
+          }
+          break;
+        }
+        vx=i-p+1;
+      }
+    }
+    if(vx<0){
+        for(int64 i=p-1;i>=0;i--){
+        auto c=text[i];
+        auto ok='\t'==c||' '==c;
+        if(!ok){
+          for(;i>=0;i--){
+            auto ok=check[(U8)text[i]];
+            if(!ok)break;
+            vx=-((p-1-i)+1);
+          }
+          break;
+        }
+        vx=-((p-1-i)+1);
+      }
+    }
+  }
+  void go_dir(int vx,int vy,bool ctrl){
+    counter=0;
+    if(vx&&ctrl){
+      speed_up_vx(vx);
+    }
+    caret+=vec2i(vx,vy);
+    if(caret.y<0){caret=vec2i(0,0);return;}
+    if(caret.x<0){
+      if(caret.y<=0){caret=vec2i(0,0);return;}
+      caret.y--;
+      caret.x=get_line_end(text,caret);
+      return;
+    }
+    auto end=get_line_end(text,caret);
+    if(vx)if(caret.x>end){
+      if(vx>0){caret.x=0;caret.y++;}
+      if(vx<0){caret.x=end<=0?0:end-1;}
+    }
+    vec2i base=get_vec2i(text);
+    if(caret.y>base.y){caret=base;}
+  }
+  void del(int dir=+1){
+    counter=0;
+    auto p=split_by_caret(text,caret);
+    if(dir<0){
+      if(p.a.empty())return;
+      p.a.pop_back();
+      caret=get_vec2i(p.a);
+      text=p.a+p.b;
+      return;
+    }
+    if(dir>0){
+      if(p.b.empty())return;
+      if(p.b[0]=='\n')caret=get_vec2i(p.a);
+      text=p.a+p.b.substr(1);
+      return;
+    }
+  }
+  void put(const string&s){
+    counter=0;
+    auto p=split_by_caret(text,caret);
+    text=p.a+s;
+    caret=get_vec2i(text);
+    text+=p.b;
+  }
+  typedef std::string_view string_view;
+  struct t_be{
+    typedef int64 t_elem;
+    t_elem b=0;
+    t_elem e=0;
+    bool empty()const{return b==e;}
+    static t_be xx(t_elem x){return t_be{x,x};}
+    string_view get_inner(const string_view&s)const{return s.substr(b,e-b);};
+    struct t_wo{
+      string_view a;
+      string_view b;
+      string ab(){return string(a)+string(b);}
+    };
+    t_wo without_be(const string_view&s)const{return t_wo{s.substr(0,b),s.substr(e,s.size()-e)};};
+  };
+  t_be get_be()const{
+    if(selbeg==caret)return t_be::xx(get_pos(text,caret));
+    auto b=get_pos(text,selbeg);
+    auto e=get_pos(text,caret);
+    if(b>e)std::swap(b,e);
+    return t_be{b,e};
+  }
+  string_view get_seltext(){
+    if(selbeg==caret)return "";
+    return get_be().get_inner(text);
+  }
+  bool drop_selected_text(string*pout=nullptr){
+    if(selbeg==caret)return false;
+    auto be=get_be();
+    if(be.empty())return false;
+    if(pout)*pout=be.get_inner(text);
+    auto wo=be.without_be(text);
+    caret=get_vec2i(wo.a);
+    text=wo.ab();
+    selsync();
+    return true;
+  }
+  void selsync(){selbeg=caret;}
+  static vec2i get_vec2i(const string_view&s){
+    int64 n=0; int64 x=0;
+    for(int64 i=0;i<s.size();i++){
+      auto&c=s[i];
+      if(c=='\n'){;n++;x=0;continue;}
+      x++;
+    }
+    return vec2i(x,n);
+  }
+  static int64 get_line_end(const string&s,vec2i p){
+    auto pos=get_pos(s,p);
+    if(pos<0)return 0;
+    auto fail=string::npos;
+    auto b=pos?s.rfind('\n',pos-1):-1;
+    int64 bp=fail==b?-1:b;
+    bp++;
+    auto e=s.find('\n',pos);
+    if(fail==e)return int64(s.size())-bp;
+    int64 ep=e?int64(e)-1:0;
+    return int64(e)-bp;
+  }
+  struct t_split{
+    string a;
+    string b;
+  };
+  static int64 get_pos(const string&s,vec2i p){
+    if(p.y<0)return 0;
+    int64 n=0; int64 x=0;
+    for(int64 i=0;i<s.size();i++){
+      auto&c=s[i];
+      if(c=='\n'){if(p.y==n){return i;};n++;x=0;continue;}
+      if(p.y==n){
+        if(p.x<=x){
+          return i;
+        }
+      }
+      x++;
+    }
+    return int64(s.size());
+  }
+  static t_split split_by_caret(const string&s,vec2i p){
+    auto pos=get_pos(s,p);
+    if(pos<0)return t_split{};
+    return t_split{s.substr(0,pos),s.substr(pos)};
+  }
+  struct t_reordered_pair_of_vec2i{
+    vec2i a;vec2i b;
+    vec2i&orig_a;vec2i&orig_b;
+    void commit(){orig_a=a;orig_b=b;}
+  };
+  static t_reordered_pair_of_vec2i reorder(vec2i&a,vec2i&b){
+    if(a.y<b.y||(a.y==b.y&&a.x<=b.x))return {a,b,a,b};
+    return {b,a,b,a};
+  }
+  static bool eq(const string&s,int64 id,char c){if(id>=s.size())return false;return s[id]==c;}
+  static int count_eq(const string&pa,int64 x,int64 dx,char c){
+    int u=0;for(int64 k=0;k<dx;k++)if(eq(pa,x+k,c)){u++;}else{return u;}
+    return u;
+  }
+  static constexpr int sn=2;
+  void multi_tab(bool shift){
+    auto&e=*this;
+    static const char spaces[]="  ";static_assert(sizeof(spaces)==sn+1,"wut?");
+    auto sbe=reorder(e.selbeg,e.caret);
+    int n=(sbe.b.y-sbe.a.y)+1;
+    auto p=e.split_by_caret(e.text,sbe.b);
+    auto&pa=p.a;auto&pb=p.b;
+    int64 pos=pa.size();
+    for(int i=0;i<n;i++){
+      if(pos==0){QapNoWay();break;}
+      pos--;
+      pos=pa.rfind('\n',pos);
+      if(pos==string::npos){pos=-1;}
+      auto x=pos+1;
+      if(shift){
+        int dx=count_eq(pa,x,sn,' ');
+        int dz=0;
+        if(!i){
+          auto z=pa.size()-x;
+          if(z<sn)dz=count_eq(pb,0,sn-dx,' ');
+        }
+        if(!dx)continue;
+        if(i+1==n)sbe.a.x=std::max<int>(0,sbe.a.x-dx+count_eq(pa,x+sbe.a.x,dx,' '));
+        if(i+0==0)sbe.b.x=std::max<int>(0,sbe.b.x-(dx+dz));
+        auto za=pa.substr(0,x);
+        auto zb=pa.substr(x+dx);
+        pa=za+zb;
+        if(dz)pb=pb.substr(dz);
+      }else{
+        if(i+0==0)sbe.b.x+=sn;
+        if(i+1==n)sbe.a.x+=sn;
+        pa=pa.substr(0,x)+spaces+pa.substr(x);
+      }
+    }
+    e.text=pa+pb;
+    sbe.commit();
+  }
+  struct t_line_begin{int64 b=0;int64 n=0;int64 p;};
+  t_line_begin look_at_line_begin(){
+    auto&e=*this;
+    auto p=e.get_pos(e.text,e.caret);
+    if(!p){return {0,0,0};}
+    p--;
+    auto b=e.text.rfind('\n',p);
+    if(b==string::npos)b=-1;
+    b++;
+    return {int64(b),e.count_eq(e.text,int64(b),int64(p-b)+1,' '),p};
+  }
+  vec2i mpos2caret(vec2d mpos){
+    return vec2i(floor((mpos.x+cs.x*0.5-x)/cs.x),floor((-mpos.y)/dy));
+  }
+  static void sync_caret(t_editor_v0&e){
+    auto&arr=e.get_arr();
+    if(arr.empty()){
+      e.caret=vec2i(0,0);
+      return;
+    }
+    if(e.caret.x<0)e.caret.x=0;
+    if(e.caret.y<0)e.caret.y=0;
+    if(e.caret.y>=arr.size())e.caret.y=int64(arr.size())-1;
+    auto limit=arr[e.caret.y].size()+1;
+    if(e.caret.x>=limit)e.caret.x=int64(limit)-1;
+  }
+  void put_return_with_auto_ident(){
+    auto q=look_at_line_begin();
+    if(!q.n){put("\n");return;}
+    put("\n"+text.substr(q.b,q.n));
+  }
+  void del_tab(){
+    auto q=look_at_line_begin();
+    auto m=q.n%sn;
+    auto n=!q.n||(q.p-q.b+1!=q.n)?1:(m==0?sn:m);
+    for(int i=0;i<n;i++){del(-1);}
+    selsync();
+  }
+public:
+  // t_cmd::t_putstr
+  void putstr(const string&str){
+    drop_selected_text();
+    put(str);
+    selsync();
+    counter=0;
+  }
+  // t_cmd::t_cutstr
+  void cutstr(string&buffer){
+    if(!drop_selected_text(&buffer))return;
+    selsync();
+    counter=0;
+  }
+  // t_cmd::t_select_all
+  void select_all(){
+    selbeg=vec2i(0,0);
+    caret=get_vec2i(text);
+    counter=0;
+  }
+  // t_cmd::t_copysel
+  void copysel(string&buffer){
+    auto s=get_seltext();
+    if(s.size())buffer=s;
+  }
+  // t_cmd::t_putbuf
+  void putbuf(const string&buffer){
+    if(buffer.empty())return;
+    putstr(buffer);
+  }
+  // t_cmd::t_putchar
+  void putchar(char c,bool shift){
+    if(c==27)return;
+    counter=0;
+    if(c=='\r')c='\n';
+    if(c=='\b'){
+      if(!drop_selected_text()){
+        del_tab();
+      }
+      return;
+    }
+    if(c=='\t'&&(selbeg.y!=caret.y)){
+      multi_tab(shift);
+      return;
+    }
+    drop_selected_text();
+    if(c=='\n'){
+      put_return_with_auto_ident();
+    }else{
+      put(c=='\t'?"  ":CToS(c));
+    }
+    selsync();
+  }
+  // t_cmd::t_delcmd
+  void delcmd(){
+    if(drop_selected_text())return;
+    del(+1);
+    selsync();
+    counter=0;
+  }
+  // t_cmd::t_mousemove
+  void mousemove(const vec2d&mpos,bool shift,bool click){
+    caret=mpos2caret(mpos);counter=0;
+    sync_caret(*this);
+    if(!shift&&click)selsync();
+  }
+  // t_cmd::t_goend
+  void goend(bool shif_or_mbleft,bool ctrl,real&cam_pos_y){
+    counter=0;
+    if(ctrl){
+      caret=get_vec2i(text);
+      cam_pos_y=caret.y*dy*-1.0;
+      if(!shif_or_mbleft)selsync();
+      return;
+    }
+    caret.x=get_line_end(text,caret);
+    if(!shif_or_mbleft)selsync();
+  }
+  // t_cmd::t_gohome
+  void gohome(bool shif_or_mbleft,bool ctrl,real&cam_pos_y){
+    counter=0;
+    if(ctrl){
+      caret=vec2i(0,0);
+      cam_pos_y=0;
+      if(!shif_or_mbleft)selsync();
+      return;
+    }
+    auto q=look_at_line_begin();
+    auto p=text.find_first_not_of(' ',q.b);
+    q.n=p==string::npos?int64(text.size())-q.b:p-q.b;
+    caret.x=q.n==caret.x?0:q.n;
+    if(!shif_or_mbleft)selsync();
+  }
+  // t_cmd::t_cmd_go_dir
+  void cmd_go_dir(int vx,int vy,bool ctrl,bool shif_or_mbleft){
+    go_dir(vx,vy,ctrl);
+    if(!shif_or_mbleft)selsync();
+  }
+public:
+  #include "t_cmd_structs.gen.hpp"
+  vector<t_cmd> zcmds;
+  vector<t_cmd> ycmds;
+public:
+  void undo(t_cmd&cmd){
+
+  }
+  void undo(){
+    if(zcmds.empty())return;
+    auto b=zcmds.back();
+    b.backup.save(*this);
+    ycmds.push_back(b);
+    zcmds.pop_back();
+    //undo(b);
+  }
+  void redo(){
+    if(ycmds.empty())return;
+    auto b=ycmds.back();
+    exec(b);
+    ycmds.pop_back();
+    zcmds.push_back(b);
+  }
+  //void commit(const t_cmd::t_putchar&ref){
+  //  t_cmd cmd;cmd.f0=ref;cmd.type=ref.type;
+  //  commit(cmd);
+  //}
+  void commit_only(const t_cmd&ref){
+    ycmds.clear();
+    auto&b=qap_add_back(zcmds);
+    b=ref;
+    b.backup.load(*this);
+  }
+  void commit(const t_cmd&ref){
+    auto backup_ycmds=std::move(ycmds);
+    commit_only(ref);
+    exec(ref);
+    t_backup b;
+    b.load(*this);
+    if(QapSaveToStr(b)!=QapSaveToStr(zcmds.back().backup))return;
+    ycmds=std::move(backup_ycmds);
+    zcmds.pop_back();
+  }
+};
+
+struct t_tab{
+  #define DEF_PRO_CLASSNAME()t_tab
+  #define DEF_PRO_VARIABLE(ADD)\
+  ADD(string,name,$)\
+  ADD(t_editor_v0,editor,$)\
+  //===
+  #include "defprovar.inl"
+  //===
+public:
+
+};
+
+struct t_tab_as_stream{
+  #define DEF_PRO_CLASSNAME()t_tab_as_stream
+  #define DEF_PRO_VARIABLE(ADD)\
+  ADD(string,tab_name,$)\
+  ADD(size_t,pos,0)\
+  //===
+  #include "defprovar.inl"
+  //===
+};
+struct t_eh_state{
+  #define DEF_PRO_CLASSNAME()t_eh_state
+  #define DEF_PRO_VARIABLE(ADD)\
+  ADD(size_t,getc_pos,0)\
+  ADD(vector<t_tab_as_stream>,streams,$)\
+  //===
+  #include "defprovar.inl"
+  //===
+};
+
+struct t_tns{
+  #define DEF_PRO_CLASSNAME()t_tns
+  #define DEF_PRO_VARIABLE(ADD)\
+  ADD(vector<string>,stack,$)\
+  ADD(int,id,-1)\
+  //===
+  #include "defprovar.inl"
+  //===
+public:
+};
+
+struct t_world{
+  #define DEF_PRO_CLASSNAME()t_world
+  #define DEF_PRO_VARIABLE(ADD)\
+  ADD(vector<t_tab>,tabs,$)\
+  ADD(string,buffer,$)\
+  ADD(string,tab_name,"ed")\
+  ADD(t_app,app,$)\
+  ADD(t_eh_state,eh_state,$)\
+  ADD(t_tns,tns,$)\
+  //===
+  #include "defprovar.inl"
+  //===
+public:
+  typedef t_editor_v0::t_cmd t_cmd;
+  static vector<string>&get_list_of_kws(){
+    static vector<string> buf;
+    if(!buf.empty())return buf;
+    std::string_view s=(
+      "true,false,size_t,"
+      "defined,ifdef,elif,endif,error,pragma,static_assert,sizeof,"
+      "while,do,switch,case,goto,nullptr,decltype,default,delete,new,throw,continue,break,mutable,volatile,namespace,"
+      "bool,int,void,float,real,double,string,char,typedef,template,if,else,"
+      "for,class,struct,inline,using,define,public,return,include,undef,auto,const,enum,friend,operator,static,"
+      "typename,extern,explicit,constexpr,virtual,unsigned,long,override"
+    );
+    for(auto&ex:split(s,","))if(!qap_add_unique_str(buf,ex))QapDebugMsg("dublicate keyword: "+ex);
+    return buf;
+  };
+  static void draw(QapDev&qDev,t_editor_v0&e,real ybeg,real yend,vec2d mpos,string&msg){
+    static CharMask cm_nums(gen_dips("09")+".");
+    static CharMask cm_seps("<>(){}[];,.=?:^&!~%*/+-` \t\n\\#\"'");
+    static CharMask cm_rus(gen_dips("Àßàÿ")+"¸¨");
+    static auto kws=get_list_of_kws();
+    qDev.color=FONT_COLOR;
+    bool sel=e.selbeg!=e.caret;
+    auto be=t_editor_v0::reorder(e.selbeg,e.caret);
+    int xselbeg=be.a.x;
+    int yselbeg=be.a.y;
+    int xselend=be.b.x;
+    int yselend=be.b.y;
+    e.cs=TQapGameV2::qap_text::get_size(qDev,"|",16);
+    auto csx=e.cs.x;
+    auto&arr=e.get_arr();
+    for(int iter=sel?0:1;iter<2;iter++)
+    {
+      real y=0;real dy=e.dy;int i=-1;
+      for(auto&ex:arr){
+        i++;
+        if(y>ybeg){y-=dy;continue;}
+        if(y<yend)break;
+        if(!iter){
+          real beg=0;
+          real end=ex.size()+1;
+          if(i>=yselbeg&&i<=yselend){
+            if(i==yselbeg){beg=std::min<real>(ex.size(),xselbeg);}
+            if(i==yselend){end=std::min<real>(ex.size(),xselend);}
+            auto q=(end-beg);
+            qDev.color=TSEL_COLOR;
+            qDev.DrawQuad(vec2d(e.x+csx*(beg+q*0.5),y-e.cs.y*0.5),vec2d(q*csx,e.cs.y));
+          }
+        }else{
+          qDev.color=FONT_COLOR;
+          bool prev_is_sep=true;
+          auto func=[&](const std::string_view&text,size_t&i,uchar uc,vec2i&offset){
+            qDev.color=FONT_COLOR;
+            bool is_comment=uc=='/'&&i+1<text.size()&&text[i+1]=='/'; // comment example
+            if(is_comment){
+              qDev.color=COMS_COLOR;
+              offset=TQapGameV2::qap_text::draw(qDev,offset,text.substr(i),e.cellsize);
+              i=text.size();
+              i--;
+              return false;
+            }
+            auto next_char_is=[](const str_v&s,size_t i,char c){return i+1<s.size()&&s[i+1]==c;};
+            bool is_mlcomment=uc=='/'&&next_char_is(text,i,'*');  /* mlcomment example */ "nope";
+            if(is_mlcomment){
+              qDev.color=COMS_COLOR;
+              auto end=text.find("*/",i+2);
+              auto s=end==string::npos?text.substr(i):text.substr(i,end-i+2);
+              offset=TQapGameV2::qap_text::draw(qDev,offset,s,e.cellsize);
+              i=end==string::npos?text.size():end+2;
+              i--;
+              return false;
+            }
+            auto quote_algo=[&](char qc){
+              if(uc!=qc)return true;
+              qDev.color=QTSS_COLOR;
+              size_t n=1;
+              size_t ep=i+n;
+              for(;ep<text.size();ep++){
+                if(text[ep]=='\\'){ep++;continue;}
+                if(text[ep]==qc){break;}
+              }
+              auto f2=[&](const std::string_view&text,size_t&i,uchar uc,vec2i&offset){
+                qDev.color=QTSS_COLOR;
+                if(uc=='\\'){
+                  qDev.color=0xFFff0000;
+                  offset=TQapGameV2::qap_text::draw(qDev,offset,text.substr(i,2),e.cellsize);
+                  i+=2;
+                  i--;
+                  return false;
+                }
+                return true;
+              };
+              auto end=ep>=text.size();
+              auto s=end?text.substr(i):text.substr(i,ep-i+n);
+              offset=TQapGameV2::qap_text::draw_v2(qDev,offset,s,e.cellsize,f2);
+              i=end?text.size():ep+n;
+              i--;
+              return false;
+            };
+            if(!quote_algo('"'))return false;//" quote example and test: \" - look work \\\" :) \\";
+            if(!quote_algo('\''))return false;//' quote example and test: \' - look work \\\' :) \\';
+            bool is_sep=cm_seps[uc];
+            if(is_sep){qDev.color=SEPS_COLOR;}
+            if(cm_rus[uc])qDev.color=RUSS_COLOR;
+            bool is_num=cm_nums[uc];
+            if(is_num){
+              for(int z=i+1;;z++)
+              {
+                if(z<text.size()){
+                  auto n=(uchar)text[z];
+                  if(n=='.'||cm_nums[n])continue;
+                }
+                qDev.color=prev_is_sep?NUMS_COLOR:NUMS_COLOR_MID;
+                offset=TQapGameV2::qap_text::draw(qDev,offset,text.substr(i,z-i),e.cellsize);
+                i+=z-i;
+                i--;
+                prev_is_sep=false;
+                return false;
+              }
+              qDev.color=prev_is_sep?NUMS_COLOR:NUMS_COLOR_MID;
+              prev_is_sep=false;
+            }else{
+              prev_is_sep=is_sep;
+            }
+            if(i){
+              auto p=(uchar)text[i-1];
+              bool sep=cm_seps[p];
+              if(!sep)return true;
+            }
+            for(auto&kw:kws){
+              if(text.substr(i,kw.size())==kw){
+                auto next=i+kw.size();
+                if(next<text.size())if(!cm_seps[(uchar)text[next]])continue;
+                qDev.color=KWDS_COLOR;
+                offset=TQapGameV2::qap_text::draw(qDev,offset,kw,e.cellsize);
+                i+=kw.size();
+                i--;
+                return false;
+              }
+            }
+            return true;
+          };
+          TQapGameV2::qap_text::draw_v2(qDev,vec2i(e.x,y),ex,e.cellsize,func);
+        }
+        y-=dy;
+      }
+      if(arr.empty())y-=dy;
+    }
+    if(e.counter%60<30){
+      int64 cx=e.caret.x;
+      int64 n=e.arr.empty()?0:e.arr[std::min<int64>(int64(e.arr.size())-1,e.caret.y)].size();
+      if(cx>n)cx=n;
+      qDev.color=FONT_COLOR;
+      TQapGameV2::qap_text::draw(qDev,vec2d(e.x+csx*(cx-0.5),e.caret.y*-e.dy),"|",e.cellsize);
+    }
+    if(bool need_caret_debug=false){
+      auto pos=vec2i(floor((mpos.x-e.x)/e.cs.x),floor(-mpos.y/e.dy));
+      qDev.color=0x2A000000;
+      TQapGameV2::qap_text::draw(qDev,vec2d(e.x+csx*(pos.x-0.5),pos.y*-e.dy),"|",e.cellsize);
+      TQapGameV2::qap_text::draw(qDev,vec2d(e.x+csx*(pos.x+0.5),pos.y*-e.dy),"|",e.cellsize);
+      //TQapGameV2::qap_text::draw(qDev,vec2d(e.x,y-dy),IToS(line_id)+","+IToS(pos_id),e.cellsize);
+      msg="x:"+IToS(pos.x)+"   y:"+IToS(pos.y);
+    }
+    e.counter++;
+  }
+  static void upd(string&buffer,QapKeyboard&kb,t_editor_v0&e,vec2d mpos,real&cam_pos_y){
+    bool ctrl=kb.Down(VK_CONTROL);
+    bool shift=kb.Down(VK_SHIFT);
+    bool shif_or_mbleft=shift||kb.Down(mbLeft);
+    //#define COMMIT(FUNC,PARAMS)e.FUNC PARAMS;
+    #define COMMIT(FUNC,PARAMS)e.commit(t_cmd::t_##FUNC PARAMS);
+    if(kb.Down(mbLeft)){
+      bool click=kb.OnDown(mbLeft);
+      COMMIT(mousemove,(mpos,shift,click));
+    }
+    if(kb.OnDown(VK_END)) {e.commit(t_cmd::t_goend (shif_or_mbleft,ctrl),cam_pos_y);}
+    if(kb.OnDown(VK_HOME)){e.commit(t_cmd::t_gohome(shif_or_mbleft,ctrl),cam_pos_y);}
+    if(!ctrl){
+      if(kb.News){
+        COMMIT(putchar,(kb.LastChar,shift));
+      }
+      if(kb.OnDown(VK_DELETE)){
+        COMMIT(delcmd,());
+      }
+    }
+    if(ctrl){
+      if(kb.OnDown('T')){
+        string diff;
+        {
+          auto p=e.split_by_caret(e.text,e.caret);
+          if(p.a.size()&&p.a.back()!='\n')diff+="\n";
+          diff+="---\n"+local_cur_date_str_v4()+"\n";
+        }        
+        COMMIT(putstr,(diff));
+      }
+      if(kb.OnDown('R')){
+        COMMIT(putstr,(local_cur_date_str_v4()));
+      }
+      if(kb.OnDown('X')){
+        e.commit(t_cmd::t_cutstr(),buffer);
+        //COMMIT(cutstr,(buffer));
+      }
+      if(kb.OnDown('C')){
+        e.commit(t_cmd::t_copysel(),buffer);
+        //COMMIT(copysel,(buffer));
+      }
+      if(kb.OnDown('V')){
+        COMMIT(putbuf,(buffer));
+      }
+      if(kb.OnDown('A')){
+        COMMIT(select_all,());
+      }
+      if(kb.OnDown('Z')&&!shift){
+        e.undo();
+        e.counter=0;
+      }
+      if(kb.OnDown('Y')||(shift&&kb.OnDown('Z'))){
+        e.redo();
+        e.counter=0;
+      }
+    }
+    if(kb.OnDown(VK_LEFT )){COMMIT(cmd_go_dir,(-1,0,ctrl,shif_or_mbleft));}
+    if(kb.OnDown(VK_RIGHT)){COMMIT(cmd_go_dir,(+1,0,ctrl,shif_or_mbleft));}
+    if(kb.OnDown(VK_UP   )){COMMIT(cmd_go_dir,(0,-1,ctrl,shif_or_mbleft));}
+    if(kb.OnDown(VK_DOWN )){COMMIT(cmd_go_dir,(0,+1,ctrl,shif_or_mbleft));}
+    
+    #undef COMMIT
+
+    return;
+  }
+  static bool check_caret(t_editor_v0&e){
+    if(e.caret.x<0||e.caret.y<0)return false;
+    if(e.caret.y>=e.arr.size())return false;
+    if(e.caret.x>=e.arr[e.caret.x].size())return false;
+  }
+  static void insert_timestamp_v4a(t_editor_v0&e,string comment){
+    string diff;
+    if(e.text.size()&&e.text.back()!='\n'){diff+="\n";/*e.caret.y++;*/}
+    diff+="---\n"+local_cur_date_str_v4()+comment+"\n";
+    e.text+=diff;
+    //e.caret.x=0;
+    //e.caret.y+=2;
+    e.counter=0;
+  }
+  t_editor_v0&ed(const std::string_view&name){
+    for(auto&ex:tabs)if(ex.name==name)return ex.editor;
+    auto&b=qap_add_back(tabs);
+    b.name=name;
+    return b.editor;
+  }
+  t_tab*get_tab(const std::string_view&name){
+    for(auto&ex:tabs)if(ex.name==name)return &ex;
+    return nullptr;
+  }
+  //t_val open(const string&tab_name){
+  //
+  //}
+  void upd_tns(const QapKeyboard&kb){
+    bool ctrl=kb.Down(VK_CONTROL);
+    if(ctrl&&kb.OnDown(VK_TAB))if(tns.stack.size()){
+      if(tns.id<0)tns.id=int(tns.stack.size())-1;
+      tns.id--;
+      if(tns.id<0)tns.id=int(tns.stack.size())-1;
+    }
+    if(kb.OnUp(VK_CONTROL))if(qap_check_id(tns.stack,tns.id)){
+      set_tab_name(tns.stack[tns.id]);
+      tns.id=-1;
+    }
+    if(ctrl&&kb.OnDown(VK_ESCAPE)){
+      tns.id=-1;
+    }
+  }
+  void set_tab_name(string next){
+    cleanif(tns.stack,[&](const string&s){return s==next;});
+    tns.stack.push_back(next);
+    tab_name=next;
+  }
+  void set_tab_name(const str_v&next){return set_tab_name(string(next));}
+  template<int N>void set_tab_name(const char(&next)[N]){return set_tab_name(string(next));}
+};
+
+class TGame:public TQapGameV2{
+public:
+  #include "cam_code.inl"
+public:
+  #define DEF_PRO_CLASSNAME()TGame
+  #define DEF_PRO_VARIABLE(ADD)\
+  ADD(bool,need_init,true)\
+  ADD(int,global_tick_counter,0)\
+  ADD(t_world,w,$)\
+  ADD(string,new_file,$)\
+  //===
+  #include "defprovar.inl"
+  //===
+public:
+  ~TGame(){on_free();}
+  static string game_bin(){return "game"+IToS(sizeof(TGame))+".v2.bin";}
+  static string editor_txt(){return "editor_v0.txt";}
+  void sys_load(){
+    //QapLoadFromStrWithSizeOfType(*this,file_get_contents("game1400.bin"));
+    QapLoadFromStrWithSizeOfType(*this,file_get_contents(game_bin()));
+    //QapLoadFromStrWithSizeOfType(w.tabs,file_get_contents("tabs2.bin"));
+    if(w.tabs.empty())w.ed("ed");
+    if(auto*ptab=w.get_tab("ed")){
+      auto&ed=ptab->editor;
+      ed.text=file_get_contents(editor_txt());
+      w.insert_timestamp_v4a(ed," // app started");
+    }
+    w.insert_timestamp_v4a(w.ed("global_tick_counter")," // global_tick_counter = "+IToS(global_tick_counter));
+    //file_put_contents("tabs2.bin",QapSaveToStrWithSizeOfType(w.tabs));
+  }
+  void sys_save(){
+    if(auto*ptab=w.get_tab("ed")){
+      auto&ed=ptab->editor;
+      w.insert_timestamp_v4a(ed," // app finished");
+      file_put_contents(editor_txt(),ed.text);
+    }
+    if(auto*ptab=w.get_tab("inp")){
+      auto&ed=ptab->editor;
+      file_put_contents_v2("inp.nums.hpp",ed.text);
+    }
+    file_put_contents(game_bin(),QapSaveToStrWithSizeOfType(*this));
+  }
+  void kb_locale_hack(){
+    auto cur=GetKeyboardLayout(0);
+    if((HKL)0x4190419==cur)return;
+    //LoadKeyboardLayout((char*)0x4190419,KLF_ACTIVATE);
+    PostMessage(win.Form.WinPair.hWnd,WM_INPUTLANGCHANGEREQUEST,0,0);
+  }
+  void on_init(){need_init=false;set_to_def();kb_locale_hack();sys_load();need_init=false;}
+  void on_free(){sys_save();}
+  void set_to_def()
+  {
+    static bool need_srand=true;if(need_srand){srand(1*time(0));need_srand=false;}
+    w=t_world();
+  }
+public:
+  static bool inv(bool&ref){ref=!ref;return ref;}
+  vec2d s2w(const t_cam&cam,const vec2d&pos){
+    return t_offcentric_scope::screen_to_world(viewport,pos,cam.pos,cam.dir,cam.scale,cam.offcentric);
+  }
+  vec2d w2s(const t_cam&cam,const vec2d&pos){
+    return t_offcentric_scope::make_xf(viewport,cam.pos,cam.dir,cam.scale,cam.offcentric)*pos;
+  }
+  vec2d s2w_v(const t_cam&cam,const vec2d&v){
+    return t_offcentric_scope::screen_to_world(viewport,v,vec2d(0,0),cam.dir,cam.scale,cam.offcentric);
+  }
+  vec2d w2s_v(const t_cam&cam,const vec2d&v){
+    return t_offcentric_scope::make_xf(viewport,vec2d(0,0),cam.dir,cam.scale,cam.offcentric)*v;
+  }
+  void scale_and_drag_algo(t_cam&cam,const QapKeyboard&kb){
+    auto&mpos=kb.mpos;
+    auto zK=1.5;
+    if(kb.Down(VK_CONTROL)){
+      if(kb.zDelta>0){auto wp=s2w(cam,mpos);cam.scale*=zK;cam.pos+=(-s2w(cam,mpos)+wp);}
+      if(kb.zDelta<0){auto wp=s2w(cam,mpos);cam.scale/=zK;cam.pos+=(-s2w(cam,mpos)+wp);}
+    }else{
+      if(kb.zDelta>0){cam.pos.y+=kb.zDelta;}
+      if(kb.zDelta<0){cam.pos.y+=kb.zDelta;}
+    }
+    static vec2d drag_wp;
+    if(kb.OnDown(mbRight)){drag_wp=s2w(cam,mpos);}
+    if(kb.Down(mbRight)){
+      cam.pos+=(-s2w(cam,mpos)+drag_wp);
+    }
+  }
+public:
+  int simspd=1;
+  t_editor_v0&get_ed(){
+    return w.ed(w.tab_name);
+  }
+  void DoPreMove()
+  {
+    //Sleep(32);
+    if(need_init)on_init();
+    global_tick_counter++;
+    size_t INS_PER_FRAME=(40*1000*1000)/64;
+    auto read_tab_name_from_tab=[&](const str_v&str,auto&&cb){
+      auto&e=w.ed(str);
+      if(e.text.size())if(e.text.find('\n')==string::npos)if(e.text.size()<=tab_name_size_limit){
+        cb(e.text);
+        return true;
+      }
+      //return "";
+      return false;
+    };
+    auto kb_handler=[&](auto&kb)
+    {
+      auto bind=[&](auto key,const str_v&key_name,const str_v&def,bool ctrl=false){
+        if(ctrl&&!kb.Down(VK_CONTROL))return;
+        if(!kb.OnDown(key))return;
+        if(!read_tab_name_from_tab(key_name,[&](const str_v&tn){
+          w.set_tab_name(tn);
+        })){
+          w.set_tab_name(def);
+        }
+      };
+
+      const bool ctrl=kb.Down(VK_CONTROL);
+      const bool shift=kb.Down(VK_SHIFT);
+      if(!ctrl)
+      {
+        if(kb.OnDown(VK_ESCAPE))win.Close();
+        if(kb.OnDown(VK_F1))w.set_tab_name("ed");
+        if(kb.OnDown(VK_F7))ShowWindow(GetConsoleWindow(),SW_HIDE);
+        if(kb.OnDown(VK_F8))ShowWindow(GetConsoleWindow(),SW_SHOW);
+        if(kb.OnDown(VK_F12)){
+          w.set_tab_name("tabs");
+          auto&ed=get_ed();
+          string out;
+          for(auto&ex:w.tabs)out+=ex.name+"\n";
+          out.pop_back();
+          ed.text=out;
+        }
+        if(kb.OnDown(VK_F11)){
+          w.set_tab_name("tab_name");
+        }
+        bind(VK_F2,"F2","t");
+        bind(VK_F3,"F3","inp");
+        bind(VK_F4,"F4","out0");
+        bind(VK_F6,"F6","r");
+        bind(VK_F10,"F10","stderr");
+        if(kb.OnDown(VK_F9)){
+          read_tab_name_from_tab("tab_name",[&](const str_v&tn){
+            w.set_tab_name(tn);
+          });
+        }
+        if(kb.OnDown(VK_F5)){
+          w.eh_state=t_eh_state();
+        }
+      }
+      if(ctrl&&kb.OnDown(VK_F5)){
+
+      }
+
+      if(shift&&ctrl&&kb.OnDown('O')){
+        auto&e=get_ed();
+        auto*ptab=w.get_tab(e.get_seltext());
+        if(ptab)w.set_tab_name(ptab->name);
+      }
+
+      if(ctrl){
+        for(int i=0;i<=9;i++)if(kb.OnDown('0'+i))w.set_tab_name(IToS(i));
+      }else{
+        for(int i=0;i<=9;i++)if(kb.OnDown('0'+i))simspd=i;
+      }
+      struct t_cur_pair{
+        t_editor_v0&e;
+        t_cam&cam;
+      };
+      auto&ed=get_ed();
+      auto&cam=ed.cam;
+
+      w.upd(w.buffer,kb,ed,s2w(cam,mpos),cam.pos.y);
+      if(ctrl){
+        if(kb.Down(VK_ADD))cam.scale*=1.01;
+        if(kb.Down(VK_SUBTRACT))cam.scale/=1.01;
+        if(kb.Down(VK_DIVIDE))cam.scale=1;
+        if(kb.OnDown(VK_MULTIPLY))cam.scale*=0.5;
+      }
+      if(shift&&kb.OnDown(VK_DIVIDE)){cam.pos=vec2d_zero;cam.scale=1;}
+      scale_and_drag_algo(cam,kb);
+      if(!ctrl){
+        if(kb.OnDown(VK_PRIOR))cam.pos.y+=(viewport.size.y-64);
+        if(kb.OnDown(VK_NEXT)) cam.pos.y-=(viewport.size.y-64);
+      }
+      w.upd_tns(kb);
+      //
+    };
+    if(!win.kb_log.empty()){
+      for(auto&ex:win.kb_log){
+        auto&kb=(QapKeyboard&)ex;
+        kb_handler(kb);
+      }
+      win.kb_log.clear();
+    }else{
+      kb_handler(kb);
+    }
+    auto&INS_PER_FRAME_text=w.ed("INS_PER_FRAME").text;
+    if(INS_PER_FRAME_text.empty())INS_PER_FRAME_text=IToS(INS_PER_FRAME);
+    read_tab_name_from_tab("INS_PER_FRAME",[&](const str_v&tn){
+      INS_PER_FRAME=std::stoll(string(tn));
+    });
+  }
+  void DoPreDraw()
+  {
+    qDev.BindTex(0,nullptr);
+    QapDev::BatchScope Scope(qDev);
+    qDev.SetColor(FONT_COLOR);
+    auto cs=win.GetClientSize();
+    string msg="";
+    {
+      auto&ed=w.ed(w.tab_name);
+      auto&cam=ed.cam;
+      OFFCENTRIC_SCOPE_IMPL(cam);
+      qDev.color=FONT_COLOR;
+      auto yend=s2w(cam,vec2d(0,viewport.size.y*-0.5)).y;
+      auto ybeg=s2w(cam,vec2d(0,viewport.size.y*+0.5)).y;
+
+      for(auto&ex:w.tabs){
+        if(ex.name.size()>tab_name_size_limit){
+          ex.name="name_to_long_bro"+IToS(&ex-w.tabs.data());
+        }
+      }
+      if(bool need_draw_img=w.tab_name.find("img://")==0){
+        auto&s=ed.text;int x=0;int y=0;
+        for(int i=0;i<s.size();i++){
+          if(s[i]=='\n'){x=0;y++;continue;}
+          qDev.color=s[i]=='0'?0xFF000000:0xFFffFFff;
+          qDev.DrawQuad(vec2d(x,-y)*8,8,8);
+          x++;
+        }      
+      }else{
+        w.draw(qDev,ed,ybeg+32,yend,s2w(cam,mpos),msg);
+      }
+    }
+    if(bool need_draw_list_of_opened_tabs=qap_check_id(w.tns.stack,w.tns.id)){
+      auto&arr=w.tns.stack;
+      for(int i=0;i<arr.size();i++){
+        auto id=int(arr.size())-1-i;
+        bool ok=id==w.tns.id;
+        qDev.color=!ok?0xffAAAAAA:0xffFFFFAA;
+        qap_text::draw(qDev,viewport.get_left_top()+vec2d(+16,-64*6-i*20),(ok?"-> ":"   ")+arr[id],16);
+      }
+    }
+    if(bool need_draw_points=true)
+    {
+      QapColor colors[]={
+        0xffff0000,
+        0xff00ff00,
+        0xff0000ff,
+        0xff00ffff,
+        0xffff00ff,
+        0xffffff00,
+        0xff0088ff,
+        0xff8800ff,
+        0xff88ff00,
+        0xff00ff88,
+        0xffff0088,
+        0xffff8800,
+      };
+    }
+    qDev.color=FONT_COLOR;
+    qap_text::draw(qDev,viewport.get_left_top()+vec2d(+32,-32),w.tab_name);
+    if(msg.size())qap_text::draw(qDev,viewport.get_left_top()+vec2d(+32,-64),msg);
+    qap_text::draw(qDev,viewport.get_left_top()+vec2d(+32,-64*2),"global_tick_counter = "+IToS(global_tick_counter),16);
+    DrawDownedKeys();
+  }
+};
+struct t_ho{
+  string t=local_cur_date_str_v4();
+  string s=TD3DGameBox::qpc_stamp::get();
+};
+t_ho timestamp0;
+t_ho timestamp1;
+
+int WINAPI WinMain(HINSTANCE hInstance,HINSTANCE hPrevInstance,LPSTR lpCmdLine,int nCmdShow)
+{
+  timestamp1=t_ho();
+  GlobalEnv global_env(hInstance,hPrevInstance,lpCmdLine,nCmdShow);
+  TGame builder;
+  builder.DevClear2DColor=BACK_COLOR;
+  builder.SleepMs=0;
+  builder.DoNice();
+}
+
+
+void hm(){
+  ShowWindow(GetConsoleWindow(),SW_HIDE);
+  WinMain(GetModuleHandle(NULL),0,GetCommandLineA(),SW_SHOW);
+}
+
+void std_queue_save_test(){
+  std::queue<int> q,q2;
+  q.push(10);q.push(20);q.push(30);q.push(40);
+  auto s=QapSaveToStr(q);
+  QapLoadFromStr(q2,s);
+  int ggr=1;
+}
+
+int main(int argc,char**argv)
+{
+  //t_world_v2_save_test();
+  //std_queue_save_test();
+  //printf("%i\n",'t');
+  static_assert('@' == 64,"@ hm?");
+  static_assert('t' == 116,"t hm?");
+  string msg;
+  #define F(EXPR)msg+=#EXPR" // "+to_str(EXPR)+"\n";
+/*  F(S2V("vm.stop"));
+  F(S2V("vm.recv"));
+  F(S2V("vm.send"));
+  F(S2V("vm.n"));
+  F(S2V("mktoken"));
+  F(S2V("spawn"));
+  F(S2V("mktab"));
+  F(S2V("opentab"));
+  F(S2V("readtab"));
+  F(S2V("writetab"));
+  F(S2V("seektab"));
+  F('stop');
+  F('quit');
+  F('nums');
+  F('br()');
+  F('out0');
+  F('getc');
+  F('open');
+  F('read');*/
+  #undef F
+  // S2V("vm.stop") // 31647743330905462
+  // S2V("vm.recv") // 33323334610349430
+  // S2V("vm.send") // 28268879674240374
+  // S2V("vm.n") // 1848536438
+  // S2V("mktoken") // 31073759543978861
+  // S2V("spawn") // 474449277043
+  // S2V("mktab") // 422541814637
+  // S2V("opentab") // 27691700413886575
+  // S2V("readtab") // 27691700245849458
+  // S2V("writetab") // 7089075267551457911
+  // S2V("seektab") // 27691700363552115
+  // 'stop' // 1937010544
+  // 'quit' // 1903520116
+  // 'nums' // 1853189491
+  // 'br()' // 1651648553
+  // 'out0' // 1869968432
+  // 'getc' // 1734702179
+  // 'open' // 1869636974
+  // 'read' // 1919246692
+
+  int gg=1;  
+  FREQ_INIT();
+  if(argc==1){
+    hm();
+  }else{
+    t_app app;
+    int gg=1;
+  }
+  return 0;
+}
