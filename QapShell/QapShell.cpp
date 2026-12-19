@@ -46,7 +46,8 @@ typedef double real;
 #include "../Sgon/main20261219.h"
 #include "../Sgon/QapStrFinder.inl"
 #include "../SgonFromAsmCppLike2026/main_2016_06_27.cpp"
-#undef Sys$$2
+#undef Sys$$
+#include "../DemoMashkodV2/main.cpp"
 
 using std::vector;
 using std::string;
@@ -1172,6 +1173,8 @@ public:
   #include "defprovar.inl"
   //===
 public:
+  TGameVM gvm;
+public:
   ~TGame(){on_free();}
   static string game_bin(){return "game"+IToS(sizeof(TGame))+".v2.bin";}
   static string editor_txt(){return "editor_v0.txt";}
@@ -1248,11 +1251,32 @@ public:
   t_editor_v0&get_ed(){
     return w.ed(w.tab_name);
   }
+  //QapColor old_color;
   void DoPreMove()
   {
     //Sleep(32);
     if(need_init)on_init();
     global_tick_counter++;
+    if(gvm.enabled){
+      DevClear2DColor=0xffffffff;
+      bool exit=false;
+      for(auto&ex:win.kb_log){
+        auto&ckb=(QapKeyboard&)ex;
+        //kb_handler(kb);
+        kb=ckb;
+        if(kb.Down[VK_F1]){
+          gvm.enabled=false;
+        }
+        if(kb.OnDown(VK_ESCAPE))win.Close();
+      }
+      win.kb_log.clear();
+      if(!exit&&gvm.enabled){
+        gvm.viewport=viewport;
+        return gvm.DoPreMove(mpos,win.zDelta,kb);
+      }
+      DevClear2DColor=BACK_COLOR;
+    }else DevClear2DColor=BACK_COLOR;
+
     size_t INS_PER_FRAME=(40*1000*1000)/64;
     auto read_tab_name_from_tab=[&](const str_v&str,auto&&cb){
       auto&e=w.ed(str);
@@ -1309,6 +1333,7 @@ public:
         }
       }
       if(ctrl&&kb.OnDown(VK_F5)){
+        bool fail=false;
         auto*pinp=w.get_tab("inp");
         auto*pout=w.get_tab("out0");
         w.set_tab_name("out0");
@@ -1321,6 +1346,7 @@ public:
           string result=load_obj_ex(Env,block,text);
           if(!is_ok(result)){
             text=result;
+            fail=true;
             goto end;
           }else{
             //auto s=QapPublicUberFullSaverProtoToStr(Env,QapRawUberObject(block));
@@ -1339,6 +1365,8 @@ public:
             result=load_obj_ex(Env,tree,text);
             if(!is_ok(result)){
               text=result+"\n//cpplike:\n"+text;
+              fail=true;
+              goto end;
             }else{
               //auto s=QapPublicUberFullSaverProtoToStr(Env,QapRawUberObject(block));
               //auto&a0=block.body.arr[0];
@@ -1353,7 +1381,6 @@ public:
               asmlike_ms="// AsmLike::done in :"+FToS(clock.MS())+" ms";
               clock.Start();
               auto&cs2=(t_asm_core_stage2&)core;cs2.update_cmds();
-              bool fail=false;
               for(int i=0;i<core.out.size();i++){
                 auto&ex=core.out[i];
                 t_asm_core::t_cmd_stat obj;
@@ -1379,6 +1406,11 @@ public:
           }
           end:
           pout->editor.text=text;
+          if(!fail){
+            gvm={};
+            gvm.enabled=true;
+            gvm.mashkod=text;
+          }
         }
       }
 
@@ -1433,6 +1465,10 @@ public:
   }
   void DoPreDraw()
   {
+    if(gvm.enabled){
+      gvm.viewport=viewport;
+      return gvm.DoPreDraw(mpos,win.zDelta,kb,qDev);
+    }
     qDev.BindTex(0,nullptr);
     QapDev::BatchScope Scope(qDev);
     qDev.SetColor(FONT_COLOR);

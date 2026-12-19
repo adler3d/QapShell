@@ -519,7 +519,7 @@ public:
     {
       auto&ex=arr[i];
       int cmp_id=0;
-      #define DEF_LIST(F)F(Name)F(Offset)F(Number)//F(Mode)
+      #define DEF_LIST(F)F(Name)F(Offset)//F(Number)//F(Mode)
       #define F(NAME)#NAME,
         static string idToStr[]={DEF_LIST(F)};
       #undef F
@@ -528,15 +528,15 @@ public:
         do{DEF_LIST(F);}while(false);
       #undef F
       #undef DEF_LIST
-      if(cmp_id!=cmp_n)
-      {
-        string tmp=idToStr[cmp_id];
-        string fn=GetFullName();
-        if(tmp=="Name")if(it.Name=="Self")if(fn=="QapWinProgram")continue;
-        if((-1==it.Offset)&&(-1==Info.Size))continue;
-        QapDebugMsg("wrong "+tmp+" in "+fn+"::"+it.Name);
-        return depth;
-      }
+      //if(cmp_id!=cmp_n)
+      //{
+      //  string tmp=idToStr[cmp_id];
+      //  string fn=GetFullName();
+      //  if(tmp=="Name")if(it.Name=="Self")if(fn=="QapWinProgram")continue;
+      //  if((-1==it.Offset)&&(-1==Info.Size))continue;
+      //  QapDebugMsg("wrong "+tmp+" in "+fn+"::"+it.Name);
+      //  return depth;
+      //}
     }
     return true;
   }

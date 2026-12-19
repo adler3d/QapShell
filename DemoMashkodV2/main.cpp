@@ -1,6 +1,6 @@
 #ifndef DEF_BUILD_MICRO
-#include "QapLite.h"
-#include "TQapGameV2.inl"
+//#include "QapLite.h"
+//#include "TQapGameV2.inl"
 #include <memory>
 #include <iostream>
 #include <fcntl.h>
@@ -964,6 +964,23 @@ struct t_machine{
       qap_add_back(arr2str)=lines[i];
     }
   }
+  void load_mashkod_from_string(const string&fc){
+    if(fc.empty())return;
+    auto lines=split(fc,"\n");
+    //QapAssert(lines[0]=="/*");
+    arr.clear();int id=-1;
+    for(int i=0;i<lines.size();i++){
+      auto&ex=lines[i];
+      if(ex.size()>=2&&ex[0]=='/'&&(ex[1]=='*'||ex[1]=='/'))continue;
+      if(ex=="*/"){id=i;break;}
+      qap_add_back(arr).from_nums(ex);
+    }
+    if(id<0)return;
+    for(int i=id+1;i<lines.size();i++){
+      auto&ex=lines[i];
+      qap_add_back(arr2str)=lines[i];
+    }
+  }
   string get_mashkod()
   {
     vector<string> out;
@@ -1005,16 +1022,6 @@ struct t_machine{
 
 //static int doit=t_machine::main();
 
-struct t_line{
-  #define DEF_PRO_CLASSNAME()t_line
-  #define DEF_PRO_VARIABLE(ADD)\
-  ADD(vec2i,a,$)\
-  ADD(vec2i,b,$)\
-  //===
-  #include "defprovar.inl"
-  //===
-};
-
 struct qap_vertex{
   #define DEF_PRO_CLASSNAME()qap_vertex
   #define DEF_PRO_VARIABLE(ADD)\
@@ -1054,6 +1061,7 @@ struct t_vm_input{
   }
 };
 #ifndef CL_ASM_APP
+#if(0)
 class TGame:public TQapGameV2{
 public:
   #include "cam_code.inl"
@@ -1453,6 +1461,9 @@ public:
     return out;
   }
 };
+
+
+
 int console_main3(int argc,const char*argv[]);
 int main(int argc,const char*argv[]){
   GlobalEnv global_env(GetModuleHandle(NULL),0,"",SW_SHOW);
@@ -1461,23 +1472,236 @@ int main(int argc,const char*argv[]){
   builder.DoNice();
   return 0;
 }
-int console_main3(int argc,const char*argv[]){
-    #ifdef _WIN32
-    _setmode(_fileno(stdout), _O_BINARY);
-    _setmode(_fileno(stdin),  _O_BINARY);
-    #endif
-    t_machine vm;
-    vm.mem.resize(1024*1024*4);
-    vm.reg.resize(num_of_registers);
-    pmem=vm.mem.data();
-    preg=vm.reg.data();
+#endif
+/*
+как мне быть...
+я наследуюсь от окна...
+самое простое - создать второе окно, но это трэшь.
+*/
+class TGameVM{
+public:
+  //#include "cam_code.inl"
+  struct t_cam{
+    #define DEF_PRO_CLASSNAME()t_cam
+    #define DEF_PRO_VARIABLE(ADD)\
+    ADD(vec2d,pos,$)\
+    ADD(vec2d,dir,vec2d(1,0))\
+    ADD(bool,rot,false)\
+    ADD(bool,offcentric,false)\
+    ADD(real,scale,1)\
+    //===
+    #include "defprovar.inl"
+    //===
+  };
+
+  void cam_kb_move(vec2d mpos,int zDelta,QapKeyboard&kb)
+  {
+    if(cam.rot)
+    {
+      auto k=(1.0+(45-10)/75.0);
+      real da=0;
+      if(kb.Down('Q'))da=-1;
+      if(kb.Down('E'))da=+1;
+      cam.dir=Vec2dEx(cam.dir.GetAng()+k*(da*Pi/75.0),1);
+    }
+    if(bool end=true){cam.pos+=kb.get_dir_from_wasd_and_arrows()*(5.0/cam.scale);}else{cam.pos=vec2d_zero;}
+    if(kb.Down(VK_ADD))cam.scale*=1.01;
+    if(kb.Down(VK_SUBTRACT))cam.scale/=1.01;
+    if(kb.Down(VK_DIVIDE))cam.scale=1;
+    if(kb.OnDown(VK_MULTIPLY))cam.scale*=0.5;
+    if(kb.Down(VK_SHIFT)&&kb.OnDown(VK_DIVIDE))cam.pos=vec2d_zero;
+    if(kb.Down(VK_SHIFT)&&kb.OnDown(VK_MULTIPLY))cam.pos=vec2d_zero;
+  }
+  #define OFFCENTRIC_SCOPE_IMPL()struct{vec2d v;} obj={vec2d(1,0)};t_offcentric_scope scope(qDev,cam.pos,cam.rot?cam.dir.Rot(-obj.v.Ort()).Norm():cam.dir,cam.scale,cam.offcentric);
+
+public:
+  #define DEF_PRO_CLASSNAME()TGameVM
+  #define DEF_PRO_VARIABLE(ADD)\
+  ADD(bool,need_init,true)\
+  ADD(t_cam,cam,$)\
+  ADD(t_machine,vm,$)\
+  ADD(int,zPos,0)\
+  ADD(int,text_size,16)\
+  ADD(real,time_inp,$)\
+  ADD(real,time_sim,$)\
+  ADD(real,time_out,$)\
+  ADD(bool,vm_debbuger,true)\
+  ADD(bool,pause,true)\
+  ADD(bool,show_last_output,true)\
+  ADD(bool,view_at_eip,true)\
+  ADD(bool,cam_kb_enabled,false)\
+  ADD(string,last_output,$)\
+  ADD(char,mode,'O')\
+  ADD(string,fn,"mashkod.txt")\
+  ADD(bool,enabled,false)\
+  ADD(string,mashkod,$)\
+  //===
+  #include "defprovar.inl"
+  //===
+public:
+  t_quad viewport;
+public:
+  ~TGameVM(){on_free();}
+  void sys_load(){}
+  void sys_save(){}
+  void on_init(){need_init=false;set_to_def();sys_load();need_init=false;}
+  void on_free(){if(false)sys_save();}
+  void try_set_to_def(){if(need_init){need_init=false;set_to_def();}}
+  void set_to_def()
+  {
+    srand(0*time(0));
+    //cam.pos=vec2d(1,1)*360;
+    cam.pos=vec2d_zero;
+    cam.scale=1.0/4.0;
+    if(true)
+    {
+      vm=t_machine();
+      #undef reg
+      #undef mem
+      vm.mem.resize(1024*1024*4);
+      vm.reg.resize(num_of_registers);
+      pmem=vm.mem.data();
+      preg=vm.reg.data();
+      vm.reg[err]=1;
+      vm.dno=1024*16;
+      vm.reg[esp]=vm.dno;
+      vm.reg[ebp]=vm.dno;
+      
+      #ifndef CL_WITHOUT_ASM_APP
+        vm.def_app();
+      #else
+        //QapDebugMsg("fill mashkod here");
+        //vm.load_mashkod(fn);
+        vm.load_mashkod_from_string(mashkod);
+        vm_debbuger=false;
+        pause=false;
+      #endif
+        mode='S';pause=true;vm_debbuger=true;
+      //
+    }
+    srand(0*time(0));
+    int gg=1;
+  }
+public:
+  //#include "special_cd_func.inl"
+public:
+  void inv(bool&flag){flag=!flag;}
+  void DoPreMove(vec2d mpos,int zDelta,QapKeyboard&kb)
+  {
+    try_set_to_def();
+    //if(kb.Down[VK_ESCAPE])win.Close();
+    if(kb.OnDown(VK_F4)&&kb.Down(VK_CONTROL))need_init=true;
+    if(kb.OnDown(VK_F1)&&kb.Down(VK_CONTROL))inv(cam_kb_enabled);
+    if(kb.OnDown(VK_F5)&&kb.Down(VK_SHIFT))inv(vm_debbuger);
+    if(kb.OnDown(VK_F1)&&kb.Down(VK_SHIFT))inv(show_last_output);
+    if(kb.OnDown(VK_F2)&&kb.Down(VK_SHIFT))inv(view_at_eip);
+    if(kb.OnUp(VK_PAUSE))inv(pause);
+    if(cam_kb_enabled)cam_kb_move(mpos,zDelta,kb);
+    //do_cd();
+    //for(int i=0;i<arr.size();i++)arr[i].move();
+    if(vm_debbuger)move_debugger(mpos,zDelta,kb);
+  }
+  void DoPreDraw(vec2d mpos,int zDelta,QapKeyboard&kb,QapDev&qDev)
+  {
+    qDev.BindTex(0,nullptr);
+    QapDev::BatchScope Scope(qDev);
+    qDev.SetColor(0xff000000);
+    //
+    //{
+    //  OFFCENTRIC_SCOPE_IMPL();
+    //  for(int i=0;i<arr.size();i++){
+    //    qDev.SetColor(arr[i].vm.reg[encolor]);
+    //    qDev.DrawSolidCircle(arr[i].pos,r,8,0);
+    //  }
+    //  for(int i=0;i<foods.size();i++)qDev.DrawQuad(foods[i].pos,4,4);
+    //}
+    {
+      draw_vm(mpos,zDelta,kb,qDev);
+    }
+    if(vm_debbuger)draw_debugger(zDelta,kb,qDev);
+    //
+    //qDev.SetColor(0xff000000);
+    //DrawDownedKeys();
+  }
+  void move_debugger(vec2d mpos,int zDelta,QapKeyboard&kb)
+  {
+    auto&gas=vm.arr2str;
+    zPos-=Sign(zDelta)*64;
+    if(kb.OnDown(VK_HOME))zPos=0;
+    if(!cam_kb_enabled){
+      if(kb.OnDown(VK_UP))zPos-=viewport.size.y/16;
+      if(kb.OnDown(VK_DOWN))zPos+=viewport.size.y/16;
+    }
+    if(kb.OnDown(VK_NEXT))zPos+=viewport.size.y-32;
+    if(kb.OnDown(VK_PRIOR))zPos-=viewport.size.y-32;
+    if(kb.OnDown(VK_HOME))zPos=0;
+    if(kb.OnDown(VK_END))zPos=(gas.size())*16-viewport.size.y/2;
+    //
+    if(kb.OnDown(VK_F10))vm_step(mpos,zDelta,kb,'S');
+    if(kb.OnDown(VK_F11)&&!kb.Down(VK_SHIFT))vm_step(mpos,zDelta,kb,'I');
+    if(kb.OnDown(VK_F11)&&kb.Down(VK_SHIFT))vm_step(mpos,zDelta,kb,'O');
+  }
+  void vm_inp(vec2d mpos,int zDelta,QapKeyboard&kb)
+  {
+    QapClock clock;clock.Start();
+    auto p=/*cam.pos+*/mpos;
     vm.reg[err]=0;
-    vm.dno=1024*16;
+    vm.reg[eip]=0;
+    vm.reg[eax]=p.x;
+    vm.reg[ebx]=p.y;
+    vm.reg[edx]=0;
     vm.reg[esp]=vm.dno;
     vm.reg[ebp]=vm.dno;
-    vm.load_mashkod(argc==2?argv[1]:"mashkod.txt");
-
-    std::ios::sync_with_stdio(false);
+    vm.reg[cmd_counter]=0;
+    t_vm_input vm_input;
+    vm_input.load(kb);
+    vm_input.mpos=vec2i(p.x,p.y);
+    vm_input.zDelta=zDelta;
+    auto str_inp=QapSaveToStr(vm_input);
+    const int inp_addr=1024*64;
+    vm.reg[ecx]=inp_addr;
+    vm.write_to(inp_addr,vm.str2arr(str_inp));
+    time_inp=clock.MS();
+    time_sim=0;
+  }
+  void vm_before_step(vec2d mpos,int zDelta,QapKeyboard&kb)
+  {
+    if(vm.reg[err]==1)vm_inp(mpos,zDelta,kb);
+  }
+  void vm_after_step(vec2d mpos,int zDelta,QapKeyboard&kb)
+  {
+    if(vm.reg[err]==-1)
+    {
+      auto csstr=join(get_vm_callstack(),"\n");
+      int gg=csstr.size();
+      QapDebugMsg("callstack:\n"+csstr);
+      vm.reg[err]=0;
+    }
+    if(vm.reg[err]==1)
+    {
+      int gg=1;
+      vm_out();
+    }
+    if(view_at_eip)
+    {
+      //x=zPos+i*k+750/2; top=+wh.y/2; low=-wh.y/2;
+      int dy=-16;
+      int y=750/2+dy*10;
+      zPos=-(vm.reg[eip]*dy+y);
+    }
+  }
+  string mk256(){string s;for(int i=0;i<256;i++)s.push_back('0'+i%10);return s;}
+  string vm_stdinp="<packet id=\"0\">\nbbb\n</packet>\n";//mk256();
+  int vm_stdin_pos=0;
+  string vm_stdout="";bool stdin_eof = false;
+  void vm_step(vec2d mpos,int zDelta,QapKeyboard&kb,char mode='S')// 'O' = out; 'S' = step; 'I' = into;
+  {
+    if(vm.arr.empty())return;
+    this->mode=mode;
+    vm_before_step(mpos,zDelta,kb);
+    auto&depth=vm.reg[debug_depth];
+    auto cur_depth=depth-(mode=='O'?1:0);
+    QapClock clock;clock.Start();
 
     auto mem_get_int = [&](int addr)->int{
         //if(addr < 0 || addr + 4 > (int)vm.mem.size()) return 0;
@@ -1490,8 +1714,6 @@ int console_main3(int argc,const char*argv[]){
         //memcpy(pmem + addr, &v, 4);
       pmem[addr]=v;
     };
-
-    bool stdin_eof = false;
 
     // Читает до n байт, каждый байт -> int (0..255) в память VM.
     // Возвращает фактически прочитанное количество (0 = EOF).
@@ -1514,7 +1736,7 @@ int console_main3(int argc,const char*argv[]){
 
     // Пишет до n байт, каждый int берётся как (v & 0xFF) -> байт.
     // Возвращает фактически записанное количество.
-    /*auto do_sys_write = [&](int start, int n)->int{
+    auto do_sys_write = [&](int start, int n)->int{
         if(n <= 0) return 0;
         if(!std::cout.good()) return 0;
         for(int i = 0; i < n; ++i){
@@ -1522,7 +1744,225 @@ int console_main3(int argc,const char*argv[]){
             std::cout.put((char)(v & 0xFF));
         }
         return n;
-    };*/
+    };
+
+    for(;;){
+      vm.sim_n(1);
+
+      //vm.sim_till_err();
+      if(vm.reg[err] == 31456){
+          int start = vm.reg[eax];
+          int n     = vm.reg[ebx];
+          vm.reg[eax] = do_sys_read(start, n);
+          vm.reg[err] = 0;
+      }
+      if(vm.reg[err] == 31457){
+          int start = vm.reg[eax];
+          int n     = vm.reg[ebx];
+          vm.reg[eax] = do_sys_write(start, n);
+          vm.reg[err] = 0;
+      }
+      if(mode=='I'||vm.reg[err]||cur_depth>=depth)break;
+    }
+    time_sim+=clock.MS();
+    vm_after_step(mpos,zDelta,kb);
+  }
+  void draw_debugger(int zDelta,QapKeyboard&kb,QapDev&qDev,int offset=10)
+  {
+    if(vm.reg.empty())return;
+    auto&gas=vm.arr2str;int first=-1;int last=-1;
+    for(int i=0;i<gas.size();i++){
+      auto&ex=gas[i];
+      auto pos=vec2d(-600,zPos+750/2-offset*16);offset++;
+      auto this_is_eip=i==vm.reg[eip];
+      if(viewport.clamp(pos)!=pos)continue;
+      if(first<0)first=i;last=i;
+      string prefix=this_is_eip?"->  ":"";
+      auto s=pad_bef(IToS(i),6)+"   "+pad(prefix,4)+ex;
+      bool deaded=false;
+      qDev.color=deaded?0xff808080:0xff000000;
+      TQapGameV2::qap_text::draw(qDev,pos,s,text_size);
+    }
+    auto draw_scrollbar=[&](int ip,int ys_mode)->void
+    {
+      if(gas.empty())return;
+      auto wh=viewport.size;
+      real ap=real(ip)/gas.size();
+      real ys=first-last?real(first-last)*wh.y/gas.size():15;
+      if(ys_mode>0)ys=ys_mode;
+      qDev.DrawQuad(vec2i(-wh.x/2+9,wh.y/2-ap*wh.y),5,ys);
+      qDev.color=QapColor::HalfMix(qDev.color,0xff808080);
+      qDev.DrawQuad(vec2i(-wh.x/2+9,wh.y/2-ap*wh.y),3,ys-2);
+    };
+    qDev.color=0xff000000;
+    if(gas.size())draw_scrollbar((first+last)/2,-1);
+    qDev.color=0xffaa0000;
+    draw_scrollbar(vm.reg[eip],8);
+    return;
+  }
+  void vm_out()
+  {
+    if(vm.reg[err]!=1)return;
+    if(1==total_iters){
+      fuck_u_debugger();
+    }
+      //t_vm_native&vmn=get_vmn(&vm);vm.reg[eax]=vmn.main(p.x,p.y);  
+    auto head=vm.reg[eax];
+    auto size=vm.reg[ebx];
+    last_output=vm.read_str(head,size);
+    if(bool need_debug=false)if(!last_output.empty()){
+      qap_mesh m;
+      QapLoadFromStr(m,last_output);
+      int gg=1;
+    }
+  }
+  void draw_vm(vec2d mpos,int zDelta,QapKeyboard&kb,QapDev&qDev)
+  {
+    total_iters=-1;
+    if(!pause)
+    {
+      vm_step(mpos,zDelta,kb,mode);
+    }
+    if(!vm.reg.size()){
+      int y=viewport.size.y/2-16;int dy=-16;
+      TQapGameV2::qap_text::draw(qDev,vec2d(+viewport.size.x/2-160,y),"vm.reg is empty",text_size);y+=dy;
+      return;
+    }
+    QapClock clock;clock.Start();
+    if(!last_output.empty()&&show_last_output)
+    {
+      OFFCENTRIC_SCOPE_IMPL();
+      qap_mesh m;
+      QapLoadFromStr(m,last_output);
+      QapDev::BatchScope Scope(qDev);
+      {
+        auto&VA=m.VA;auto&IA=m.IA;
+        int base=qDev.VPos;
+        for(int i=0;i<VA.size();i++)
+        {
+          auto&p=VA[i];
+          qDev.AddVertex(p.pos,p.color,0,0);
+        }
+        for(int i=0;i<IA.size();i+=3)qDev.AddTris(base+IA[i+0],base+IA[i+1],base+IA[i+2]);
+      }
+    }
+    auto time_out=clock.MS();clock.Stop();clock.Start();
+    int vm_ins=vm.reg[cmd_counter];
+    int y=viewport.size.y/2-16;int dy=-16;
+    TQapGameV2::qap_text::draw(qDev,vec2d(+viewport.size.x/2-160,y),"vm_ins = "+IToS(vm_ins),text_size);y+=dy;
+    TQapGameV2::qap_text::draw(qDev,vec2d(+viewport.size.x/2-160,y),"time_inp = "+FToS(time_inp)+" ms",text_size);y+=dy;
+    TQapGameV2::qap_text::draw(qDev,vec2d(+viewport.size.x/2-160,y),"time_sim = "+FToS(time_sim)+" ms",text_size);y+=dy;
+    TQapGameV2::qap_text::draw(qDev,vec2d(+viewport.size.x/2-160,y),"time_out = "+FToS(time_out)+" ms",text_size);y+=dy;
+    if(false){
+      TQapGameV2::qap_text::draw(qDev,vec2d(+viewport.size.x/2-160,y),"in = "+vm_stdinp,text_size);y+=dy;
+      TQapGameV2::qap_text::draw(qDev,vec2d(+viewport.size.x/2-160,y),"in.pos = "+IToS(vm_stdin_pos),text_size);y+=dy;
+      TQapGameV2::qap_text::draw(qDev,vec2d(+viewport.size.x/2-160,y),"out = "+(vm_stdout.size()<=256?"vm_stdout":vm_stdout.substr(256)),text_size);y+=dy;
+    }
+    if(this->vm_debbuger)
+    {
+      auto arr=get_vm_callstack();
+      y=viewport.size.y/2-16;
+      for(int i=0;i<arr.size();i++){TQapGameV2::qap_text::draw(qDev,vec2d(+viewport.size.x/2-720,y),arr[i],text_size);y+=dy;}
+    }
+    if(this->vm_debbuger)
+    {
+      auto arr=get_vm_regs_values();reverse(arr);
+      y=-viewport.size.y/2+32;1;
+      for(int i=0;i<arr.size();i++){TQapGameV2::qap_text::draw(qDev,vec2d(+viewport.size.x/2-520,y),arr[i],text_size);y-=dy;}
+    }
+    if(this->vm_debbuger)
+    {
+      auto arr=get_vm_stack_values();//reverse(arr);
+      y=-viewport.size.y/2+32;
+      for(int i=0;i<arr.size();i++){TQapGameV2::qap_text::draw(qDev,vec2d(+viewport.size.x/2-210,y),arr[i],text_size);y-=dy;}
+    }
+  }
+
+
+
+  vector<string> get_vm_callstack()
+  {
+    auto&reg=vm.reg;auto&mem=vm.mem;
+    vector<string> callstack;
+    int ebp_value=reg[ebp];
+    int eip_value=reg[eip];
+    for(int i=0;i<1000;i++)
+    {
+      qap_add_back(callstack)=pad_bef(IToS(eip_value),6)+" ;  "+(ebp_value==vm.dno?"dno":vm.ip2str(mem[ebp_value+1]-1));
+      if(ebp_value==vm.dno)break;
+      eip_value=mem[ebp_value+1];
+      ebp_value=mem[ebp_value];
+    }
+    return callstack;
+  }
+  vector<string> get_vm_regs_values()
+  {
+    vector<string> out;
+    for(int i=0;i<vm.reg.size();i++){
+      qap_add_back(out)=vm.reg2str(i)+" = "+IToS(vm.reg[i]);
+    }
+    return out;
+  }
+  vector<string> get_vm_stack_values()
+  {
+    vector<string> out;
+    int ebp_value=vm.reg[ebp];
+    int esp_value=vm.reg[esp];
+    int offset=0;
+    for(int i=5;i;i--)
+    {
+      qap_add_back(out)="ptr[ebp+"+IToS(i)+"] = "+IToS(vm.mem[ebp_value+i]);
+    }
+    for(int i=esp_value;i<=ebp_value;i++)
+    {
+      qap_add_back(out)="ptr[ebp-"+IToS(offset)+"] = "+IToS(vm.mem[ebp_value-offset]);
+      offset++;
+    }
+    return out;
+  }
+};
+#undef OFFCENTRIC_SCOPE_IMPL
+int console_main3(int argc,const char*argv[]){
+    #ifdef _WIN32
+    _setmode(_fileno(stdout), _O_BINARY);
+    _setmode(_fileno(stdin),  _O_BINARY);
+    #endif
+    t_machine vm;
+    vm.mem.resize(1024*1024*4);
+    vm.reg.resize(num_of_registers);
+    pmem=vm.mem.data();
+    preg=vm.reg.data();
+    vm.reg[err]=0;
+    vm.dno=1024*16;
+    vm.reg[esp]=vm.dno;
+    vm.reg[ebp]=vm.dno;
+    vm.load_mashkod(argc==2?argv[1]:"mashkod.txt");
+
+    std::ios::sync_with_stdio(false);
+
+    auto mem_get_int = [&](int addr)->int{return pmem[addr];};
+    auto mem_set_int = [&](int addr, int v){pmem[addr]=v;};
+
+    bool stdin_eof = false;
+
+    // Читает до n байт, каждый байт -> int (0..255) в память VM.
+    // Возвращает фактически прочитанное количество (0 = EOF).
+    auto do_sys_read = [&](int start, int n)->int{
+        if(n <= 0) return 0;
+        if(stdin_eof) return 0;
+        int written = 0;
+        while(written < n){
+            int ch = std::cin.get();
+            if(ch == EOF){
+                stdin_eof = true;
+                break;
+            }
+            // ch уже 0..255 (std::cin.get() возвращает unsigned char как int)
+            mem_set_int(start + written, ch & 0xFF);
+            written++;
+        }
+        return written;
+    };
     auto do_sys_write = [&](int start, int n)->int{
       if(n <= 0) return 0;
       if(!std::cout.good()) return 0;
@@ -1579,283 +2019,6 @@ int console_main3(int argc,const char*argv[]){
     std::cout.flush();
     return exit_code;
 }
-int console_main2(int argc,const char*argv[]){
-    t_machine vm;
-    vm.mem.resize(1024*1024*4);
-    vm.reg.resize(num_of_registers);
-    pmem=vm.mem.data();
-    preg=vm.reg.data();
-    vm.reg[err]=0;
-    vm.dno=1024*16;
-    vm.reg[esp]=vm.dno;
-    vm.reg[ebp]=vm.dno;
-    vm.load_mashkod();
-
-    // Синхронизация iostream с C stdio отключена для скорости.
-    std::ios::sync_with_stdio(false);
-
-    // Хелперы доступа к памяти VM.
-    auto mem_get_int = [&](int addr)->int{
-        if(addr < 0 || addr + 4 > (int)vm.mem.size()) return 0;
-        int v = 0;
-        memcpy(&v, pmem + addr, 4);
-        return v;
-    };
-    auto mem_set_int = [&](int addr, int v){
-        if(addr < 0 || addr + 4 > (int)vm.mem.size()) return;
-        memcpy(pmem + addr, &v, 4);
-    };
-
-    // sys_read: читает до n code point'ов в память начиная с start.
-    // Возвращает фактически прочитанное количество (0 = EOF).
-    // Использует std::cin.get() — работает и с консолью, и с пайпом,
-    // и с редиректом. Внутри std::cin буферизует, так что это батчево.
-    auto do_sys_read = [&](int start, int n)->int{
-        if(n <= 0) return 0;
-        int written = 0;
-        while(written < n){
-            int ch = std::cin.get();
-            if(ch == EOF) break;
-            mem_set_int(start + written * 4, ch);
-            written++;
-            // Нормализуем CR -> LF, чтобы VM видела Unix-стиль.
-            if(ch == '\r'){
-                mem_set_int(start + (written - 1) * 4, '\n');
-            }
-        }
-        return written;
-    };
-
-    // sys_write: пишет n code point'ов из памяти начиная с start.
-    // Возвращает фактически записанное количество.
-    // Использует std::cout.put() — работает и с консолью, и с пайпом,
-    // и с редиректом. Внутри std::cout буферизует.
-    auto do_sys_write = [&](int start, int n)->int{
-        if(n <= 0) return 0;
-        for(int i = 0; i < n; ++i){
-            int cp = mem_get_int(start + i * 4);
-            if(cp < 0) continue;      // спецклавиши не пишем
-            if(cp > 0x10FFFF) continue; // мусор
-            std::cout.put((char)cp);   // для ASCII/ANSI; для Unicode см. ниже
-        }
-        std::cout.flush();
-        return n;
-    };
-
-    // Основной цикл.
-    int exit_code = 0;
-    for(;;){
-        vm.sim_till_err();
-        if(vm.reg[err] == 31456){
-            int start = vm.reg[eax];
-            int n     = vm.reg[ebx];
-            vm.reg[eax] = do_sys_read(start, n);
-            vm.reg[err] = 0;
-            continue;
-        }
-        if(vm.reg[err] == 31457){
-            int start = vm.reg[eax];
-            int n     = vm.reg[ebx];
-            vm.reg[eax] = do_sys_write(start, n);
-            vm.reg[err] = 0;
-            continue;
-        }
-        if(vm.reg[err]){
-            exit_code = vm.reg[err];
-            break;
-        }
-        //break;
-    }
-    return exit_code;
-}
-int console_main(int argc,const char*argv[]){
-    t_machine vm;
-    vm.mem.resize(1024*1024*4);
-    vm.reg.resize(num_of_registers);
-    pmem=vm.mem.data();
-    preg=vm.reg.data();
-    vm.reg[err]=0;
-    vm.dno=1024*16;
-    vm.reg[esp]=vm.dno;
-    vm.reg[ebp]=vm.dno;
-    vm.load_mashkod();
-
-    // ---- Инициализация консоли (один раз) ----
-    // Отключаем line input, чтобы sys_read мог читать посимвольно,
-    // и включаем VT-обработку для ANSI-цветов в выводе.
-    HANDLE hIn  = GetStdHandle(STD_INPUT_HANDLE);
-    HANDLE hOut = GetStdHandle(STD_OUTPUT_HANDLE);
-    DWORD oldInMode = 0, oldOutMode = 0;
-    bool haveIn  = (hIn  && hIn  != INVALID_HANDLE_VALUE);
-    bool haveOut = (hOut && hOut != INVALID_HANDLE_VALUE);
-    if(haveIn){
-        GetConsoleMode(hIn, &oldInMode);
-        // Оставляем ENABLE_PROCESSED_INPUT (Ctrl+C), убираем LINE и ECHO.
-        SetConsoleMode(hIn, ENABLE_PROCESSED_INPUT);
-    }
-    if(haveOut){
-        GetConsoleMode(hOut, &oldOutMode);
-        SetConsoleMode(hOut, oldOutMode | ENABLE_VIRTUAL_TERMINAL_PROCESSING);
-    }
-
-    // ---- Хелперы ----
-    // Читает один int (code point) из памяти VM.
-    auto mem_get_int = [&](int addr)->int{
-        if(addr < 0 || addr + 4 > (int)vm.mem.size()) return 0;
-        int v = 0;
-        memcpy(&v, pmem + addr, 4);
-        return v;
-    };
-    // Пишет один int (code point) в память VM.
-    auto mem_set_int = [&](int addr, int v){
-        if(addr < 0 || addr + 4 > (int)vm.mem.size()) return;
-        memcpy(pmem + addr, &v, 4);
-    };
-
-    // sys_read: читает до n code point'ов в память начиная с start.
-    // Возвращает фактически прочитанное количество (0 = EOF).
-    auto do_sys_read = [&](int start, int n)->int{
-        if(n <= 0) return 0;
-        if(!haveIn){
-            // stdin перенаправлен — читаем байты, декодируем как UTF-8/ANSI.
-            // Для простоты: читаем байты и трактуем как Latin-1/ANSI code points.
-            std::vector<char> buf(n);
-            DWORD got = 0;
-            if(!ReadFile(hIn, buf.data(), (DWORD)n, &got, nullptr)) return 0;
-            for(DWORD i = 0; i < got; ++i){
-                mem_set_int(start + (int)i * 4, (unsigned char)buf[i]);
-            }
-            return (int)got;
-        }
-        // Консоль: читаем события ввода пачкой.
-        INPUT_RECORD recs[64];
-        int written = 0;
-        while(written < n){
-            DWORD got = 0;
-            if(!ReadConsoleInputW(hIn, recs, 64, &got)) break;
-            for(DWORD i = 0; i < got && written < n; ++i){
-                if(recs[i].EventType != KEY_EVENT) continue;
-                const KEY_EVENT_RECORD& k = recs[i].Event.KeyEvent;
-                if(!k.bKeyDown) continue;
-                WCHAR wc = k.uChar.UnicodeChar;
-                if(wc == 0){
-                    // Спецклавиша (стрелки, F-keys) — кодируем как отрицательный int:
-                    // -(wVirtualKeyCode) — чтобы VM могла отличить от обычных символов.
-                    mem_set_int(start + written * 4, -(int)k.wVirtualKeyCode);
-                    written++;
-                }else{
-                    mem_set_int(start + written * 4, (int)wc);
-                    written++;
-                }
-            }
-            // Если пользователь нажал Enter — добавляем '\n' и выходим,
-            // чтобы не блокироваться навсегда (для line-oriented сценариев).
-            if(written > 0 && mem_get_int(start + (written - 1) * 4) == 13){
-                // CR -> LF (нормализуем)
-                mem_set_int(start + (written - 1) * 4, 10);
-                break;
-            }
-        }
-        return written;
-    };
-
-    // sys_write: пишет n code point'ов из памяти начиная с start.
-    // Возвращает фактически записанное количество.
-    auto do_sys_write = [&](int start, int n)->int{
-        if(n <= 0) return 0;
-        if(!haveOut){
-            // stdout перенаправлен — пишем UTF-8 (или ANSI, если хочешь).
-            std::string out;
-            out.reserve(n);
-            for(int i = 0; i < n; ++i){
-                int cp = mem_get_int(start + i * 4);
-                if(cp < 0) continue; // спецклавиши не пишем
-                if(cp < 0x80){
-                    out.push_back((char)cp);
-                }else if(cp < 0x800){
-                    out.push_back((char)(0xC0 | (cp >> 6)));
-                    out.push_back((char)(0x80 | (cp & 0x3F)));
-                }else if(cp < 0x10000){
-                    out.push_back((char)(0xE0 | (cp >> 12)));
-                    out.push_back((char)(0x80 | ((cp >> 6) & 0x3F)));
-                    out.push_back((char)(0x80 | (cp & 0x3F)));
-                }else{
-                    out.push_back((char)(0xF0 | (cp >> 18)));
-                    out.push_back((char)(0x80 | ((cp >> 12) & 0x3F)));
-                    out.push_back((char)(0x80 | ((cp >> 6) & 0x3F)));
-                    out.push_back((char)(0x80 | (cp & 0x3F)));
-                }
-            }
-            DWORD written = 0;
-            WriteFile(hOut, out.data(), (DWORD)out.size(), &written, nullptr);
-            return n; // считаем, что записали все code point'ы
-        }
-        // Консоль: пишем wide-строками батчем.
-        std::wstring out;
-        out.reserve(n);
-        for(int i = 0; i < n; ++i){
-            int cp = mem_get_int(start + i * 4);
-            if(cp < 0) continue; // спецклавиши не пишем
-            if(cp <= 0xFFFF){
-                out.push_back((wchar_t)cp);
-            }else{
-                // Суррогатная пара для code point > 0xFFFF
-                cp -= 0x10000;
-                out.push_back((wchar_t)(0xD800 + (cp >> 10)));
-                out.push_back((wchar_t)(0xDC00 + (cp & 0x3FF)));
-            }
-        }
-        DWORD written = 0;
-        if(!WriteConsoleW(hOut, out.data(), (DWORD)out.size(), &written, nullptr)){
-            // fallback: через WriteFile в UTF-8
-            std::string u8;
-            u8.reserve(out.size());
-            for(wchar_t wc : out){
-                if(wc < 0x80) u8.push_back((char)wc);
-                else if(wc < 0x800){
-                    u8.push_back((char)(0xC0 | (wc >> 6)));
-                    u8.push_back((char)(0x80 | (wc & 0x3F)));
-                }else{
-                    u8.push_back((char)(0xE0 | (wc >> 12)));
-                    u8.push_back((char)(0x80 | ((wc >> 6) & 0x3F)));
-                    u8.push_back((char)(0x80 | (wc & 0x3F)));
-                }
-            }
-            WriteFile(hOut, u8.data(), (DWORD)u8.size(), &written, nullptr);
-        }
-        return n;
-    };
-    //for(;;);
-    // ---- Основной цикл ----
-    int exit_code = 0;
-    for(;;){
-        vm.sim_till_err();
-        if(vm.reg[err] == 31456){
-            int start = vm.reg[eax];
-            int n     = vm.reg[ebx];
-            vm.reg[eax] = do_sys_read(start, n);
-            vm.reg[err] = 0;
-            continue;
-        }
-        if(vm.reg[err] == 31457){
-            int start = vm.reg[eax];
-            int n     = vm.reg[ebx];
-            vm.reg[eax] = do_sys_write(start, n);
-            vm.reg[err] = 0;
-            continue;
-        }
-        if(vm.reg[err]){
-            exit_code = vm.reg[err];
-            if(exit_code==1)exit_code=0;
-            break;
-        }
-    }
-
-    // ---- Восстановление режима консоли ----
-    if(haveIn)  SetConsoleMode(hIn,  oldInMode);
-    if(haveOut) SetConsoleMode(hOut, oldOutMode);
-    return exit_code;
-}
 #else
 int main(){
   t_machine m;
@@ -1863,7 +2026,7 @@ int main(){
   auto str=m.get_mashkod();
   file_put_contents("mashkod.txt",str);
 }
-#endif
+#endif/*
 int WINAPI WinMain(HINSTANCE hInstance,HINSTANCE hPrevInstance,LPSTR lpCmdLine,int nCmdShow)
 {
   GlobalEnv global_env(hInstance,hPrevInstance,lpCmdLine,nCmdShow);
@@ -1920,6 +2083,6 @@ int WINAPI WinMain(HINSTANCE hInstance,HINSTANCE hPrevInstance,LPSTR lpCmdLine,i
   }
   main(0,0);
   return 0;
-}
+}*/
 #endif
 //<<<<<=====main

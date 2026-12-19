@@ -1,3 +1,4 @@
+/*
 struct t_cam{
   #define DEF_PRO_CLASSNAME()t_cam
   #define DEF_PRO_VARIABLE(ADD)\
@@ -11,7 +12,7 @@ struct t_cam{
   //===
 };
 
-void cam_kb_move()
+void cam_kb_move(vec2d mpos,int zDelta,QapKeyboard&kb)
 {
   if(cam.rot)
   {
@@ -30,3 +31,4 @@ void cam_kb_move()
   if(kb.Down(VK_SHIFT)&&kb.OnDown(VK_MULTIPLY))cam.pos=vec2d_zero;
 }
 #define OFFCENTRIC_SCOPE_IMPL()struct{vec2d v;} obj={vec2d(1,0)};t_offcentric_scope scope(qDev,cam.pos,cam.rot?cam.dir.Rot(-obj.v.Ort()).Norm():cam.dir,cam.scale,cam.offcentric);
+*/
