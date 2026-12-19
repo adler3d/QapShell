@@ -6,6 +6,7 @@
 //-------------------------------------------//
 #include "QapType.h"
 //-------------------------------------------//
+/*
 #ifndef DEF_BUILD_MICRO
   #if(defined(_DEBUG)||defined(QAP_DEBUG))
     #define QapDbgBreak()DebugBreak();//_CrtDbgBreak();
@@ -20,7 +21,7 @@
 #endif //DEF_BUILD_MICRO//
 //-------------------------------------------//
 inline bool SysQapAssert(const string&exp,bool&ignore,const string&filename,const int line,const string&funcname);
-inline bool SysQapDebugMsg(const string&msg,bool&ignore,const string&filename,const int line,const string&funcname);
+inline bool SysQapDebugMsg(const string&msg,bool&ignore,const string&filename,const int line,const string&funcname);*/
 //-------------------------------------------//
 #include "QapTools.h"
 //-------------------------------------------//

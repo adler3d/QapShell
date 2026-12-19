@@ -65,8 +65,24 @@ typedef INT64 int64;
 typedef UINT64 uint64;
 typedef unsigned int uint;
 typedef unsigned char uchar;
+#ifndef DEF_BUILD_MICRO
+  #if(defined(_DEBUG)||defined(QAP_DEBUG))
+    #define QapDbgBreak()DebugBreak();//_CrtDbgBreak();
+    #define QapAssert(_Expression)if(!bool(_Expression)){static bool ignore=false;if(SysQapAssert((#_Expression),ignore,__FILE__,__LINE__,__FUNCSIG__))QapDbgBreak();}  
+    #define QapDebugMsg(_Message){static bool ignore=false;if(SysQapDebugMsg((_Message),ignore,__FILE__,__LINE__,__FUNCSIG__))QapDbgBreak();}
+    #define QapNoWay(){QapDebugMsg("no way!");}
+  #else
+    #define QapAssert(_Expression)if(bool(_Expression)){};
+    #define QapDebugMsg(_Message)
+    #define QapNoWay()
+  #endif
+#endif //DEF_BUILD_MICRO//
+//-------------------------------------------//
 inline bool SysQapAssert(const string&exp,bool&ignore,const string&filename,const int line,const string&funcname);
 inline bool SysQapDebugMsg(const string&msg,bool&ignore,const string&filename,const int line,const string&funcname);
+/*inline bool SysQapAssert(const string&exp,bool&ignore,const string&filename,const int line,const string&funcname);
+inline bool SysQapDebugMsg(const string&msg,bool&ignore,const string&filename,const int line,const string&funcname);
+
 #ifdef _DEBUG
 #define QapAssert(_Expression)if(!bool(_Expression)){static bool ignore=false;if(SysQapAssert((#_Expression),ignore,__FILE__,__LINE__,__FUNCTION__))_CrtDbgBreak();}
 #else
@@ -81,7 +97,7 @@ inline bool SysQapDebugMsg(const string&msg,bool&ignore,const string&filename,co
 #define QapNoWay(){QapDebugMsg("no way!");}
 #else
 #define QapNoWay()
-#endif
+#endif*/
 static vector<string> split(const std::string_view&s,const std::string_view&needle)
 {
   vector<string> arr;

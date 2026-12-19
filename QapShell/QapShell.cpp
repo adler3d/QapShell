@@ -41,9 +41,9 @@ typedef double real;
 #include <stdio.h>
 
 #include "../Sgon/StdAfx.cpp"
+#include "../Sgon/MsgBox.h"
 #include "../Sgon/main_2016_03_29.cpp"
 #include "../Sgon/main20261219.h"
-#include "../Sgon/MsgBox.h"
 #include "../Sgon/QapStrFinder.inl"
 #include "../SgonFromAsmCppLike2026/main_2016_06_27.cpp"
 #undef Sys$$2
