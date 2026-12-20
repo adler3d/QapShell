@@ -28,7 +28,7 @@
 #define tab_name_size_limit 128
 
 #define _CRT_SECURE_NO_WARNINGS
-#define QAP_DEBUG
+//#define QAP_DEBUG
 #include "QapLite.h"
 #include "TQapGameV2.inl"
 #include <mmsystem.h>

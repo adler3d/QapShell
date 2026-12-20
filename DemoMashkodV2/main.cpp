@@ -587,15 +587,24 @@ struct t_machine{
       //}
       new_exec(arr[ip]);
       reg[cmd_counter]++;
-      if(preg[esp]<dno/4||preg[esp]>dno){
-        preg[err]=31458;
-        int gg=1;
-      }
+      //if(preg[esp]<dno/4||preg[esp]>dno){
+      //  preg[err]=31458;
+      //  int gg=1;
+      //}
     }
   }
   void sim_till_err()
   {
-    for(;!reg[err];)sim_n(1);
+    auto*parr=arr.data();
+    for(;!reg[err];){
+      auto ip=reg[eip]++;
+      new_exec(parr[ip]);
+      reg[cmd_counter]++;
+      //if(preg[esp]<dno/4||preg[esp]>dno){
+      //  preg[err]=31458;
+      //  int gg=1;
+      //}
+    }
     int gg=1;
   }
   #undef void
@@ -1746,11 +1755,24 @@ public:
         }
         return n;
     };
-
-    for(;;){
+    if(mode!='I'&&cur_depth<0){
+      for(;;){
+        vm.sim_till_err();
+        if(vm.reg[err] == 31456){
+            int start = vm.reg[eax];
+            int n     = vm.reg[ebx];
+            vm.reg[eax] = do_sys_read(start, n);
+            vm.reg[err] = 0;
+        }else
+        if(vm.reg[err] == 31457){
+            int start = vm.reg[eax];
+            int n     = vm.reg[ebx];
+            vm.reg[eax] = do_sys_write(start, n);
+            vm.reg[err] = 0;
+        }else break;
+      }
+    }else for(;;){
       vm.sim_n(1);
-
-      //vm.sim_till_err();
       if(vm.reg[err] == 31456){
           int start = vm.reg[eax];
           int n     = vm.reg[ebx];
