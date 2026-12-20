@@ -48,7 +48,7 @@ typedef double real;
 #include "../SgonFromAsmCppLike2026/main_2016_06_27.cpp"
 #undef Sys$$
 #include "../DemoMashkodV2/main.cpp"
-
+#include "ds_code.h"
 using std::vector;
 using std::string;
 /*
@@ -1335,7 +1335,20 @@ public:
       if(!ctrl&&kb.OnDown(VK_F6)){
          gvm.enabled=true;
       }
-      if(!ctrl&&kb.OnDown(VK_F5)){
+      if(!ctrl&&kb.OnDown(VK_F5))do{
+        if(w.tab_name=="system"){
+          auto*pinp=w.get_tab(w.tab_name);
+          auto&s=pinp->editor.text;
+          auto m=get_last_message(s);
+          if(m.body.size()&&m.body[0]=='>'&&m.body.find('\n')==string::npos){
+            s+="\n---\n"+local_cur_date_str_v4()+" // system\n";
+            system((m.body.substr(1)+">system.log").c_str());
+            s+="\n---\n"+local_cur_date_str_v4()+"\n";
+            s+=file_get_contents("system.log");
+            s+="\n---\n"+local_cur_date_str_v4()+"\n";
+          }
+          break;
+        }
         bool fail=false;
         auto*pinp=w.get_tab("inp");
         auto*pout=w.get_tab("out0");
@@ -1414,7 +1427,7 @@ public:
             gvm.mashkod=text;
           }else w.set_tab_name("out0");
         }
-      }
+      }while(false);
 
       if(shift&&ctrl&&kb.OnDown('O')){
         auto&e=get_ed();

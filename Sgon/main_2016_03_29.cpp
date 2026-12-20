@@ -84,6 +84,7 @@ struct t_core:t_simple_stat_lex{
   };
   #define QapLexError(msg)QapDebugMsg(string(msg)+"\n\ninside function: \""+get_cur_full_proc_name()+"\"\n\n----------\n"+lex2str(ref));
   #define ECX_VAL_SCOPE(VALUE)t_ecxval_scope ecxval_scope(ecxval,VALUE);
+  #define T_FRAME_SCOPE_STAT_FORCED()t_frame_scope sys_frame_scope(*this,true,true);
   #define T_FRAME_SCOPE_STAT()t_frame_scope sys_frame_scope(*this,true);
   #define T_FRAME_SCOPE()t_frame_scope sys_frame_scope(*this,false);
   static bool has_scope(const string&s){
@@ -94,11 +95,22 @@ struct t_core:t_simple_stat_lex{
     if(s[n-1]!='\n')return false;
     return s[n-2]=='}';
   };
-  static bool need_declare_tmpvars(const vector<t_tmpvar>&arr){for(int i=0;i<arr.size();i++)if(need_declare(arr[i]))return true;return false;}
+  static bool need_declare_tmpvars(const vector<t_tmpvar>&arr){
+    for(int i=0;i<arr.size();i++)if(need_declare(arr[i]))return true;
+    return false;
+  }
   struct t_frame_scope{
     t_core&core;
-    t_frame_scope(t_core&core,bool tmpvar_owner=false):core(core){core.frames_push();core.top.is_tmpvar_owner=tmpvar_owner;}
-    ~t_frame_scope(){bool skip=(core.top.out.empty()||has_scope(core.top.out))&&!need_declare_tmpvars(core.top.tmpvars);if(!skip)core.add(1)+="{";core.frames_pop();if(!skip)core.add()+="}";}
+    bool dontskip=false;
+    t_frame_scope(t_core&core,bool tmpvar_owner=false,bool dontskip=false):core(core),dontskip(dontskip){core.frames_push();core.top.is_tmpvar_owner=tmpvar_owner;}
+    ~t_frame_scope(){
+      //bool skip=(core.top.out.empty()||has_scope(core.top.out))&&!need_declare_tmpvars(core.top.tmpvars);
+      bool skip2=core.top.out.empty();
+      bool skip=has_scope(core.top.out)&&!need_declare_tmpvars(core.top.tmpvars);
+      if(!skip2)if(!skip||dontskip)core.add(1)+="{";
+      core.frames_pop();
+      if(!skip2)if(!skip||dontskip)core.add()+="}";
+    }
   };
   #define T_FRAME_GRAB(out)t_frame_scope_grab sys_frame_scope_grab(*this,out);
   struct t_frame_scope_grab{
@@ -1110,7 +1122,10 @@ struct t_core:t_simple_stat_lex{
     add()+="label(\""+fn+"::continue\");";
     {
       T_FRAME_SCOPE_STAT();
+      //bool need_brace=!t_block_stat::UberCast(ref.next.get());
+      //if(need_brace)add()+="{";
       use(ref.next);
+      //if(need_brace)add()+="}";
     }
     add()+="label(\""+fn+"::condition\");";
     {
@@ -1128,8 +1143,11 @@ struct t_core:t_simple_stat_lex{
       top.esp_save_name=tmpvar.name;
       add()+="inc(esp);pop("+top.esp_save_name+");dec(esp);inc("+top.esp_save_name+");";
       {
-        T_FRAME_SCOPE_STAT();
+        T_FRAME_SCOPE_STAT_FORCED();
+        //bool need_brace=!t_block_stat::UberCast(ref.body.get());
+        //if(need_brace)add()+="{";
         use(ref.body);
+        //if(need_brace)add()+="}";
       }
       add()+="mov(esp,"+top.esp_save_name+");";
       top.esp_save_name.clear();
@@ -1146,15 +1164,21 @@ struct t_core:t_simple_stat_lex{
     auto*pelse=ref.aft.get();
     add()+="jz(\""+cur+string(pelse?"::else":"::end")+"\","+retval.toStr()+");";
     {
-      T_FRAME_SCOPE_STAT();
+      T_FRAME_SCOPE_STAT_FORCED();
+      //bool need_brace=!t_block_stat::UberCast(ref.bef.get());
+      //if(need_brace)add()+="{";
       use(ref.bef);
+      //if(need_brace)add()+="}";
     }
     add()+="jmp(\""+cur+"::end\");";
     if(pelse)
     {
       add()+="label(\""+cur+"::else\");";
-      T_FRAME_SCOPE_STAT();
+      T_FRAME_SCOPE_STAT_FORCED();
+     // bool need_brace=!t_block_stat::UberCast(pelse->body.get());
+      //if(need_brace)add()+="{";
       use(*pelse);
+      //if(need_brace)add()+="}";
     }
     add()+="label(\""+cur+"::end\");";
   }

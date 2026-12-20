@@ -1872,7 +1872,7 @@ public:
     if(!show_text)return;
     auto time_out=clock.MS();clock.Stop();clock.Start();
     int vm_ins=vm.reg[cmd_counter];
-    int y=viewport.size.y/2-16;int dy=-16;int x=+viewport.size.x/2-195;
+    int y=viewport.size.y/2-16;int dy=-16;int x=+viewport.size.x/2-220;
     TQapGameV2::qap_text::draw(qDev,vec2d(x,y),"vm_ins = "+IToS(vm_ins),text_size);y+=dy;
     TQapGameV2::qap_text::draw(qDev,vec2d(x,y),"time_inp = "+FToS(time_inp)+" ms",text_size);y+=dy;
     TQapGameV2::qap_text::draw(qDev,vec2d(x,y),"time_sim = "+FToS(time_sim)+" ms",text_size);y+=dy;

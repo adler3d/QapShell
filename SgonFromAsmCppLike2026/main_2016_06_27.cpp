@@ -357,17 +357,44 @@ struct t_asm_core:t_asmcpplike2016{
     #undef F
   }
   void use(t_char_param&ref){EstimateFuncIsNoImplForLexer(ref);qap_add_back(cmd_params).set("char","raw",lex2str(ref));}
-  void use(t_str_param&ref){qap_add_back(cmd_params).set("string","raw",lex2str(ref));}
-  void use(t_num_param&ref){qap_add_back(cmd_params).set("int","raw",lex2str(ref));}
+  int debug_work(){
+    static int counter=0;
+    return counter++;
+  }
+  void debug_step(){
+    static int debug_point=6088;
+    if(cmd_params.size()==debug_point){
+      debug_point=debug_work();
+      int gg=1;
+    }
+  }
+  void use(t_str_param&ref){
+    debug_step();counter++;
+    qap_add_back(cmd_params).set("string","raw",lex2str(ref));
+  }
+  void use(t_num_param&ref){
+    debug_step();counter++;
+    qap_add_back(cmd_params).set("int","raw",lex2str(ref));
+  }
+  int counter=0;
   void use(t_ptr_reg_soft_param&ref){EstimateFuncIsNoImplForLexer(ref);}
   void use(t_ptr_reg_raw_param&ref){EstimateFuncIsNoImplForLexer(ref);}
   void use(t_reg_param&ref){EstimateFuncIsNoImplForLexer(ref);}
   void use(t_ptr_raw_param&ref){EstimateFuncIsNoImplForLexer(ref);}
   void use(t_mem_param&ref){EstimateFuncIsNoImplForLexer(ref);}
   void use(t_raw_param&ref){EstimateFuncIsNoImplForLexer(ref);}
-  void use(t_ptr_reg_offset_param&ref){qap_add_back(cmd_params).set("int","ptr|reg|raw",lex2str(ref));}
-  void use(t_ptr_reg_param&ref){qap_add_back(cmd_params).set("int","ptr|reg",lex2str(ref));}
-  void use(t_ptr_num_param&ref){qap_add_back(cmd_params).set("int","ptr|raw",lex2str(ref));}
+  void use(t_ptr_reg_offset_param&ref){
+    debug_step();counter++;
+    qap_add_back(cmd_params).set("int","ptr|reg|raw",lex2str(ref));
+  }
+  void use(t_ptr_reg_param&ref){
+    debug_step();counter++;
+    qap_add_back(cmd_params).set("int","ptr|reg",lex2str(ref));
+  }
+  void use(t_ptr_num_param&ref){
+    debug_step();counter++;
+    qap_add_back(cmd_params).set("int","ptr|raw",lex2str(ref));
+  }
   template<class TYPE>void add_param_by_ptr(t_name_param&ref,TYPE*p)
   {
     auto&b=qap_add_back(cmd_params);
