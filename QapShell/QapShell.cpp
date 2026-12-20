@@ -1332,14 +1332,13 @@ public:
       if(ctrl&&kb.OnDown(VK_F5)){
         w.eh_state=t_eh_state();
       }
-      if(!!ctrl&&kb.OnDown(VK_F6)){
+      if(!ctrl&&kb.OnDown(VK_F6)){
          gvm.enabled=true;
       }
       if(!ctrl&&kb.OnDown(VK_F5)){
         bool fail=false;
         auto*pinp=w.get_tab("inp");
         auto*pout=w.get_tab("out0");
-        w.set_tab_name("out0");
         //auto*pout=w.get_tab("out0");
         string cpplike_ms,asmlike_ms;
         if(pout&&pinp){
@@ -1413,7 +1412,7 @@ public:
             gvm={};
             gvm.enabled=true;
             gvm.mashkod=text;
-          }
+          }else w.set_tab_name("out0");
         }
       }
 
