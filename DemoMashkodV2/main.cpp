@@ -1494,7 +1494,7 @@ public:
     //===
   };
 
-  void cam_kb_move(vec2d mpos,int zDelta,QapKeyboard&kb)
+  void cam_kb_move(const vec2d&mpos,int zDelta,QapKeyboard&kb)
   {
     if(cam.rot)
     {
@@ -1535,11 +1535,11 @@ public:
   ADD(string,fn,"mashkod.txt")\
   ADD(bool,enabled,false)\
   ADD(string,mashkod,$)\
+  ADD(t_quad,viewport,$)\
+  ADD(bool,show_text,true)\
   //===
   #include "defprovar.inl"
   //===
-public:
-  t_quad viewport;
 public:
   ~TGameVM(){on_free();}
   void sys_load(){}
@@ -1576,7 +1576,7 @@ public:
         vm_debbuger=false;
         pause=false;
       #endif
-        mode='S';pause=true;vm_debbuger=true;
+        mode='O';pause=false;vm_debbuger=false;
       //
     }
     srand(0*time(0));
@@ -1586,7 +1586,7 @@ public:
   //#include "special_cd_func.inl"
 public:
   void inv(bool&flag){flag=!flag;}
-  void DoPreMove(vec2d mpos,int zDelta,QapKeyboard&kb)
+  void DoPreMove(const vec2d&mpos,int zDelta,QapKeyboard&kb)
   {
     try_set_to_def();
     //if(kb.Down[VK_ESCAPE])win.Close();
@@ -1596,12 +1596,13 @@ public:
     if(kb.OnDown(VK_F1)&&kb.Down(VK_SHIFT))inv(show_last_output);
     if(kb.OnDown(VK_F2)&&kb.Down(VK_SHIFT))inv(view_at_eip);
     if(kb.OnUp(VK_PAUSE))inv(pause);
+    if(kb.OnDown(VK_INSERT))inv(show_text);
     if(cam_kb_enabled)cam_kb_move(mpos,zDelta,kb);
     //do_cd();
     //for(int i=0;i<arr.size();i++)arr[i].move();
     if(vm_debbuger)move_debugger(mpos,zDelta,kb);
   }
-  void DoPreDraw(vec2d mpos,int zDelta,QapKeyboard&kb,QapDev&qDev)
+  void DoPreDraw(const vec2d&mpos,int zDelta,QapKeyboard&kb,QapDev&qDev)
   {
     qDev.BindTex(0,nullptr);
     QapDev::BatchScope Scope(qDev);
@@ -1623,7 +1624,7 @@ public:
     //qDev.SetColor(0xff000000);
     //DrawDownedKeys();
   }
-  void move_debugger(vec2d mpos,int zDelta,QapKeyboard&kb)
+  void move_debugger(const vec2d&mpos,int zDelta,QapKeyboard&kb)
   {
     auto&gas=vm.arr2str;
     zPos-=Sign(zDelta)*64;
@@ -1641,7 +1642,7 @@ public:
     if(kb.OnDown(VK_F11)&&!kb.Down(VK_SHIFT))vm_step(mpos,zDelta,kb,'I');
     if(kb.OnDown(VK_F11)&&kb.Down(VK_SHIFT))vm_step(mpos,zDelta,kb,'O');
   }
-  void vm_inp(vec2d mpos,int zDelta,QapKeyboard&kb)
+  void vm_inp(const vec2d&mpos,int zDelta,QapKeyboard&kb)
   {
     QapClock clock;clock.Start();
     auto p=/*cam.pos+*/mpos;
@@ -1664,11 +1665,11 @@ public:
     time_inp=clock.MS();
     time_sim=0;
   }
-  void vm_before_step(vec2d mpos,int zDelta,QapKeyboard&kb)
+  void vm_before_step(const vec2d&mpos,int zDelta,QapKeyboard&kb)
   {
     if(vm.reg[err]==1)vm_inp(mpos,zDelta,kb);
   }
-  void vm_after_step(vec2d mpos,int zDelta,QapKeyboard&kb)
+  void vm_after_step(const vec2d&mpos,int zDelta,QapKeyboard&kb)
   {
     if(vm.reg[err]==-1)
     {
@@ -1694,7 +1695,7 @@ public:
   string vm_stdinp="<packet id=\"0\">\nbbb\n</packet>\n";//mk256();
   int vm_stdin_pos=0;
   string vm_stdout="";bool stdin_eof = false;
-  void vm_step(vec2d mpos,int zDelta,QapKeyboard&kb,char mode='S')// 'O' = out; 'S' = step; 'I' = into;
+  void vm_step(const vec2d&mpos,int zDelta,QapKeyboard&kb,char mode='S')// 'O' = out; 'S' = step; 'I' = into;
   {
     if(vm.arr.empty())return;
     this->mode=mode;
@@ -1816,7 +1817,7 @@ public:
       int gg=1;
     }
   }
-  void draw_vm(vec2d mpos,int zDelta,QapKeyboard&kb,QapDev&qDev)
+  void draw_vm(const vec2d&mpos,int zDelta,QapKeyboard&kb,QapDev&qDev)
   {
     total_iters=-1;
     if(!pause)
@@ -1846,17 +1847,18 @@ public:
         for(int i=0;i<IA.size();i+=3)qDev.AddTris(base+IA[i+0],base+IA[i+1],base+IA[i+2]);
       }
     }
+    if(!show_text)return;
     auto time_out=clock.MS();clock.Stop();clock.Start();
     int vm_ins=vm.reg[cmd_counter];
-    int y=viewport.size.y/2-16;int dy=-16;
-    TQapGameV2::qap_text::draw(qDev,vec2d(+viewport.size.x/2-160,y),"vm_ins = "+IToS(vm_ins),text_size);y+=dy;
-    TQapGameV2::qap_text::draw(qDev,vec2d(+viewport.size.x/2-160,y),"time_inp = "+FToS(time_inp)+" ms",text_size);y+=dy;
-    TQapGameV2::qap_text::draw(qDev,vec2d(+viewport.size.x/2-160,y),"time_sim = "+FToS(time_sim)+" ms",text_size);y+=dy;
-    TQapGameV2::qap_text::draw(qDev,vec2d(+viewport.size.x/2-160,y),"time_out = "+FToS(time_out)+" ms",text_size);y+=dy;
+    int y=viewport.size.y/2-16;int dy=-16;int x=+viewport.size.x/2-195;
+    TQapGameV2::qap_text::draw(qDev,vec2d(x,y),"vm_ins = "+IToS(vm_ins),text_size);y+=dy;
+    TQapGameV2::qap_text::draw(qDev,vec2d(x,y),"time_inp = "+FToS(time_inp)+" ms",text_size);y+=dy;
+    TQapGameV2::qap_text::draw(qDev,vec2d(x,y),"time_sim = "+FToS(time_sim)+" ms",text_size);y+=dy;
+    TQapGameV2::qap_text::draw(qDev,vec2d(x,y),"time_out = "+FToS(time_out)+" ms",text_size);y+=dy;
     if(false){
-      TQapGameV2::qap_text::draw(qDev,vec2d(+viewport.size.x/2-160,y),"in = "+vm_stdinp,text_size);y+=dy;
-      TQapGameV2::qap_text::draw(qDev,vec2d(+viewport.size.x/2-160,y),"in.pos = "+IToS(vm_stdin_pos),text_size);y+=dy;
-      TQapGameV2::qap_text::draw(qDev,vec2d(+viewport.size.x/2-160,y),"out = "+(vm_stdout.size()<=256?"vm_stdout":vm_stdout.substr(256)),text_size);y+=dy;
+      TQapGameV2::qap_text::draw(qDev,vec2d(x,y),"in = "+vm_stdinp,text_size);y+=dy;
+      TQapGameV2::qap_text::draw(qDev,vec2d(x,y),"in.pos = "+IToS(vm_stdin_pos),text_size);y+=dy;
+      TQapGameV2::qap_text::draw(qDev,vec2d(x,y),"out = "+(vm_stdout.size()<=256?"vm_stdout":vm_stdout.substr(256)),text_size);y+=dy;
     }
     if(this->vm_debbuger)
     {

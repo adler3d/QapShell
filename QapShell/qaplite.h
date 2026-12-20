@@ -1468,6 +1468,7 @@ inline QapMat4 Identity4()
       );
 }
 
+#include "t_quad.inl"
 
 class CrutchIO{
 public:
@@ -2292,7 +2293,6 @@ public:
   }
 };
 
-#include "t_quad.inl"
 #pragma once
 #pragma warning(disable:4482)
 class QapDev

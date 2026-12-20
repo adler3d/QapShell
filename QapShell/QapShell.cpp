@@ -1321,18 +1321,21 @@ public:
         bind(VK_F2,"F2","t");
         bind(VK_F3,"F3","inp");
         bind(VK_F4,"F4","out0");
-        bind(VK_F6,"F6","r");
+       // bind(VK_F6,"F6","r");
         bind(VK_F10,"F10","stderr");
         if(kb.OnDown(VK_F9)){
           read_tab_name_from_tab("tab_name",[&](const str_v&tn){
             w.set_tab_name(tn);
           });
         }
-        if(kb.OnDown(VK_F5)){
-          w.eh_state=t_eh_state();
-        }
       }
       if(ctrl&&kb.OnDown(VK_F5)){
+        w.eh_state=t_eh_state();
+      }
+      if(!!ctrl&&kb.OnDown(VK_F6)){
+         gvm.enabled=true;
+      }
+      if(!ctrl&&kb.OnDown(VK_F5)){
         bool fail=false;
         auto*pinp=w.get_tab("inp");
         auto*pout=w.get_tab("out0");
