@@ -1260,10 +1260,10 @@ public:
     if(gvm.enabled){
       DevClear2DColor=0xffffffff;
       bool exit=false;
+      kb.Sync();
+      kb.update(win.kb_log);
       for(auto&ex:win.kb_log){
         auto&ckb=(QapKeyboard&)ex;
-        //kb_handler(kb);
-        kb=ckb;
         if(kb.Down[VK_F1]){
           gvm.enabled=false;
         }

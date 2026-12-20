@@ -1841,6 +1841,47 @@ public:
     #undef F
     return dp;
   }
+  void update(const vector<QapKeyboard::t_raw>&arr)
+  {
+    auto&kb=*this;
+    // Сбрасываем накопленные изменения перед применением пачки событий,
+    // но сохраняем текущее состояние Down как базу.
+    kb.Changed.SetToDef();
+    kb.LastKey = 0;
+    kb.LastChar = 0;
+    kb.News = false;
+    kb.upd_called = false;
+
+    bool exit = false;
+
+    for (auto& ex : arr)
+    {
+      auto& ckb = (QapKeyboard&)ex;
+
+      // --- 1. Применяем Down: последнее состояние для каждой клавиши ---
+      // (если события идут в хронологическом порядке, последнее перезапишет предыдущее)
+      for (int i = 0; i < QapKeyboard::TKeyState::MAX_KEY; ++i)
+      {
+        if (ckb.Changed[i])           // клавиша менялась в этом событии
+        {
+          kb.Down[i]    = ckb.Down[i];
+          kb.Changed[i] = true;       // накапливаем факт изменения за кадр
+        }
+      }
+
+      // --- 2. Метa-поля: берём последние непустые/актуальные ---
+      if (ckb.LastKey)  kb.LastKey  = ckb.LastKey;
+      if (ckb.LastChar) kb.LastChar = ckb.LastChar;
+      if (ckb.News)     kb.News     = true;
+      if (ckb.upd_called) kb.upd_called = true;
+
+      // mpos / zDelta — обычно последнее значение, но zDelta стоит суммировать
+      kb.mpos   = ckb.mpos;
+      kb.zDelta += ckb.zDelta;
+      kb.event_type = ckb.event_type;
+    }
+    //arr.clear();
+  }
 };
 enum TMouseButton
 {
