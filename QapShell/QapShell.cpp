@@ -28,7 +28,7 @@
 #define tab_name_size_limit 128
 
 #define _CRT_SECURE_NO_WARNINGS
-//#define QAP_DEBUG
+#define QAP_DEBUG
 #include "QapLite.h"
 #include "TQapGameV2.inl"
 #include <mmsystem.h>
@@ -1344,9 +1344,9 @@ public:
           if(m.body.size()&&m.body[0]=='>'&&m.body.find('\n')==string::npos){
             s+="\n---\n"+local_cur_date_str_v4()+" // system\n";
             auto cap=run_cmd_capture(m.body.substr(1));
-            //string type=">type ";
-            //static auto cmds=split("dir",",");
-            if(/*m.body.substr(0,type.size())!=type||*/(m.body.substr(0,2)=="> ")){
+            if((m.body.substr(0,3)==">  ")){
+              cap=convert_cp(cap,CP_UTF8,CP_ACP);
+            }else if((m.body.substr(0,2)=="> ")){
               cap=convert_cp(cap,CP_OEMCP,CP_ACP);
             }
             s+=cap;
@@ -1354,9 +1354,12 @@ public:
           }
           break;
         }
+        w.ed("out0");w.ed("out_asmlike");w.ed("out_iasm");
         bool fail=false;
         auto*pinp=w.get_tab("inp");
         auto*pout=w.get_tab("out0");
+        auto*pasm=w.get_tab("out_asmlike");
+        auto*piasm=w.get_tab("out_iasm");
         //auto*pout=w.get_tab("out0");
         string cpplike_ms,asmlike_ms;
         if(pout&&pinp){
@@ -1380,11 +1383,12 @@ public:
             clock.Start();
           }
           while(text.back()=='\n')text.pop_back();
+          pasm->editor.text=text;
           {
             t_asmcpplike2016 tree;
             result=load_obj_ex(Env,tree,text);
             if(!is_ok(result)){
-              text=result+"\n//cpplike:\n"+text;
+              text=result+"\n//asmlike:\n"+text;
               fail=true;
               goto end;
             }else{
@@ -1399,6 +1403,7 @@ public:
               #undef F
               auto out=join(core.out,"\n");
               asmlike_ms="// AsmLike::done in :"+FToS(clock.MS())+" ms";
+              piasm->editor.text=out;
               clock.Start();
               auto&cs2=(t_asm_core_stage2&)core;cs2.update_cmds();
               for(int i=0;i<core.out.size();i++){
@@ -1420,7 +1425,7 @@ public:
               if(!fail){
                 auto lines=join(core.lines,"\n");
                 //auto cmds_types=join(core.cmds_types,"\n");
-                text="/* // "+cpplike_ms+" -> "+asmlike_ms+" -> // mashkod::done in :"+FToS(clock.MS())+" ms\n"+lines+"\n*/\n"+out;
+                text="/* "+cpplike_ms+" -> "+asmlike_ms+" -> // mashkod::done in :"+FToS(clock.MS())+" ms\n"+lines+"\n*/\n"+out;
               }
             }
           }

@@ -173,3 +173,22 @@ static std::string convert_cp(const std::string& in, UINT from_cp, UINT to_cp) {
   WideCharToMultiByte(to_cp, 0, w.data(), wlen, out.data(), mlen, nullptr, nullptr);
   return out;
 }
+
+// Перекодировать UTF-8 строку в Windows-1251 (CP_ACP на русской Windows).
+// Непереводимые символы (эмодзи, редкая типографика и т.п.) заменяются на '?'.
+static std::string utf8_to_cp1251(const std::string& in) {
+  if (in.empty()) return in;
+
+  // 1) UTF-8 -> wide
+  int wlen = MultiByteToWideChar(CP_UTF8, 0, in.data(), (int)in.size(), nullptr, 0);
+  if (wlen <= 0) return in;
+  std::wstring w(wlen, L'\0');
+  MultiByteToWideChar(CP_UTF8, 0, in.data(), (int)in.size(), w.data(), wlen);
+
+  // 2) wide -> CP_ACP (1251 на русской Windows)
+  int mlen = WideCharToMultiByte(CP_ACP, 0, w.data(), wlen, nullptr, 0, nullptr, nullptr);
+  if (mlen <= 0) return in;
+  std::string out(mlen, '\0');
+  WideCharToMultiByte(CP_ACP, 0, w.data(), wlen, out.data(), mlen, nullptr, nullptr);
+  return out;
+}
