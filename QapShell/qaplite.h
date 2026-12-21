@@ -1708,7 +1708,12 @@ public:
   }
 };
 
-
+enum TMouseButton
+{
+  mbLeft=257,
+  mbRight=258,
+  mbMiddle=259,
+};
 class QapKeyboard
 {
 public:
@@ -1847,12 +1852,10 @@ public:
     // Сбрасываем накопленные изменения перед применением пачки событий,
     // но сохраняем текущее состояние Down как базу.
     kb.Changed.SetToDef();
-    kb.LastKey = 0;
+    /*kb.LastKey = 0;
     kb.LastChar = 0;
     kb.News = false;
-    kb.upd_called = false;
-
-    bool exit = false;
+    kb.upd_called = false;*/
 
     for (auto& ex : arr)
     {
@@ -1862,10 +1865,43 @@ public:
       // (если события идут в хронологическом порядке, последнее перезапишет предыдущее)
       for (int i = 0; i < QapKeyboard::TKeyState::MAX_KEY; ++i)
       {
-        if (ckb.Changed[i])           // клавиша менялась в этом событии
-        {
-          kb.Down[i]    = ckb.Down[i];
-          kb.Changed[i] = true;       // накапливаем факт изменения за кадр
+        /*
+        t=0
+        A0:d=0 c=0
+        B0:d=0 c=0
+        A1:d=0 c=0
+        t=1
+        A1:d=0 c=0
+        B1:d=1 c=1
+        A2:d=1 c=1
+        t=2
+        A2:d=1 c=1
+        B2:d=0 c=1
+        A3a:d=1 c=1 // пропускаем отжатие - плохо, вот так делаем.
+        A3b:d=0 c=1 // пропускаем нажатие v1 - плохо, или так?
+        A3c:d=0 c=0 // пропускаем всё - плохо
+        A3d:d=1 c=0 // пропускаем нажатие v2 - плохо
+        t=3
+        A3b:d=1 c=1
+        B3 :d=0 c=0
+        A4 :d=1 c=1
+        t=4
+        A5:d=1 c=1
+        B3:d=0 c=0
+        A6:d=1 c=1
+        sync
+        A6 :d=1 c=0
+        */
+        if (ckb.Changed[i]){
+          if(ckb.Down[i]){
+            kb.Down[i]=true;
+          }else{
+            if(kb.Down[i]&&kb.Changed[i]&&!ckb.Down[i])kb.Down[i]=false;
+          }
+          kb.Changed[i]=true;
+        }else{
+          //kb.Down[i]    = ckb.Down[i];
+          //kb.Changed[i]    = ckb.Down[i];
         }
       }
 
@@ -1882,12 +1918,51 @@ public:
     }
     //arr.clear();
   }
-};
-enum TMouseButton
-{
-  mbLeft=257,
-  mbRight=258,
-  mbMiddle=259,
+  void apply_log(const std::vector<QapKeyboard::t_raw>& log)
+  {
+    QapKeyboard&acc=*this;
+    /*
+    bool oldf5=acc.Down.data[mbRight];
+    bool acdf5=oldf5;
+    for (auto& raw : log) {
+      auto& ckb = (QapKeyboard&)raw;
+      bool ckbf5=ckb.Down[mbRight];
+      acdf5=ckbf5;
+    }
+    if(acdf5!=oldf5){
+      int gg=1;
+    }*/
+    // Запоминаем состояние до применения пачки
+    bool oldDown[TKeyState::MAX_KEY];
+    memcpy(oldDown, acc.Down.data, sizeof(oldDown));
+
+    // Применяем ВСЕ снимки: Down — последним значением
+    for (auto& raw : log) {
+      auto& ckb = (QapKeyboard&)raw;
+      for (int i = 0; i < TKeyState::MAX_KEY; ++i)
+        acc.Down[i] = ckb.Down[i];
+    }
+
+    // Changed = изменилось ли состояние с прошлого раза, как VM читала
+    acc.Changed.SetToDef();
+    for (int i = 0; i < TKeyState::MAX_KEY; ++i)
+      if (acc.Down[i] != oldDown[i]){
+        acc.Changed[i] = true;
+      }
+    if(acc.OnDown(mbRight)){
+      int gg=1;
+    }
+    
+    if(log.empty())return;
+    // LastKey / LastChar / mpos / zDelta — из последнего снимка
+    auto& last = (QapKeyboard&)log.back();
+    acc.LastKey  = last.LastKey;
+    acc.LastChar = last.LastChar;
+    acc.mpos     = last.mpos;
+    acc.zDelta  += last.zDelta;  // zDelta суммируем
+    acc.News     = last.News;
+    acc.event_type = last.event_type;
+  }
 };
 
 #include "qap_sys.inl"

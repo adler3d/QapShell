@@ -1252,6 +1252,7 @@ public:
     return w.ed(w.tab_name);
   }
   //QapColor old_color;
+  QapKeyboard gvm_kb;
   void DoPreMove()
   {
     //Sleep(32);
@@ -1260,10 +1261,10 @@ public:
     if(gvm.enabled){
       DevClear2DColor=0xffffffff;
       bool exit=false;
-      kb.Sync();
-      kb.update(win.kb_log);
+      //kb.Sync();
+      gvm_kb.apply_log(win.kb_log);
       for(auto&ex:win.kb_log){
-        auto&ckb=(QapKeyboard&)ex;
+        auto&kb=(QapKeyboard&)ex;
         if(kb.Down[VK_F1]){
           gvm.enabled=false;
         }
@@ -1272,7 +1273,7 @@ public:
       win.kb_log.clear();
       if(!exit&&gvm.enabled){
         gvm.viewport=viewport;
-        return gvm.DoPreMove(mpos,win.zDelta,kb);
+        return gvm.DoPreMove(mpos,win.zDelta,gvm_kb);
       }
       DevClear2DColor=BACK_COLOR;
     }else DevClear2DColor=BACK_COLOR;
@@ -1482,7 +1483,7 @@ public:
   {
     if(gvm.enabled){
       gvm.viewport=viewport;
-      return gvm.DoPreDraw(mpos,win.zDelta,kb,qDev);
+      return gvm.DoPreDraw(mpos,win.zDelta,gvm_kb,qDev);
     }
     qDev.BindTex(0,nullptr);
     QapDev::BatchScope Scope(qDev);
