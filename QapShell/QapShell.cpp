@@ -1343,9 +1343,13 @@ public:
           auto m=get_last_message(s);
           if(m.body.size()&&m.body[0]=='>'&&m.body.find('\n')==string::npos){
             s+="\n---\n"+local_cur_date_str_v4()+" // system\n";
-            system((m.body.substr(1)+">system.log").c_str());
-            s+="\n---\n"+local_cur_date_str_v4()+"\n";
-            s+=file_get_contents("system.log");
+            auto cap=run_cmd_capture(m.body.substr(1));
+            //string type=">type ";
+            //static auto cmds=split("dir",",");
+            if(/*m.body.substr(0,type.size())!=type||*/(m.body.substr(0,2)=="> ")){
+              cap=convert_cp(cap,CP_OEMCP,CP_ACP);
+            }
+            s+=cap;
             s+="\n---\n"+local_cur_date_str_v4()+"\n";
           }
           break;

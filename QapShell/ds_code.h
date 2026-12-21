@@ -89,3 +89,87 @@ LogEntry get_last_message(const string& log) {
   r.body = log.substr(i, end - i);
   return r;
 }
+
+#include <windows.h>
+#include <string>
+#include <vector>
+
+// Запускает команду через cmd.exe /c и возвращает stdout (+ опционально stderr).
+// Никакого окна. Никаких временных файлов.
+// command — строка как для system(), напр.: "dir C:\\Windows" или "echo hi & whoami"
+static std::string run_cmd_capture(const std::string& command, bool merge_stderr = true) {
+  std::string result;
+
+  // Собираем командную строку: cmd.exe /c "<command>"
+  // ВАЖНО: CreateProcessA принимает lpCommandLine, который может модифицировать буфер — копируем.
+  std::string cmdline = "cmd.exe /c " + command;
+  std::vector<char> cmdbuf(cmdline.begin(), cmdline.end());
+  cmdbuf.push_back('\0');
+
+  SECURITY_ATTRIBUTES sa{};
+  sa.nLength = sizeof(sa);
+  sa.bInheritHandle = TRUE;
+
+  HANDLE hRead = nullptr, hWrite = nullptr;
+  if (!CreatePipe(&hRead, &hWrite, &sa, 0)) return result;
+
+  // Важно: читающий конец не должен наследоваться дочерним процессом
+  SetHandleInformation(hRead, HANDLE_FLAG_INHERIT, 0);
+
+  STARTUPINFOA si{};
+  si.cb = sizeof(si);
+  si.dwFlags = STARTF_USESTDHANDLES | STARTF_USESHOWWINDOW;
+  si.wShowWindow = command=="cmd"?SW_SHOW:SW_HIDE;
+  si.hStdOutput = hWrite;
+  si.hStdError = merge_stderr ? hWrite : hWrite; // для простоты оба в один пайп
+  si.hStdInput = GetStdHandle(STD_INPUT_HANDLE);
+
+  PROCESS_INFORMATION pi{};
+  DWORD flags = command=="cmd"?0:CREATE_NO_WINDOW;
+
+  BOOL ok = CreateProcessA(
+    nullptr,
+    cmdbuf.data(),
+    nullptr, nullptr,
+    TRUE,       // наследовать hStdOutput/hStdError
+    flags,
+    nullptr, nullptr,
+    &si, &pi);
+
+  // Закрываем записывающий конец в родителе — иначе ReadFile будет ждать вечно
+  CloseHandle(hWrite);
+
+  if (ok) {
+    // Читаем, пока дочерний процесс жив и пишет в пайп
+    char buf[4096];
+    DWORD n = 0;
+    while (ReadFile(hRead, buf, sizeof(buf), &n, nullptr) && n > 0) {
+      result.append(buf, n);
+    }
+    WaitForSingleObject(pi.hProcess, INFINITE);
+    CloseHandle(pi.hProcess);
+    CloseHandle(pi.hThread);
+  }
+
+  CloseHandle(hRead);
+  return result;
+}
+
+// Перекодировать строку из одной кодовой страницы в другую.
+// from_cp / to_cp — например CP_OEMCP (866) и CP_ACP (1251).
+static std::string convert_cp(const std::string& in, UINT from_cp, UINT to_cp) {
+  if (in.empty()) return in;
+
+  // 1) многобайтовая -> wide
+  int wlen = MultiByteToWideChar(from_cp, 0, in.data(), (int)in.size(), nullptr, 0);
+  if (wlen <= 0) return in;
+  std::wstring w(wlen, L'\0');
+  MultiByteToWideChar(from_cp, 0, in.data(), (int)in.size(), w.data(), wlen);
+
+  // 2) wide -> многобайтовая
+  int mlen = WideCharToMultiByte(to_cp, 0, w.data(), wlen, nullptr, 0, nullptr, nullptr);
+  if (mlen <= 0) return in;
+  std::string out(mlen, '\0');
+  WideCharToMultiByte(to_cp, 0, w.data(), wlen, out.data(), mlen, nullptr, nullptr);
+  return out;
+}
