@@ -1731,7 +1731,7 @@ public:
         if(n<=0)return 0;
         if(vm_stdin_pos>=vm_stdinp.size())return 0;
         int written=0;
-        while(written<n){
+        while(written<n&&vm_stdin_pos<vm_stdinp.size()){
             int ch=vm_stdinp[vm_stdin_pos];
             vm_stdin_pos++;
             mem_set_int(start+written,ch&0xFF);

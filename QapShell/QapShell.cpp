@@ -1511,7 +1511,7 @@ public:
             if(pot){
               gvm.set_to_def();
               gvm.enabled=false;
-              gvm.vm_stdout.clear();
+              gvm.vm_stdout.clear();gvm.vm_stdin_pos=0;
               pot->editor.text+="\n---\n"+local_cur_date_str_v4()+" // qap_run_v3\n";
               gvm.vm_step(mpos,win.zDelta,gvm_kb,'O');
               pot->editor.text+=gvm.vm_stdout+"\n---\n"+local_cur_date_str_v4()+"\n";
