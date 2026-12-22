@@ -1,10 +1,12 @@
-//time = 17.73 ms.
+//time = 14.28 ms.
 
 class t_qap_run_v3{
 public:
   //===>>===i_qap_param_visitor
   #define LIST(ADDBEG,ADD,ADDEND)\
   ADDBEG()\
+  ADD(t_qap_param_epilogue)\
+  ADD(t_qap_param_clfrom)\
   ADD(t_qap_param_cpplike)\
   ADD(t_qap_param_out)\
   ADD(t_qap_param_inp)\
@@ -71,6 +73,8 @@ public:
       #include "QapLexPolyBeg.inl"
       bool load()
       {
+        F(t_qap_param_epilogue);
+        F(t_qap_param_clfrom);
         F(t_qap_param_cpplike);
         F(t_qap_param_out);
         F(t_qap_param_inp);
@@ -325,8 +329,9 @@ public:
   #define DEF_PRO_STRUCT_INFO(NAME,PARENT,OWNER)NAME(t_cppeater)OWNER(t_qap_run_v3)
   #define DEF_PRO_VARIABLE(ADDBEG,ADDVAR,ADDEND)\
   ADDBEG()\
-  ADDVAR(t_sep,sep,DEF,$,$)\
+  ADDVAR(t_sep,sep0,DEF,$,$)\
   ADDVAR(vector<TAutoPtr<i_item>>,arr,DEF,$,$)\
+  ADDVAR(t_sep,sep1,DEF,$,$)\
   ADDEND()
   //=====+>>>>>t_cppeater
   #include "QapGenStructNoTemplate.inl"
@@ -338,15 +343,77 @@ public:
       auto&D=scope.mandatory;
       auto&M=scope.mandatory;
       auto&O=scope.optional;
+      O+=dev.go_auto(sep0);
+      if(!ok)return ok;
       M+=dev.go_const("{");
       if(!ok)return ok;
       O+=dev.go_auto(arr);
       if(!ok)return ok;
       M+=dev.go_const("}");
       if(!ok)return ok;
+      O+=dev.go_auto(sep1);
+      if(!ok)return ok;
       return ok;
     }
   public:
+  };
+  class t_qap_param_epilogue:public i_qap_param{
+  #define DEF_PRO_STRUCT_INFO(NAME,PARENT,OWNER)NAME(t_qap_param_epilogue)PARENT(i_qap_param)OWNER(t_qap_run_v3)
+  #define DEF_PRO_VARIABLE(ADDBEG,ADDVAR,ADDEND)\
+  ADDBEG()\
+  ADDVAR(t_sep,sep,DEF,$,$)\
+  ADDVAR(t_str,tab_name,DEF,$,$)\
+  ADDEND()
+  //=====+>>>>>t_qap_param_epilogue
+  #include "QapGenStructNoTemplate.inl"
+  //<<<<<+=====t_qap_param_epilogue
+  public:
+    void Use(i_visitor&A){A.Do(this);}
+    static SelfClass*UberCast(ParentClass*ptr){return i_visitor::UberCast<SelfClass>(ptr);}
+  public:
+    bool go(i_dev&dev){
+      t_fallback scope(dev,__FUNCTION__);
+      auto&ok=scope.ok;
+      auto&D=scope.mandatory;
+      auto&M=scope.mandatory;
+      auto&O=scope.optional;
+      M+=dev.go_const("epilogue");
+      if(!ok)return ok;
+      O+=dev.go_auto(sep);
+      if(!ok)return ok;
+      M+=dev.go_auto(tab_name);
+      if(!ok)return ok;
+      return ok;
+    }
+  };
+  class t_qap_param_clfrom:public i_qap_param{
+  #define DEF_PRO_STRUCT_INFO(NAME,PARENT,OWNER)NAME(t_qap_param_clfrom)PARENT(i_qap_param)OWNER(t_qap_run_v3)
+  #define DEF_PRO_VARIABLE(ADDBEG,ADDVAR,ADDEND)\
+  ADDBEG()\
+  ADDVAR(t_sep,sep,DEF,$,$)\
+  ADDVAR(t_str,tab_name,DEF,$,$)\
+  ADDEND()
+  //=====+>>>>>t_qap_param_clfrom
+  #include "QapGenStructNoTemplate.inl"
+  //<<<<<+=====t_qap_param_clfrom
+  public:
+    void Use(i_visitor&A){A.Do(this);}
+    static SelfClass*UberCast(ParentClass*ptr){return i_visitor::UberCast<SelfClass>(ptr);}
+  public:
+    bool go(i_dev&dev){
+      t_fallback scope(dev,__FUNCTION__);
+      auto&ok=scope.ok;
+      auto&D=scope.mandatory;
+      auto&M=scope.mandatory;
+      auto&O=scope.optional;
+      M+=dev.go_const("clfrom");
+      if(!ok)return ok;
+      O+=dev.go_auto(sep);
+      if(!ok)return ok;
+      M+=dev.go_auto(tab_name);
+      if(!ok)return ok;
+      return ok;
+    }
   };
   class t_qap_param_cpplike:public i_qap_param{
   #define DEF_PRO_STRUCT_INFO(NAME,PARENT,OWNER)NAME(t_qap_param_cpplike)PARENT(i_qap_param)OWNER(t_qap_run_v3)
@@ -367,7 +434,7 @@ public:
       auto&D=scope.mandatory;
       auto&M=scope.mandatory;
       auto&O=scope.optional;
-      D+=dev.go_const("cpplike\n");
+      D+=dev.go_const("cpplike");
       if(!ok)return ok;
       D+=dev.go_str<t_cppeater>(body);
       if(!ok)return ok;
@@ -378,7 +445,9 @@ public:
   #define DEF_PRO_STRUCT_INFO(NAME,PARENT,OWNER)NAME(t_qap_param_out)PARENT(i_qap_param)OWNER(t_qap_run_v3)
   #define DEF_PRO_VARIABLE(ADDBEG,ADDVAR,ADDEND)\
   ADDBEG()\
+  ADDVAR(t_sep,sep0,DEF,$,$)\
   ADDVAR(t_str,tab_name,DEF,$,$)\
+  ADDVAR(t_sep,sep1,DEF,$,$)\
   ADDEND()
   //=====+>>>>>t_qap_param_out
   #include "QapGenStructNoTemplate.inl"
@@ -393,11 +462,13 @@ public:
       auto&D=scope.mandatory;
       auto&M=scope.mandatory;
       auto&O=scope.optional;
-      D+=dev.go_const("out\n");
+      M+=dev.go_const("out");
       if(!ok)return ok;
-      D+=dev.go_auto(tab_name);
+      O+=dev.go_auto(sep0);
       if(!ok)return ok;
-      D+=dev.go_const("\n");
+      M+=dev.go_auto(tab_name);
+      if(!ok)return ok;
+      O+=dev.go_auto(sep1);
       if(!ok)return ok;
       return ok;
     }
@@ -421,9 +492,9 @@ public:
       auto&D=scope.mandatory;
       auto&M=scope.mandatory;
       auto&O=scope.optional;
-      M+=dev.go_const("inp\n");
+      M+=dev.go_const("inp");
       if(!ok)return ok;
-      O+=dev.go_str<t_cppeater>(body);
+      M+=dev.go_str<t_cppeater>(body);
       if(!ok)return ok;
       return ok;
     }
@@ -432,7 +503,9 @@ public:
   #define DEF_PRO_STRUCT_INFO(NAME,PARENT,OWNER)NAME(t_qap_param_from)PARENT(i_qap_param)OWNER(t_qap_run_v3)
   #define DEF_PRO_VARIABLE(ADDBEG,ADDVAR,ADDEND)\
   ADDBEG()\
+  ADDVAR(t_sep,sep0,DEF,$,$)\
   ADDVAR(t_str,tab_name,DEF,$,$)\
+  ADDVAR(t_sep,sep1,DEF,$,$)\
   ADDEND()
   //=====+>>>>>t_qap_param_from
   #include "QapGenStructNoTemplate.inl"
@@ -447,9 +520,13 @@ public:
       auto&D=scope.mandatory;
       auto&M=scope.mandatory;
       auto&O=scope.optional;
-      D+=dev.go_const("from\n");
+      M+=dev.go_const("from");
       if(!ok)return ok;
-      D+=dev.go_auto(tab_name);
+      O+=dev.go_auto(sep0);
+      if(!ok)return ok;
+      M+=dev.go_auto(tab_name);
+      if(!ok)return ok;
+      O+=dev.go_auto(sep1);
       if(!ok)return ok;
       return ok;
     }
@@ -473,9 +550,9 @@ public:
       auto&D=scope.mandatory;
       auto&M=scope.mandatory;
       auto&O=scope.optional;
-      O+=dev.go_str<t_cppeater>(body);
+      M+=dev.go_const("args");
       if(!ok)return ok;
-      M+=dev.go_const("args\n");
+      M+=dev.go_str<t_cppeater>(body);
       if(!ok)return ok;
       return ok;
     }
@@ -506,18 +583,21 @@ public:
 public:
 #define DEF_PRO_NESTED(F)\
   /*<DEF_PRO_NESTED>*/\
-  F(t_cppeater         )\
-  F(t_qap_param_cpplike)\
-  F(t_qap_param_out    )\
-  F(t_qap_param_inp    )\
-  F(t_qap_param_from   )\
-  F(t_qap_param_args   )\
-  F(t_qap_param        )\
+  F(t_cppeater          )\
+  F(t_qap_param_epilogue)\
+  F(t_qap_param_clfrom  )\
+  F(t_qap_param_cpplike )\
+  F(t_qap_param_out     )\
+  F(t_qap_param_inp     )\
+  F(t_qap_param_from    )\
+  F(t_qap_param_args    )\
+  F(t_qap_param         )\
   /*</DEF_PRO_NESTED>*/
 #define DEF_PRO_STRUCT_INFO(NAME,PARENT,OWNER)NAME(t_qap_run_v3)
 #define DEF_PRO_VARIABLE(ADDBEG,ADDVAR,ADDEND)\
 ADDBEG()\
 ADDVAR(vector<t_qap_param>,arr,DEF,$,$)\
+ADDVAR(t_sep,sep,DEF,$,$)\
 ADDEND()
 //=====+>>>>>t_qap_run_v3
 #include "QapGenStructNoTemplate.inl"
@@ -529,9 +609,11 @@ public:
     auto&D=scope.mandatory;
     auto&M=scope.mandatory;
     auto&O=scope.optional;
-    D+=dev.go_auto(arr);
+    M+=dev.go_auto(arr);
     if(!ok)return ok;
-    D+=dev.go_const(">:qap:run\n");
+    M+=dev.go_const(">:qap:run");
+    if(!ok)return ok;
+    O+=dev.go_auto(sep);
     if(!ok)return ok;
     return ok;
   }
@@ -556,32 +638,51 @@ tring%20value%3B%7Bgo%5Fstr%3Ct%5Fchar%5Fitem%3A%3At%5Fimpl%3E%28value%29%3B%7D%
 3A%3B%7E%21%40%23%24%5F%3D%25%5E%26%5C%5C%7C%22%29%3B%7D%7D%0D%0A%20%20%20%20t%5
 Fdiv%5Fitem%3D%3Ei%5Fitem%7B%7Bgo%5Fconst%28%22%2F%22%29%3B%7D%7D%0D%0A%20%20%20
 %20t%5Fblock%5Fitem%3D%3Ei%5Fitem%7BTAutoPtr%3Ct%5Fcppeater%3E%20body%3B%7Bgo%5F
-auto%28body%29%3B%7D%7D%0D%0A%20%20%20%20t%5Fsep%20sep%3B%0D%0A%20%20%20%20vecto
-r%3CTAutoPtr%3Ci%5Fitem%3E%3E%20arr%3B%0D%0A%20%20%20%20%7B%0D%0A%20%20%20%20%20
-%20M%2B%3Dgo%5Fconst%28%22%7B%22%29%3B%0D%0A%20%20%20%20%20%20O%2B%3Dgo%5Fauto%2
-8arr%29%3B%0D%0A%20%20%20%20%20%20M%2B%3Dgo%5Fconst%28%22%7D%22%29%3B%0D%0A%20%2
-0%20%20%7D%0D%0A%20%20%7D%0D%0A%20%20t%5Fqap%5Fparam%5Fcpplike%3D%3Ei%5Fqap%5Fpa
-ram%7B%0D%0A%20%20%20%20string%20body%3B%0D%0A%20%20%20%20%7B%0D%0A%20%20%20%20%
-20%20go%5Fconst%28%22cpplike%5Cn%22%29%3B%0D%0A%20%20%20%20%20%20go%5Fstr%3Ct%5F
-cppeater%3E%28body%29%3B%0D%0A%20%20%20%20%7D%0D%0A%20%20%7D%0D%0A%20%20t%5Fqap%
-5Fparam%5Fout%3D%3Ei%5Fqap%5Fparam%7B%0D%0A%20%20%20%20t%5Fstr%20tab%5Fname%3B%0
-D%0A%20%20%20%20%7B%0D%0A%20%20%20%20%20%20go%5Fconst%28%22out%5Cn%22%29%3B%0D%0
-A%20%20%20%20%20%20go%5Fauto%28tab%5Fname%29%3B%0D%0A%20%20%20%20%20%20go%5Fcons
-t%28%22%5Cn%22%29%3B%0D%0A%20%20%20%20%7D%0D%0A%20%20%7D%0D%0A%20%20t%5Fqap%5Fpa
-ram%5Finp%3D%3Ei%5Fqap%5Fparam%7B%0D%0A%20%20%20%20string%20body%3B%0D%0A%20%20%
-20%20%7B%0D%0A%20%20%20%20%20%20M%2B%3Dgo%5Fconst%28%22inp%5Cn%22%29%3B%0D%0A%20
-%20%20%20%20%20O%2B%3Dgo%5Fstr%3Ct%5Fcppeater%3E%28body%29%3B%0D%0A%20%20%20%20%
-7D%0D%0A%20%20%7D%0D%0A%20%20t%5Fqap%5Fparam%5Ffrom%3D%3Ei%5Fqap%5Fparam%7B%0D%0
-A%20%20%20%20t%5Fstr%20tab%5Fname%3B%0D%0A%20%20%20%20%7B%0D%0A%20%20%20%20%20%2
-0go%5Fconst%28%22from%5Cn%22%29%3B%0D%0A%20%20%20%20%20%20go%5Fauto%28tab%5Fname
-%29%3B%0D%0A%20%20%20%20%7D%0D%0A%20%20%7D%0D%0A%20%20t%5Fqap%5Fparam%5Fargs%3D%
-3Ei%5Fqap%5Fparam%7B%0D%0A%20%20%20%20string%20body%3B%0D%0A%20%20%20%20%7B%0D%0
-A%20%20%20%20%20%20O%2B%3Dgo%5Fstr%3Ct%5Fcppeater%3E%28body%29%3B%0D%0A%20%20%20
-%20%20%20M%2B%3Dgo%5Fconst%28%22args%5Cn%22%29%3B%0D%0A%20%20%20%20%7D%0D%0A%20%
-20%7D%0D%0A%20%20t%5Fqap%5Fparam%7B%0D%0A%20%20%20%20TAutoPtr%3Ci%5Fqap%5Fparam%
-3E%20body%3B%0D%0A%20%20%20%20%7B%0D%0A%20%20%20%20%20%20go%5Fconst%28%22%3E%3A%
-22%29%3B%0D%0A%20%20%20%20%20%20go%5Fauto%28body%29%3B%0D%0A%20%20%20%20%7D%0D%0
-A%20%20%7D%0D%0A%20%20vector%3Ct%5Fqap%5Fparam%3E%20arr%3B%0D%0A%20%20%7B%0D%0A%
-20%20%20%20go%5Fauto%28arr%29%3B%0D%0A%20%20%20%20go%5Fconst%28%22%3E%3Aqap%3Aru
-n%5Cn%22%29%3B%0D%0A%20%20%7D%0D%0A%7D
+auto%28body%29%3B%7D%7D%0D%0A%20%20%20%20t%5Fsep%20sep0%3B%0D%0A%20%20%20%20vect
+or%3CTAutoPtr%3Ci%5Fitem%3E%3E%20arr%3B%0D%0A%20%20%20%20t%5Fsep%20sep1%3B%0D%0A
+%20%20%20%20%7B%0D%0A%20%20%20%20%20%20O%2B%3Dgo%5Fauto%28sep0%29%3B%0D%0A%20%20
+%20%20%20%20M%2B%3Dgo%5Fconst%28%22%7B%22%29%3B%0D%0A%20%20%20%20%20%20O%2B%3Dgo
+%5Fauto%28arr%29%3B%0D%0A%20%20%20%20%20%20M%2B%3Dgo%5Fconst%28%22%7D%22%29%3B%0
+D%0A%20%20%20%20%20%20O%2B%3Dgo%5Fauto%28sep1%29%3B%0D%0A%20%20%20%20%7D%0D%0A%2
+0%20%7D%0D%0A%20%20%2F%2F%20epilogue%5Ffrom%5Ftab%5Fname%0D%0A%20%20t%5Fqap%5Fpa
+ram%5Fepilogue%3D%3Ei%5Fqap%5Fparam%7B%0D%0A%20%20%20%20t%5Fsep%20sep%3B%0D%0A%2
+0%20%20%20t%5Fstr%20tab%5Fname%3B%0D%0A%20%20%20%20%7B%0D%0A%20%20%20%20%20%20M%
+2B%3Dgo%5Fconst%28%22epilogue%22%29%3B%0D%0A%20%20%20%20%20%20O%2B%3Dgo%5Fauto%2
+8sep%29%3B%0D%0A%20%20%20%20%20%20M%2B%3Dgo%5Fauto%28tab%5Fname%29%3B%0D%0A%20%2
+0%20%20%7D%0D%0A%20%20%7D%0D%0A%20%20%2F%2F%20cpplike%5Ffrom%5Ftab%5Fname%0D%0A%
+20%20t%5Fqap%5Fparam%5Fclfrom%3D%3Ei%5Fqap%5Fparam%7B%0D%0A%20%20%20%20t%5Fsep%2
+0sep%3B%0D%0A%20%20%20%20t%5Fstr%20tab%5Fname%3B%0D%0A%20%20%20%20%7B%0D%0A%20%2
+0%20%20%20%20M%2B%3Dgo%5Fconst%28%22clfrom%22%29%3B%0D%0A%20%20%20%20%20%20O%2B%
+3Dgo%5Fauto%28sep%29%3B%0D%0A%20%20%20%20%20%20M%2B%3Dgo%5Fauto%28tab%5Fname%29%
+3B%0D%0A%20%20%20%20%7D%0D%0A%20%20%7D%0D%0A%20%20%2F%2F%20cpplike%5Fcode%0D%0A%
+20%20t%5Fqap%5Fparam%5Fcpplike%3D%3Ei%5Fqap%5Fparam%7B%0D%0A%20%20%20%20string%2
+0body%3B%0D%0A%20%20%20%20%7B%0D%0A%20%20%20%20%20%20go%5Fconst%28%22cpplike%22%
+29%3B%0D%0A%20%20%20%20%20%20go%5Fstr%3Ct%5Fcppeater%3E%28body%29%3B%0D%0A%20%20
+%20%20%7D%0D%0A%20%20%7D%0D%0A%20%20%2F%2F%20out%5Ftab%5Fname%0D%0A%20%20t%5Fqap
+%5Fparam%5Fout%3D%3Ei%5Fqap%5Fparam%7B%0D%0A%20%20%20%20t%5Fsep%20sep0%3B%0D%0A%
+20%20%20%20t%5Fstr%20tab%5Fname%3B%0D%0A%20%20%20%20t%5Fsep%20sep1%3B%0D%0A%20%2
+0%20%20%7B%0D%0A%20%20%20%20%20%20M%2B%3Dgo%5Fconst%28%22out%22%29%3B%0D%0A%20%2
+0%20%20%20%20O%2B%3Dgo%5Fauto%28sep0%29%3B%0D%0A%20%20%20%20%20%20M%2B%3Dgo%5Fau
+to%28tab%5Fname%29%3B%0D%0A%20%20%20%20%20%20O%2B%3Dgo%5Fauto%28sep1%29%3B%0D%0A
+%20%20%20%20%7D%0D%0A%20%20%7D%0D%0A%20%20%2F%2F%20inp%5Fstring%0D%0A%20%20t%5Fq
+ap%5Fparam%5Finp%3D%3Ei%5Fqap%5Fparam%7B%0D%0A%20%20%20%20string%20body%3B%0D%0A
+%20%20%20%20%7B%0D%0A%20%20%20%20%20%20M%2B%3Dgo%5Fconst%28%22inp%22%29%3B%0D%0A
+%20%20%20%20%20%20M%2B%3Dgo%5Fstr%3Ct%5Fcppeater%3E%28body%29%3B%0D%0A%20%20%20%
+20%7D%0D%0A%20%20%7D%0D%0A%20%20%2F%2F%20inp%5Ffrom%5Ftab%5Fname%0D%0A%20%20t%5F
+qap%5Fparam%5Ffrom%3D%3Ei%5Fqap%5Fparam%7B%0D%0A%20%20%20%20t%5Fsep%20sep0%3B%0D
+%0A%20%20%20%20t%5Fstr%20tab%5Fname%3B%0D%0A%20%20%20%20t%5Fsep%20sep1%3B%0D%0A%
+20%20%20%20%7B%0D%0A%20%20%20%20%20%20M%2B%3Dgo%5Fconst%28%22from%22%29%3B%0D%0A
+%20%20%20%20%20%20O%2B%3Dgo%5Fauto%28sep0%29%3B%0D%0A%20%20%20%20%20%20M%2B%3Dgo
+%5Fauto%28tab%5Fname%29%3B%0D%0A%20%20%20%20%20%20O%2B%3Dgo%5Fauto%28sep1%29%3B%
+0D%0A%20%20%20%20%7D%0D%0A%20%20%7D%0D%0A%20%20%2F%2F%20args%5Ffrom%5Fstring%0D%
+0A%20%20t%5Fqap%5Fparam%5Fargs%3D%3Ei%5Fqap%5Fparam%7B%0D%0A%20%20%20%20string%2
+0body%3B%0D%0A%20%20%20%20%7B%0D%0A%20%20%20%20%20%20M%2B%3Dgo%5Fconst%28%22args
+%22%29%3B%0D%0A%20%20%20%20%20%20M%2B%3Dgo%5Fstr%3Ct%5Fcppeater%3E%28body%29%3B%
+0D%0A%20%20%20%20%7D%0D%0A%20%20%7D%0D%0A%20%20t%5Fqap%5Fparam%7B%0D%0A%20%20%20
+%20TAutoPtr%3Ci%5Fqap%5Fparam%3E%20body%3B%0D%0A%20%20%20%20%7B%0D%0A%20%20%20%2
+0%20%20go%5Fconst%28%22%3E%3A%22%29%3B%0D%0A%20%20%20%20%20%20go%5Fauto%28body%2
+9%3B%0D%0A%20%20%20%20%7D%0D%0A%20%20%7D%0D%0A%20%20vector%3Ct%5Fqap%5Fparam%3E%
+20arr%3B%0D%0A%20%20t%5Fsep%20sep%3B%0D%0A%20%20%7B%0D%0A%20%20%20%20M%2B%3Dgo%5
+Fauto%28arr%29%3B%0D%0A%20%20%20%20M%2B%3Dgo%5Fconst%28%22%3E%3Aqap%3Arun%22%29%
+3B%0D%0A%20%20%20%20O%2B%3Dgo%5Fauto%28sep%29%3B%0D%0A%20%20%7D%0D%0A%7D
 */

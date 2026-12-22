@@ -1376,6 +1376,8 @@ public:
           t_qap_run_v3_visitor qrv;
           qrv.Do(qr);
           /*
+            string epilogue_tn;
+            string clfrom_tn;
             string cpplike;
             string out_tn;
             string inp_body;
@@ -1386,8 +1388,24 @@ public:
             и если out_tn не установлен то всегда добавлять вывод в конец текущего таба?
             но как тогда юзер не сможет его игнорить и это правильно.
           */
-          if(qrv.cpplike.empty())break;
+          string epilogue;
+          if(qrv.epilogue_tn.size())if(auto*ptab=w.get_tab(qrv.epilogue_tn)){
+            epilogue=ptab->editor.text;
+          }
+          if(qrv.clfrom_tn.size())if(auto*ptab=w.get_tab(qrv.clfrom_tn)){
+            cpplike=ptab->editor.text;
+          }
           cpplike=qrv.cpplike;
+          if(qrv.cpplike.empty())break;
+          if(epilogue.size()){
+            static string n="<<<...epilogue...>>>";
+            auto arr=split(cpplike,n);
+            if(arr.size()>1){
+              auto a0=arr[0];
+              QapPopFront(arr);
+              cpplike=a0+epilogue+join(arr,n);
+            }
+          }
           inp_body=qrv.inp_body;
           if(!qrv.from_tn.empty()){
             pit=w.get_tab(qrv.from_tn);
