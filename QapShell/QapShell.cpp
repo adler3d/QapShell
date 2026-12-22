@@ -46,6 +46,8 @@ typedef double real;
 #include "../Sgon/main20261219.h"
 #include "../Sgon/QapStrFinder.inl"
 #include "../SgonFromAsmCppLike2026/main_2016_06_27.cpp"
+#include "../SgonFromAsmCppLike2026/t_qap_param_v3.inl"
+#include "../SgonFromAsmCppLike2026/t_qap_param_v3_vis.inl"
 #undef Sys$$
 #include "../DemoMashkodV2/main.cpp"
 #include "ds_code.h"
@@ -1288,6 +1290,7 @@ public:
       //return "";
       return false;
     };
+    auto&game=*this;
     auto kb_handler=[&](auto&kb)
     {
       auto bind=[&](auto key,const str_v&key_name,const str_v&def,bool ctrl=false){
@@ -1356,15 +1359,66 @@ public:
         }
         w.ed("out0");w.ed("out_asmlike");w.ed("out_iasm");
         bool fail=false;
-        auto*pinp=w.get_tab("inp");
+        string inp_body;t_tab*pit=nullptr;t_tab*pot=nullptr;
+        auto*pinp=w.get_tab("inp");string cpplike;
         auto*pout=w.get_tab("out0");
+        if(w.tab_name.substr(0,3)=="qap")if(auto*pcur=w.get_tab(w.tab_name)){
+          auto&s=pcur->editor.text;
+          auto m=get_last_message(s);
+          if(m.body.empty())break;
+          TAutoPtr<t_qap_run_v3> qr;
+          auto result=load_obj_ex(Env,qr,m.body);
+          if(!is_ok(result)){
+            pout->editor.text="load_obj_ex for t_qap_run_v3 failed with:\n"+result;
+            w.set_tab_name("out0");
+            break;
+          }
+          t_qap_run_v3_visitor qrv;
+          qrv.Do(qr);
+          /*
+            string cpplike;
+            string out_tn;
+            string inp_body;
+            string from_tn;
+            string args;
+            если out_tn не установлен что делать-то?
+            получается я должен запускать код в любом случии в это ветке в блокирующем режиме?
+            и если out_tn не установлен то всегда добавлять вывод в конец текущего таба?
+            но как тогда юзер не сможет его игнорить и это правильно.
+          */
+          if(qrv.cpplike.empty())break;
+          cpplike=qrv.cpplike;
+          inp_body=qrv.inp_body;
+          if(!qrv.from_tn.empty()){
+            pit=w.get_tab(qrv.from_tn);
+            if(pit){
+              inp_body.clear();
+            }else{
+              pout->editor.text="inp_from_tab_name not found with name:\n"+qrv.out_tn;
+              w.set_tab_name("out0");
+              break;
+            }
+          }
+          if(!qrv.out_tn.empty()){
+            if(pot=w.get_tab(qrv.out_tn)){
+              //pout=pot;
+            }else{
+              pout->editor.text="out_tab_name not found with name:\n"+qrv.out_tn;
+              w.set_tab_name("out0");
+              break;
+            }
+          }else{
+            pot=pcur;
+          }
+          // TODO: use args
+        }
         auto*pasm=w.get_tab("out_asmlike");
         auto*piasm=w.get_tab("out_iasm");
         //auto*pout=w.get_tab("out0");
         string cpplike_ms,asmlike_ms;
         if(pout&&pinp){
           QapClock clock;
-          auto text=pinp->editor.text;
+          auto text=cpplike.size()?cpplike:pinp->editor.text;
           t_simple_stat_lex::t_block_stat block;
           string result=load_obj_ex(Env,block,text);
           if(!is_ok(result)){
@@ -1435,6 +1489,15 @@ public:
             gvm={};
             gvm.enabled=true;
             gvm.mashkod=text;
+            gvm.vm_stdinp=pit?pit->editor.text:inp_body;
+            if(pot){
+              gvm.set_to_def();
+              gvm.enabled=false;
+              gvm.vm_stdout.clear();
+              pot->editor.text+="\n---\n"+local_cur_date_str_v4()+" // qap_run_v3\n";
+              gvm.vm_step(mpos,win.zDelta,gvm_kb,'O');
+              pot->editor.text+=gvm.vm_stdout+"\n---\n"+local_cur_date_str_v4()+"\n";
+            }
           }else w.set_tab_name("out0");
         }
       }while(false);

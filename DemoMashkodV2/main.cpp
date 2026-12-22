@@ -1727,33 +1727,50 @@ public:
 
     // „итает до n байт, каждый байт -> int (0..255) в пам€ть VM.
     // ¬озвращает фактически прочитанное количество (0 = EOF).
-    auto do_sys_read = [&](int start, int n)->int{
-        if(n <= 0) return 0;
-        if(stdin_eof) return 0;
-        int written = 0;
-        while(written < n){
-            int ch = std::cin.get();
-            if(ch == EOF){
-                stdin_eof = true;
-                break;
-            }
-            // ch уже 0..255 (std::cin.get() возвращает unsigned char как int)
-            mem_set_int(start + written, ch & 0xFF);
+    auto do_sys_read=[&](int start,int n)->int{
+        if(n<=0)return 0;
+        if(vm_stdin_pos>=vm_stdinp.size())return 0;
+        int written=0;
+        while(written<n){
+            int ch=vm_stdinp[vm_stdin_pos];
+            vm_stdin_pos++;
+            mem_set_int(start+written,ch&0xFF);
             written++;
         }
         return written;
+        //if(n <= 0) return 0;
+        //if(stdin_eof) return 0;
+        //int written = 0;
+        //while(written < n){
+        //    int ch = std::cin.get();
+        //    if(ch == EOF){
+        //        stdin_eof = true;
+        //        break;
+        //    }
+        //    // ch уже 0..255 (std::cin.get() возвращает unsigned char как int)
+        //    mem_set_int(start + written, ch & 0xFF);
+        //    written++;
+        //}
+        //return written;
     };
 
     // ѕишет до n байт, каждый int берЄтс€ как (v & 0xFF) -> байт.
     // ¬озвращает фактически записанное количество.
-    auto do_sys_write = [&](int start, int n)->int{
-        if(n <= 0) return 0;
-        if(!std::cout.good()) return 0;
-        for(int i = 0; i < n; ++i){
-            int v = mem_get_int(start + i);
-            std::cout.put((char)(v & 0xFF));
+    auto do_sys_write=[&](int start,int n)->int{
+        if(n<=0)return 0;
+        if(vm_stdout.size()+n>1024*1024*768)return 0;
+        for(int i=0;i<n;++i){
+            int v=mem_get_int(start+i);
+            vm_stdout.push_back((char)(v&0xFF));
         }
         return n;
+        //if(n <= 0) return 0;
+        //if(!std::cout.good()) return 0;
+        //for(int i = 0; i < n; ++i){
+        //    int v = mem_get_int(start + i);
+        //    std::cout.put((char)(v & 0xFF));
+        //}
+        //return n;
     };
     if(mode!='I'&&cur_depth<0){
       for(;;){
