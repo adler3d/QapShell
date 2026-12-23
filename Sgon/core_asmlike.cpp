@@ -676,15 +676,17 @@ public:
 public:
   //stage2
   vector<string> lines;
-  vector<string> cmds_types;
+  unordered_map<string,int> cmds_types;
   void update_cmds()
   {
     for(int i=0;i<cmds.size();i++)
     {
       auto&ex=cmds[i];
       TAutoPtr<t_asm_core::t_cmd_stat> obj;
-      auto result=load_obj_ex(obj,ex+";");
-      if(!is_ok(result)){QapDebugMsg(result);TerminateProcess(GetCurrentProcess(),2);}
+      //auto result=load_obj_ex(obj,ex+";");
+      //if(!is_ok(result)){QapDebugMsg(result);TerminateProcess(GetCurrentProcess(),2);}
+      auto r=load_obj_full_v2(obj,ex+";",true);
+      if(!r.ok){QapDebugMsg(r.msg);break;}
       auto&arr=obj->arr;
       vector<string> params;
       qap_add_back(params)=obj->cmd;
@@ -703,7 +705,8 @@ public:
         qap_add_back(params)=t;
         #undef F
       }
-      qap_add_back(cmds_types)=join(params,",");
+      //qap_add_back(cmds_types)=join(params,",");
+      cmds_types[join(params,",")]=i;
     }
   }
 };
@@ -785,14 +788,14 @@ struct t_asm_core_stage2:t_asm_core{
     return join(a,",");
   }
   string cmdt2id(const string&t)const{
-    auto v=qap_find_str(cmds_types,t);
-    bool is_single=v.size()==1;
-    //QapAssert(is_single);
-    if(!is_single){
-      return "cmdt2id::say v.size()=="+IToS(v.size())+" but must be 1. t='"+t+"'\n";
+    auto it=cmds_types.find(t);
+    if(it==cmds_types.end()){
+      return "error! cmd not found: '"+t+"'\n";
     }
-    auto id=v[0];
-    return IToS(id);
+    //auto v=qap_find_str(cmds_types,t);
+    //bool is_single=v.size()==1;
+    //QapAssert(is_single);
+    return IToS(it->second);
   }
   string reg2id(const string&reg)const{
     auto v=qap_find_str(regs,reg);

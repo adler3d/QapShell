@@ -48,8 +48,7 @@
     }
     clock.Stop();clock.Start();
     if(IO.mem.size()){
-      string msg;
-      auto r=load_obj_full(/*Env,*/doc,IO.mem,true,&msg);
+      auto r=load_obj_full_v2(/*Env,*/doc,IO.mem,true);
       if(!r.ok)QapDebugMsg(r.msg);clock.Stop();clock.Start();
     }
     real time=clock.MS();

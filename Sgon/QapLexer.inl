@@ -1473,17 +1473,28 @@ struct t_load_obj_result{
   int pos;
   string msg;
 };
-
+#if(0)
 template<class TYPE>
 t_load_obj_result load_obj_full(/*IEnvRTTI&Env,*/TYPE&obj,const string&data,bool fast_ok=true,string*perrmsg=nullptr){
   t_load_obj_result out;
   out.pos=0;
   out.ok=load_obj(/*Env,*/obj,data,&out.pos,perrmsg);
-  if(!out.ok||!fast_ok)out.msg="{\"ok\":"+BToS(out.ok)+",\"date\":\""+cur_date_str()+"\"}";
+  if(!out.ok||!fast_ok)out.msg="{\"ok\":"+BToS(out.ok)+",\"date\":\""+local_cur_date_str_v4()+"\"}";
   if(out.ok)return out;
   auto buff=t_error_tool::get_codefrag(data,out.pos);
   buff="{\"offset\":"+IToS(out.pos)+"}\n"+buff+(perrmsg?"\n"+*perrmsg:"");;
   out.msg+="@@@"+buff;
+  return out;
+}
+#endif
+template<class TYPE>
+t_load_obj_result load_obj_full_v2(TYPE&obj,const string&data,bool fast_ok=true){
+  t_load_obj_result out;string err;
+  out.pos=0;
+  out.ok=load_obj(/*Env,*/obj,data,&out.pos,&err);
+  if(!out.ok||!fast_ok)out.msg="{\"ok\":"+BToS(out.ok)+",\"date\":\""+local_cur_date_str_v4()+"\"}";
+  if(out.ok)return out;
+  out.msg+="@@@{\"offset\":"+IToS(out.pos)+"}\n"+t_error_tool::get_codefrag(data,out.pos)+"\n"+err;
   return out;
 }
 

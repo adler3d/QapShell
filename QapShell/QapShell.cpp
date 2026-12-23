@@ -47,6 +47,7 @@ using std::map;
 using std::pair;
 using std::unordered_map;
 
+#define QAP_LOAD_DEV_WITH_STACK
 #define QAP_USE_UNIQUE_POOL_PTR
 #define QAP_STD_DEBUG
 #ifdef QAP_STD_DEBUG
@@ -1406,9 +1407,9 @@ public:
           auto m=get_last_message(s);
           if(m.body.empty())break;
           TAutoPtr<t_qap_run_v3> qr;
-          auto result=load_obj_ex(qr,m.body);
-          if(!is_ok(result)){
-            pout->editor.text="load_obj_ex for t_qap_run_v3 failed with:\n"+result;
+          auto r=load_obj_full_v2(qr,m.body);
+          if(!r.ok){
+            pout->editor.text="load_obj_full_v2 for t_qap_run_v3 failed with:\n"+r.msg;
             w.set_tab_name("out0");
             break;
           }
@@ -1477,9 +1478,9 @@ public:
           QapClock clock;
           auto text=cpplike.size()?cpplike:pinp->editor.text;
           TAutoPtr<t_simple_stat_lex::t_block_stat> block;
-          string result=load_obj_ex(block,text);
-          if(!is_ok(result)){
-            text=result;
+          auto r=load_obj_full_v2(block,text);
+          if(!r.ok){
+            text=r.msg;
             fail=true;
             goto end;
           }else{
@@ -1497,9 +1498,9 @@ public:
           pasm->editor.text=text;
           {
             TAutoPtr<t_asmcpplike2016> tree;
-            result=load_obj_ex(tree,text);
-            if(!is_ok(result)){
-              text=result+"\n//asmlike:\n"+text;
+            auto r=load_obj_full_v2(tree,text);
+            if(!r.ok){
+              text=r.msg+"\n//asmlike:\n"+text;
               fail=true;
               goto end;
             }else{
@@ -1520,15 +1521,15 @@ public:
               for(int i=0;i<core.out.size();i++){
                 auto&ex=core.out[i];
                 TAutoPtr<t_asm_core::t_cmd_stat> obj;
-                auto result=load_obj_ex(obj,ex);
-                if(!is_ok(result)){
-                  text=result+"\ninternal asm transform failed at line "+IToS(i)+". internal asm:"+out+"\n//asmlike:\n"+text;
+                auto r=load_obj_full_v2(obj,ex);
+                if(!r.ok){
+                  text=r.msg+"\ninternal asm transform failed at line "+IToS(i)+". internal asm:"+out+"\n//asmlike:\n"+text;
                   fail=true;
                   break;
                 }
                 cs2.use(*obj.get());
                 if(cs2.fails.size()){
-                  text="asm_core_stage2::fails:"+cs2.fails+"\n"+result+"\ninternal asm transform failed at line "+IToS(i)+". internal asm:"+out+"\n//asmlike:\n"+text;
+                  text="asm_core_stage2::fails:"+cs2.fails+"\ninternal asm transform failed at line "+IToS(i)+". internal asm:"+out+"\n//asmlike:\n"+text;
                   fail=true;
                   break;
                 }
