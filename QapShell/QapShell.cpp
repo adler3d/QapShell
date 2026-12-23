@@ -79,10 +79,10 @@ typedef double real;
 
 //#include "../Sgon/StdAfx.cpp"
 #include "../Sgon/MsgBox.h"
-#include "../Sgon/main_2016_03_29.cpp"
+#include "../Sgon/core_cpplike.cpp"
 //#include "../Sgon/main20261219.h"
-#include "../Sgon/QapStrFinder.inl"
-#include "../SgonFromAsmCppLike2026/main_2016_06_27.cpp"
+//#include "../Sgon/QapStrFinder.inl"
+#include "../Sgon/core_asmlike.cpp"
 #include "../Sgon/tqr2026.inl"
 //#include "../SgonFromAsmCppLike2026/t_qap_param_v3.inl"
 #include "../Sgon/t_qap_param_v3_vis.inl"
