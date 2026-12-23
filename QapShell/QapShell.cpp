@@ -47,7 +47,7 @@ using std::map;
 using std::pair;
 using std::unordered_map;
 
-#define QAP_LOAD_DEV_WITH_STACK
+//#define QAP_LOAD_DEV_WITH_STACK
 #define QAP_USE_UNIQUE_POOL_PTR
 #define QAP_STD_DEBUG
 #ifdef QAP_STD_DEBUG
@@ -84,7 +84,11 @@ typedef double real;
 //#include "../Sgon/main20261219.h"
 //#include "../Sgon/QapStrFinder.inl"
 #include "../Sgon/core_asmlike.cpp"
+#define t_ast2json_conv t_ast2json_conv_tqr
+#define t_ast_vistor t_ast_vistor_tqr
 #include "../Sgon/tqr2026.inl"
+#undef t_ast_vistor
+#undef t_ast2json_conv
 //#include "../SgonFromAsmCppLike2026/t_qap_param_v3.inl"
 #include "../Sgon/t_qap_param_v3_vis.inl"
 #undef Sys$$
@@ -1402,6 +1406,7 @@ public:
         string inp_body;t_tab*pit=nullptr;t_tab*pot=nullptr;
         auto*pinp=w.get_tab("inp");string cpplike;
         auto*pout=w.get_tab("out0");
+        t_qap_run_v3_visitor qrv;
         if(w.tab_name.substr(0,3)=="qap")if(auto*pcur=w.get_tab(w.tab_name)){
           auto&s=pcur->editor.text;
           auto m=get_last_message(s);
@@ -1413,7 +1418,6 @@ public:
             w.set_tab_name("out0");
             break;
           }
-          t_qap_run_v3_visitor qrv;
           qrv.Do(qr);
           /*
             string epilogue_tn;
@@ -1545,16 +1549,18 @@ public:
           pout->editor.text=text;
           if(!fail){
             gvm={};
+            gvm.vm_stdout.clear();gvm.vm_stdin_pos=0;
             gvm.enabled=true;
             gvm.mashkod=text;
             gvm.vm_stdinp=pit?pit->editor.text:inp_body;
-            if(pot){
+            if(pot&&qrv.mode=="log"){
               gvm.set_to_def();
               gvm.enabled=false;
-              gvm.vm_stdout.clear();gvm.vm_stdin_pos=0;
               pot->editor.text+="\n---\n"+local_cur_date_str_v4()+" // qap_run_v3\n";
               gvm.vm_step(mpos,win.zDelta,gvm_kb,'O');
               pot->editor.text+=gvm.vm_stdout+"\n---\n"+local_cur_date_str_v4()+" // "+FToS(f5_clock.MS())+" ms\n";
+            }else if(pot&&qrv.mode=="geom2i"){
+              pot->editor.text+="\n---\n"+local_cur_date_str_v4()+" // qap_run_v3\n";
             }
           }else w.set_tab_name("out0");
         }

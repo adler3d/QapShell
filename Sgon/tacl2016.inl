@@ -1,4 +1,4 @@
-// 637.007243 ms
+// 744.211418 ms
 struct t_asmcpplike2016:public t_node_base{
   //===>>===i_str_item_visitor
   #define DEF_PRO_BLANK()
@@ -1878,7 +1878,7 @@ vector%3ct%5ffield%3e%20arr%3b%0a%20%20%20%20%22%7d%7d%22%0a%20%20%7d%0a%20%20%2
 2%7b%22%0a%20%20vector%3cTAutoPtr%3ci%5fitem%3e%3e%20arr%3b%0a%20%20%22%7d%22%0a
 %7d
 */
-struct t_ast2json_conv2:  t_asmcpplike2016::i_str_item::i_visitor,
+struct t_ast2json_conv:  t_asmcpplike2016::i_str_item::i_visitor,
   t_asmcpplike2016::i_char_item::i_visitor,
   t_asmcpplike2016::i_sep::i_visitor,
   t_asmcpplike2016::i_param::i_visitor,
@@ -2278,7 +2278,7 @@ public:DEF_PRO_VISITOR_IMPL();public:
     out.end_object();
   }
 };
-struct t_ast_vistor2:  t_asmcpplike2016::i_str_item::i_visitor,
+struct t_ast_vistor:  t_asmcpplike2016::i_str_item::i_visitor,
   t_asmcpplike2016::i_char_item::i_visitor,
   t_asmcpplike2016::i_sep::i_visitor,
   t_asmcpplike2016::i_param::i_visitor,

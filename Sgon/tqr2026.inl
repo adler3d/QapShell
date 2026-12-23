@@ -1,4 +1,4 @@
-// 443.960368 ms
+// 502.897918 ms
 struct t_qap_run_v3:public t_node_base{
   //===>>===i_str_item_visitor
   #define DEF_PRO_BLANK()
@@ -254,6 +254,7 @@ struct t_qap_run_v3:public t_node_base{
     ADD(t_qap_param_inp)\
     ADD(t_qap_param_from)\
     ADD(t_qap_param_args)\
+    ADD(t_qap_param_mode)\
   ADDEND()
   class i_qap_param;
   #define ADD(TYPE)class TYPE;
@@ -297,6 +298,7 @@ struct t_qap_run_v3:public t_node_base{
   //  void Do(t_qap_param_inp&r){}
   //  void Do(t_qap_param_from&r){}
   //  void Do(t_qap_param_args&r){}
+  //  void Do(t_qap_param_mode&r){}
   //};
   #undef LIST
   #undef DEF_PRO_BLANK
@@ -327,6 +329,7 @@ struct t_qap_run_v3:public t_node_base{
         F(t_qap_param_inp);
         F(t_qap_param_from);
         F(t_qap_param_args);
+        F(t_qap_param_mode);
         (void)count;(void)first_id;(void)out_arr;(void)this;
         main();
         return scope.ok;
@@ -1038,7 +1041,7 @@ struct t_qap_run_v3:public t_node_base{
       bool go(i_dev&dev){
         t_fallback $(dev,"t_qap_run_v3::t_cppeater::t_block_item",nullptr,this,__LINE__);
         auto&ok=$.ok;if(!ok)return ok;
-        ok=dev.go_auto(body);$(ok,"TAutoPtr<t_cppeater>,\"\\t\\n\\r /{\"");
+        ok=dev.go_auto(body);$(ok,"TAutoPtr<t_cppeater>,\"{\"");
         if(!ok)return ok;
         return ok;
       }
@@ -1055,9 +1058,7 @@ struct t_qap_run_v3:public t_node_base{
   #define DEF_PRO_STRUCT_INFO(NAME,PARENT,OWNER)NAME(t_cppeater)OWNER(t_qap_run_v3)
   #define DEF_PRO_VARIABLE(ADDBEG,ADDVAR,ADDEND)\
   ADDBEG()\
-  ADDVAR(t_sep,sep0,DEF,$,$)\
   ADDVAR(vector<TAutoPtr<i_item>>,arr,DEF,$,$)\
-  ADDVAR(t_sep,sep1,DEF,$,$)\
   ADDEND()
   //=====+>>>>>t_cppeater
   #include "QapGenStructNoTemplate.inl"
@@ -1066,13 +1067,11 @@ struct t_qap_run_v3:public t_node_base{
     bool go(i_dev&dev){
       t_fallback $(dev,"t_qap_run_v3::t_cppeater",nullptr,this,__LINE__);
       auto&ok=$.ok;if(!ok)return ok;
-      {bool ok=dev.go_auto(sep0);$(ok,"t_sep,\"\\t\\n\\r /\"");}
       ok=dev.go_const("{");$(ok,",\"{\"");
       if(!ok)return ok;
       {bool ok=dev.go_auto(arr);$(ok,"vector<TAutoPtr<i_item>>,gen_dips(\"\\t\\n _a|\")+\"\\r~\"");}
       ok=dev.go_const("}");$(ok,",\"}\"");
       if(!ok)return ok;
-      {bool ok=dev.go_auto(sep1);$(ok,"t_sep,\"\\t\\n\\r /\"");}
       return ok;
     }
   public:
@@ -1082,8 +1081,9 @@ struct t_qap_run_v3:public t_node_base{
   #define DEF_PRO_STRUCT_INFO(NAME,PARENT,OWNER)NAME(t_qap_param_epilogue)PARENT(i_qap_param)OWNER(t_qap_run_v3)
   #define DEF_PRO_VARIABLE(ADDBEG,ADDVAR,ADDEND)\
   ADDBEG()\
-  ADDVAR(t_sep,sep,DEF,$,$)\
+  ADDVAR(t_sep,$sep1,DEF,$,$)\
   ADDVAR(t_string,tab_name,DEF,$,$)\
+  ADDVAR(t_sep,$sep3,DEF,$,$)\
   ADDEND()
   //=====+>>>>>t_qap_param_epilogue
   #include "QapGenStructNoTemplate.inl"
@@ -1097,9 +1097,10 @@ struct t_qap_run_v3:public t_node_base{
       auto&ok=$.ok;if(!ok)return ok;
       ok=dev.go_const("epilogue");$(ok,",\"e\"");
       if(!ok)return ok;
-      {bool ok=dev.go_auto(sep);$(ok,"t_sep,\"\\t\\n\\r /\"");}
+      {bool ok=dev.go_auto($sep1);$(ok,"t_sep,\"\\t\\n\\r /\"");}
       ok=dev.go_auto(tab_name);$(ok,"t_string,\"\\\"\"");
       if(!ok)return ok;
+      {bool ok=dev.go_auto($sep3);$(ok,"t_sep,\"\\t\\n\\r /\"");}
       return ok;
     }
   };
@@ -1108,8 +1109,9 @@ struct t_qap_run_v3:public t_node_base{
   #define DEF_PRO_STRUCT_INFO(NAME,PARENT,OWNER)NAME(t_qap_param_clfrom)PARENT(i_qap_param)OWNER(t_qap_run_v3)
   #define DEF_PRO_VARIABLE(ADDBEG,ADDVAR,ADDEND)\
   ADDBEG()\
-  ADDVAR(t_sep,sep,DEF,$,$)\
+  ADDVAR(t_sep,$sep1,DEF,$,$)\
   ADDVAR(t_string,tab_name,DEF,$,$)\
+  ADDVAR(t_sep,$sep3,DEF,$,$)\
   ADDEND()
   //=====+>>>>>t_qap_param_clfrom
   #include "QapGenStructNoTemplate.inl"
@@ -1123,9 +1125,10 @@ struct t_qap_run_v3:public t_node_base{
       auto&ok=$.ok;if(!ok)return ok;
       ok=dev.go_const("clfrom");$(ok,",\"c\"");
       if(!ok)return ok;
-      {bool ok=dev.go_auto(sep);$(ok,"t_sep,\"\\t\\n\\r /\"");}
+      {bool ok=dev.go_auto($sep1);$(ok,"t_sep,\"\\t\\n\\r /\"");}
       ok=dev.go_auto(tab_name);$(ok,"t_string,\"\\\"\"");
       if(!ok)return ok;
+      {bool ok=dev.go_auto($sep3);$(ok,"t_sep,\"\\t\\n\\r /\"");}
       return ok;
     }
   };
@@ -1134,7 +1137,9 @@ struct t_qap_run_v3:public t_node_base{
   #define DEF_PRO_STRUCT_INFO(NAME,PARENT,OWNER)NAME(t_qap_param_cpplike)PARENT(i_qap_param)OWNER(t_qap_run_v3)
   #define DEF_PRO_VARIABLE(ADDBEG,ADDVAR,ADDEND)\
   ADDBEG()\
+  ADDVAR(t_sep,$sep1,DEF,$,$)\
   ADDVAR(string,body,DEF,$,$)\
+  ADDVAR(t_sep,$sep3,DEF,$,$)\
   ADDEND()
   //=====+>>>>>t_qap_param_cpplike
   #include "QapGenStructNoTemplate.inl"
@@ -1148,8 +1153,10 @@ struct t_qap_run_v3:public t_node_base{
       auto&ok=$.ok;if(!ok)return ok;
       ok=dev.go_const("cpplike");$(ok,",\"c\"");
       if(!ok)return ok;
-      ok=dev.go_str<t_cppeater>(body);$(ok,"t_cppeater,\"\\t\\n\\r /{\"");
+      {bool ok=dev.go_auto($sep1);$(ok,"t_sep,\"\\t\\n\\r /\"");}
+      ok=dev.go_str<t_cppeater>(body);$(ok,"t_cppeater,\"{\"");
       if(!ok)return ok;
+      {bool ok=dev.go_auto($sep3);$(ok,"t_sep,\"\\t\\n\\r /\"");}
       return ok;
     }
   };
@@ -1158,9 +1165,9 @@ struct t_qap_run_v3:public t_node_base{
   #define DEF_PRO_STRUCT_INFO(NAME,PARENT,OWNER)NAME(t_qap_param_out)PARENT(i_qap_param)OWNER(t_qap_run_v3)
   #define DEF_PRO_VARIABLE(ADDBEG,ADDVAR,ADDEND)\
   ADDBEG()\
-  ADDVAR(t_sep,sep0,DEF,$,$)\
+  ADDVAR(t_sep,$sep1,DEF,$,$)\
   ADDVAR(t_string,tab_name,DEF,$,$)\
-  ADDVAR(t_sep,sep1,DEF,$,$)\
+  ADDVAR(t_sep,$sep3,DEF,$,$)\
   ADDEND()
   //=====+>>>>>t_qap_param_out
   #include "QapGenStructNoTemplate.inl"
@@ -1174,10 +1181,10 @@ struct t_qap_run_v3:public t_node_base{
       auto&ok=$.ok;if(!ok)return ok;
       ok=dev.go_const("out");$(ok,",\"o\"");
       if(!ok)return ok;
-      {bool ok=dev.go_auto(sep0);$(ok,"t_sep,\"\\t\\n\\r /\"");}
+      {bool ok=dev.go_auto($sep1);$(ok,"t_sep,\"\\t\\n\\r /\"");}
       ok=dev.go_auto(tab_name);$(ok,"t_string,\"\\\"\"");
       if(!ok)return ok;
-      {bool ok=dev.go_auto(sep1);$(ok,"t_sep,\"\\t\\n\\r /\"");}
+      {bool ok=dev.go_auto($sep3);$(ok,"t_sep,\"\\t\\n\\r /\"");}
       return ok;
     }
   };
@@ -1186,7 +1193,9 @@ struct t_qap_run_v3:public t_node_base{
   #define DEF_PRO_STRUCT_INFO(NAME,PARENT,OWNER)NAME(t_qap_param_inp)PARENT(i_qap_param)OWNER(t_qap_run_v3)
   #define DEF_PRO_VARIABLE(ADDBEG,ADDVAR,ADDEND)\
   ADDBEG()\
+  ADDVAR(t_sep,$sep1,DEF,$,$)\
   ADDVAR(string,body,DEF,$,$)\
+  ADDVAR(t_sep,$sep5,DEF,$,$)\
   ADDEND()
   //=====+>>>>>t_qap_param_inp
   #include "QapGenStructNoTemplate.inl"
@@ -1200,8 +1209,14 @@ struct t_qap_run_v3:public t_node_base{
       auto&ok=$.ok;if(!ok)return ok;
       ok=dev.go_const("inp");$(ok,",\"i\"");
       if(!ok)return ok;
-      ok=dev.go_str<t_cppeater>(body);$(ok,"t_cppeater,\"\\t\\n\\r /{\"");
+      {bool ok=dev.go_auto($sep1);$(ok,"t_sep,\"\\t\\n\\r /\"");}
+      ok=dev.go_const("{");$(ok,",\"{\"");
       if(!ok)return ok;
+      ok=dev.go_str<vector<TAutoPtr<t_cppeater::i_item>>>(body);$(ok,"vector<TAutoPtr<t_cppeater::i_item>>,\"{\"");
+      if(!ok)return ok;
+      ok=dev.go_const("}");$(ok,",\"}\"");
+      if(!ok)return ok;
+      {bool ok=dev.go_auto($sep5);$(ok,"t_sep,\"\\t\\n\\r /\"");}
       return ok;
     }
   };
@@ -1210,9 +1225,9 @@ struct t_qap_run_v3:public t_node_base{
   #define DEF_PRO_STRUCT_INFO(NAME,PARENT,OWNER)NAME(t_qap_param_from)PARENT(i_qap_param)OWNER(t_qap_run_v3)
   #define DEF_PRO_VARIABLE(ADDBEG,ADDVAR,ADDEND)\
   ADDBEG()\
-  ADDVAR(t_sep,sep0,DEF,$,$)\
+  ADDVAR(t_sep,$sep1,DEF,$,$)\
   ADDVAR(t_string,tab_name,DEF,$,$)\
-  ADDVAR(t_sep,sep1,DEF,$,$)\
+  ADDVAR(t_sep,$sep3,DEF,$,$)\
   ADDEND()
   //=====+>>>>>t_qap_param_from
   #include "QapGenStructNoTemplate.inl"
@@ -1226,10 +1241,10 @@ struct t_qap_run_v3:public t_node_base{
       auto&ok=$.ok;if(!ok)return ok;
       ok=dev.go_const("from");$(ok,",\"f\"");
       if(!ok)return ok;
-      {bool ok=dev.go_auto(sep0);$(ok,"t_sep,\"\\t\\n\\r /\"");}
+      {bool ok=dev.go_auto($sep1);$(ok,"t_sep,\"\\t\\n\\r /\"");}
       ok=dev.go_auto(tab_name);$(ok,"t_string,\"\\\"\"");
       if(!ok)return ok;
-      {bool ok=dev.go_auto(sep1);$(ok,"t_sep,\"\\t\\n\\r /\"");}
+      {bool ok=dev.go_auto($sep3);$(ok,"t_sep,\"\\t\\n\\r /\"");}
       return ok;
     }
   };
@@ -1238,7 +1253,9 @@ struct t_qap_run_v3:public t_node_base{
   #define DEF_PRO_STRUCT_INFO(NAME,PARENT,OWNER)NAME(t_qap_param_args)PARENT(i_qap_param)OWNER(t_qap_run_v3)
   #define DEF_PRO_VARIABLE(ADDBEG,ADDVAR,ADDEND)\
   ADDBEG()\
+  ADDVAR(t_sep,$sep1,DEF,$,$)\
   ADDVAR(string,body,DEF,$,$)\
+  ADDVAR(t_sep,$sep5,DEF,$,$)\
   ADDEND()
   //=====+>>>>>t_qap_param_args
   #include "QapGenStructNoTemplate.inl"
@@ -1252,8 +1269,42 @@ struct t_qap_run_v3:public t_node_base{
       auto&ok=$.ok;if(!ok)return ok;
       ok=dev.go_const("args");$(ok,",\"a\"");
       if(!ok)return ok;
-      ok=dev.go_str<t_cppeater>(body);$(ok,"t_cppeater,\"\\t\\n\\r /{\"");
+      {bool ok=dev.go_auto($sep1);$(ok,"t_sep,\"\\t\\n\\r /\"");}
+      ok=dev.go_const("{");$(ok,",\"{\"");
       if(!ok)return ok;
+      ok=dev.go_str<vector<TAutoPtr<t_cppeater::i_item>>>(body);$(ok,"vector<TAutoPtr<t_cppeater::i_item>>,\"{\"");
+      if(!ok)return ok;
+      ok=dev.go_const("}");$(ok,",\"}\"");
+      if(!ok)return ok;
+      {bool ok=dev.go_auto($sep5);$(ok,"t_sep,\"\\t\\n\\r /\"");}
+      return ok;
+    }
+  };
+  // app_mode
+  struct t_qap_param_mode:public i_qap_param{
+  #define DEF_PRO_STRUCT_INFO(NAME,PARENT,OWNER)NAME(t_qap_param_mode)PARENT(i_qap_param)OWNER(t_qap_run_v3)
+  #define DEF_PRO_VARIABLE(ADDBEG,ADDVAR,ADDEND)\
+  ADDBEG()\
+  ADDVAR(t_sep,$sep1,DEF,$,$)\
+  ADDVAR(t_string,str,DEF,$,$)\
+  ADDVAR(t_sep,$sep3,DEF,$,$)\
+  ADDEND()
+  //=====+>>>>>t_qap_param_mode
+  #include "QapGenStructNoTemplate.inl"
+  //<<<<<+=====t_qap_param_mode
+  public:
+    void Use(i_visitor&A){A.Do(*this);}
+    static SelfClass*UberCast(ParentClass*ptr){return i_visitor::UberCast<SelfClass>(ptr);}
+  public:
+    bool go(i_dev&dev){
+      t_fallback $(dev,"t_qap_run_v3::t_qap_param_mode",nullptr,this,__LINE__);
+      auto&ok=$.ok;if(!ok)return ok;
+      ok=dev.go_const("mode");$(ok,",\"m\"");
+      if(!ok)return ok;
+      {bool ok=dev.go_auto($sep1);$(ok,"t_sep,\"\\t\\n\\r /\"");}
+      ok=dev.go_auto(str);$(ok,"t_string,\"\\\"\"");
+      if(!ok)return ok;
+      {bool ok=dev.go_auto($sep3);$(ok,"t_sep,\"\\t\\n\\r /\"");}
       return ok;
     }
   };
@@ -1272,7 +1323,7 @@ struct t_qap_run_v3:public t_node_base{
       auto&ok=$.ok;if(!ok)return ok;
       ok=dev.go_const(">:");$(ok,",\">\"");
       if(!ok)return ok;
-      ok=dev.go_auto(body);$(ok,"TAutoPtr<i_qap_param>,\"acefio\"");
+      ok=dev.go_auto(body);$(ok,"TAutoPtr<i_qap_param>,\"acefimo\"");
       if(!ok)return ok;
       return ok;
     }
@@ -1303,6 +1354,7 @@ struct t_qap_run_v3:public t_node_base{
   F(t_qap_param_inp     )\
   F(t_qap_param_from    )\
   F(t_qap_param_args    )\
+  F(t_qap_param_mode    )\
   F(t_qap_param         )\
   /*</DEF_PRO_NESTED>*/
 #define DEF_PRO_STRUCT_INFO(NAME,PARENT,OWNER)NAME(t_qap_run_v3)
@@ -1371,14 +1423,15 @@ void t_qap_run_v3::i_sep::t_poly_impl::load()
 void t_qap_run_v3::i_qap_param::t_poly_impl::load()
 {
   #define F(TYPE,MASK)t_lex{#TYPE,[](t_poly_impl*self){self->go_for<TYPE>();},CharMask::fromStr(MASK,true)}
-  static std::array<t_lex,7> lex={
+  static std::array<t_lex,8> lex={
     F(t_qap_param_epilogue,"e"),
     F(t_qap_param_clfrom,"c"),
     F(t_qap_param_cpplike,"c"),
     F(t_qap_param_out,"o"),
     F(t_qap_param_inp,"i"),
     F(t_qap_param_from,"f"),
-    F(t_qap_param_args,"a")
+    F(t_qap_param_args,"a"),
+    F(t_qap_param_mode,"m")
   };
   #undef F
   #include "poly_fast_impl.inl"
@@ -1394,7 +1447,7 @@ void t_qap_run_v3::t_cppeater::i_item::t_poly_impl::load()
     F(t_c_item,"'"),
     F(t_code_item,gen_dips("#&(.0_az")+"!|~"),
     F(t_div_item,"/"),
-    F(t_block_item,"\t\n\r /{")
+    F(t_block_item,"{")
   };
   #undef F
   #include "poly_fast_impl.inl"
@@ -1455,43 +1508,49 @@ b%22%5f%24%40%22%29%3f%3b%0a%20%20%20%20%7d%0a%20%20%20%20t%5fimpl%5fex%7b%0a%20
 d%0a%20%20%20%20string%20value%3dstr%3ct%5fimpl%5fex%3e%28%29%3b%0a%20%20%7d%0a%
 20%20t%5fstring%7b%0a%20%20%20%20%22%5c%22%22%0a%20%20%20%20string%20value%3dstr
 %3cvector%3cTAutoPtr%3ci%5fstr%5fitem%3e%3e%3e%28%29%3f%3b%0a%20%20%20%20%22%5c%
-22%22%0a%20%20%7d%0a%20%20t%5fcppeater%7b%0a%20%20%20%20t%5fsep%5fitem%3ai%5fite
-m%7b%0a%20%20%20%20%20%20t%5fsep%20sep%3b%0a%20%20%20%20%7d%0a%20%20%20%20t%5fs%
-5fitem%3ai%5fitem%7b%0a%20%20%20%20%20%20string%20value%3dstr%3ct%5fstr%5fitem%3
-a%3at%5fimpl%3e%28%29%3b%0a%20%20%20%20%7d%0a%20%20%20%20t%5fc%5fitem%3ai%5fitem
-%7b%0a%20%20%20%20%20%20string%20value%3dstr%3ct%5fchar%5fitem%3a%3at%5fimpl%3e%
-28%29%3b%0a%20%20%20%20%7d%0a%20%20%20%20t%5fcode%5fitem%3ai%5fitem%7b%0a%20%20%
-20%20%20%20string%20code%3dany%28gen%5fdips%28%22AZaz09%22%29%2b%22%2b%2d%2a%3f%
-3c%3e%5b%5d%28%29%2c%2e%3a%3b%7e%21%40%23%24%5f%3d%25%5e%26%5c%5c%7c%22%29%3b%0a
-%20%20%20%20%7d%0a%20%20%20%20t%5fdiv%5fitem%3ai%5fitem%7b%0a%20%20%20%20%20%20%
-22%2f%22%0a%20%20%20%20%7d%0a%20%20%20%20t%5fblock%5fitem%3ai%5fitem%7b%0a%20%20
-%20%20%20%20TAutoPtr%3ct%5fcppeater%3e%20body%3b%0a%20%20%20%20%7d%0a%20%20%20%2
-0t%5fsep%20sep0%3f%3b%0a%20%20%20%20%22%7b%22%0a%20%20%20%20vector%3cTAutoPtr%3c
-i%5fitem%3e%3e%20arr%3f%3b%0a%20%20%20%20%22%7d%22%0a%20%20%20%20t%5fsep%20sep1%
-3f%3b%0a%20%20%7d%0a%20%20%2f%2f%20epilogue%5ffrom%5ftab%5fname%0a%20%20t%5fqap%
-5fparam%5fepilogue%3ai%5fqap%5fparam%7b%0a%20%20%20%20%22epilogue%22%0a%20%20%20
-%20t%5fsep%20sep%3f%3b%0a%20%20%20%20t%5fstring%20tab%5fname%3b%0a%20%20%7d%0a%2
-0%20%2f%2f%20cpplike%5ffrom%5ftab%5fname%0a%20%20t%5fqap%5fparam%5fclfrom%3ai%5f
-qap%5fparam%7b%0a%20%20%20%20%22clfrom%22%0a%20%20%20%20t%5fsep%20sep%3f%3b%0a%2
-0%20%20%20t%5fstring%20tab%5fname%3b%0a%20%20%7d%0a%20%20%2f%2f%20cpplike%5fcode
-%0a%20%20t%5fqap%5fparam%5fcpplike%3ai%5fqap%5fparam%7b%0a%20%20%20%20%22cpplike
-%22%0a%20%20%20%20string%20body%3dstr%3ct%5fcppeater%3e%28%29%3b%0a%20%20%7d%0a%
-20%20%2f%2f%20out%5ftab%5fname%0a%20%20t%5fqap%5fparam%5fout%3ai%5fqap%5fparam%7
-b%0a%20%20%20%20%22out%22%0a%20%20%20%20t%5fsep%20sep0%3f%3b%0a%20%20%20%20t%5fs
-tring%20tab%5fname%3b%0a%20%20%20%20t%5fsep%20sep1%3f%3b%0a%20%20%7d%0a%20%20%2f
-%2f%20inp%5fstring%0a%20%20t%5fqap%5fparam%5finp%3ai%5fqap%5fparam%7b%0a%20%20%2
-0%20%22inp%22%0a%20%20%20%20string%20body%3dstr%3ct%5fcppeater%3e%28%29%3b%0a%20
-%20%7d%0a%20%20%2f%2f%20inp%5ffrom%5ftab%5fname%0a%20%20t%5fqap%5fparam%5ffrom%3
-ai%5fqap%5fparam%7b%0a%20%20%20%20%22from%22%0a%20%20%20%20t%5fsep%20sep0%3f%3b%
-0a%20%20%20%20t%5fstring%20tab%5fname%3b%0a%20%20%20%20t%5fsep%20sep1%3f%3b%0a%2
-0%20%7d%0a%20%20%2f%2f%20args%5ffrom%5fstring%0a%20%20t%5fqap%5fparam%5fargs%3ai
-%5fqap%5fparam%7b%0a%20%20%20%20%22args%22%0a%20%20%20%20string%20body%3dstr%3ct
-%5fcppeater%3e%28%29%3b%0a%20%20%7d%0a%20%20t%5fqap%5fparam%7b%0a%20%20%20%20%22
-%3e%3a%22%0a%20%20%20%20TAutoPtr%3ci%5fqap%5fparam%3e%20body%3b%0a%20%20%7d%0a%2
-0%20vector%3ct%5fqap%5fparam%3e%20arr%3b%0a%20%20%22%3e%3aqap%3arun%22%0a%20%20t
-%5fsep%20sep%3f%3b%0a%7d
+22%22%0a%20%20%7d%0a%20%20using%20%22%20%22%20as%20t%5fsep%3b%0a%20%20t%5fcppeat
+er%7b%0a%20%20%20%20t%5fsep%5fitem%3ai%5fitem%7b%0a%20%20%20%20%20%20t%5fsep%20s
+ep%3b%0a%20%20%20%20%7d%0a%20%20%20%20t%5fs%5fitem%3ai%5fitem%7b%0a%20%20%20%20%
+20%20string%20value%3dstr%3ct%5fstr%5fitem%3a%3at%5fimpl%3e%28%29%3b%0a%20%20%20
+%20%7d%0a%20%20%20%20t%5fc%5fitem%3ai%5fitem%7b%0a%20%20%20%20%20%20string%20val
+ue%3dstr%3ct%5fchar%5fitem%3a%3at%5fimpl%3e%28%29%3b%0a%20%20%20%20%7d%0a%20%20%
+20%20t%5fcode%5fitem%3ai%5fitem%7b%0a%20%20%20%20%20%20string%20code%3dany%28gen
+%5fdips%28%22AZaz09%22%29%2b%22%2b%2d%2a%3f%3c%3e%5b%5d%28%29%2c%2e%3a%3b%7e%21%
+40%23%24%5f%3d%25%5e%26%5c%5c%7c%22%29%3b%0a%20%20%20%20%7d%0a%20%20%20%20t%5fdi
+v%5fitem%3ai%5fitem%7b%0a%20%20%20%20%20%20%22%2f%22%0a%20%20%20%20%7d%0a%20%20%
+20%20t%5fblock%5fitem%3ai%5fitem%7b%0a%20%20%20%20%20%20TAutoPtr%3ct%5fcppeater%
+3e%20body%3b%0a%20%20%20%20%7d%0a%20%20%20%20%22%7b%22%0a%20%20%20%20vector%3cTA
+utoPtr%3ci%5fitem%3e%3e%20arr%3f%3b%0a%20%20%20%20%22%7d%22%0a%20%20%7d%0a%20%20
+%2f%2f%20epilogue%5ffrom%5ftab%5fname%0a%20%20t%5fqap%5fparam%5fepilogue%3ai%5fq
+ap%5fparam%7b%0a%20%20%20%20%22epilogue%22%0a%20%20%20%20%22%20%22%3f%0a%20%20%2
+0%20t%5fstring%20tab%5fname%3b%0a%20%20%20%20%22%20%22%3f%0a%20%20%7d%0a%20%20%2
+f%2f%20cpplike%5ffrom%5ftab%5fname%0a%20%20t%5fqap%5fparam%5fclfrom%3ai%5fqap%5f
+param%7b%0a%20%20%20%20%22clfrom%22%0a%20%20%20%20%22%20%22%3f%0a%20%20%20%20t%5
+fstring%20tab%5fname%3b%0a%20%20%20%20%22%20%22%3f%0a%20%20%7d%0a%20%20%2f%2f%20
+cpplike%5fcode%0a%20%20t%5fqap%5fparam%5fcpplike%3ai%5fqap%5fparam%7b%0a%20%20%2
+0%20%22cpplike%22%0a%20%20%20%20%22%20%22%3f%0a%20%20%20%20string%20body%3dstr%3
+ct%5fcppeater%3e%28%29%3b%0a%20%20%20%20%22%20%22%3f%0a%20%20%7d%0a%20%20%2f%2f%
+20out%5ftab%5fname%0a%20%20t%5fqap%5fparam%5fout%3ai%5fqap%5fparam%7b%0a%20%20%2
+0%20%22out%22%0a%20%20%20%20%22%20%22%3f%0a%20%20%20%20t%5fstring%20tab%5fname%3
+b%0a%20%20%20%20%22%20%22%3f%0a%20%20%7d%0a%20%20%2f%2f%20inp%5fstring%0a%20%20t
+%5fqap%5fparam%5finp%3ai%5fqap%5fparam%7b%0a%20%20%20%20%22inp%22%0a%20%20%20%20
+%22%20%22%3f%0a%20%20%20%20%22%7b%22%0a%20%20%20%20string%20body%3dstr%3cvector%
+3cTAutoPtr%3ct%5fcppeater%3a%3ai%5fitem%3e%3e%3e%28%29%3b%0a%20%20%20%20%22%7d%2
+2%0a%20%20%20%20%22%20%22%3f%0a%20%20%7d%0a%20%20%2f%2f%20inp%5ffrom%5ftab%5fnam
+e%0a%20%20t%5fqap%5fparam%5ffrom%3ai%5fqap%5fparam%7b%0a%20%20%20%20%22from%22%0
+a%20%20%20%20%22%20%22%3f%0a%20%20%20%20t%5fstring%20tab%5fname%3b%0a%20%20%20%2
+0%22%20%22%3f%0a%20%20%7d%0a%20%20%2f%2f%20args%5ffrom%5fstring%0a%20%20t%5fqap%
+5fparam%5fargs%3ai%5fqap%5fparam%7b%0a%20%20%20%20%22args%22%0a%20%20%20%20%22%2
+0%22%3f%0a%20%20%20%20%22%7b%22%0a%20%20%20%20string%20body%3dstr%3cvector%3cTAu
+toPtr%3ct%5fcppeater%3a%3ai%5fitem%3e%3e%3e%28%29%3b%0a%20%20%20%20%22%7d%22%0a%
+20%20%20%20%22%20%22%3f%0a%20%20%7d%0a%20%20%2f%2f%20app%5fmode%0a%20%20t%5fqap%
+5fparam%5fmode%3ai%5fqap%5fparam%7b%0a%20%20%20%20%22mode%22%0a%20%20%20%20%22%2
+0%22%3f%0a%20%20%20%20t%5fstring%20str%3b%0a%20%20%20%20%22%20%22%3f%0a%20%20%7d
+%0a%20%20t%5fqap%5fparam%7b%0a%20%20%20%20%22%3e%3a%22%0a%20%20%20%20TAutoPtr%3c
+i%5fqap%5fparam%3e%20body%3b%0a%20%20%7d%0a%20%20vector%3ct%5fqap%5fparam%3e%20a
+rr%3b%0a%20%20%22%3e%3aqap%3arun%22%0a%20%20t%5fsep%20sep%3f%3b%0a%7d
 */
-struct t_ast2json_conv3:  t_qap_run_v3::i_str_item::i_visitor,
+struct t_ast2json_conv:  t_qap_run_v3::i_str_item::i_visitor,
   t_qap_run_v3::i_char_item::i_visitor,
   t_qap_run_v3::i_sep::i_visitor,
   t_qap_run_v3::t_cppeater::i_item::i_visitor,
@@ -1532,6 +1591,7 @@ struct t_ast2json_conv3:  t_qap_run_v3::i_str_item::i_visitor,
   F(t_qap_run_v3::t_qap_param_inp)
   F(t_qap_run_v3::t_qap_param_from)
   F(t_qap_run_v3::t_qap_param_args)
+  F(t_qap_run_v3::t_qap_param_mode)
   F(t_qap_run_v3::t_qap_param)
   F(t_qap_run_v3)*/
 public:DEF_PRO_VISITOR_IMPL();public:
@@ -1722,19 +1782,13 @@ public:DEF_PRO_VISITOR_IMPL();public:
   }
   void Do(t_qap_run_v3::t_cppeater&r){
     out.begin_object();
-    out.key("sep0");
-    Do(r.sep0);
     out.key("arr");
     Do(r.arr);
-    out.key("sep1");
-    Do(r.sep1);
     out.end_object();
   }
   void Do(t_qap_run_v3::t_qap_param_epilogue&r){
     out.begin_object();
     if(poly){out.key("#");out.set_value("t_qap_param_epilogue");poly=false;}
-    out.key("sep");
-    Do(r.sep);
     out.key("tab_name");
     Do(r.tab_name);
     out.end_object();
@@ -1742,8 +1796,6 @@ public:DEF_PRO_VISITOR_IMPL();public:
   void Do(t_qap_run_v3::t_qap_param_clfrom&r){
     out.begin_object();
     if(poly){out.key("#");out.set_value("t_qap_param_clfrom");poly=false;}
-    out.key("sep");
-    Do(r.sep);
     out.key("tab_name");
     Do(r.tab_name);
     out.end_object();
@@ -1758,12 +1810,8 @@ public:DEF_PRO_VISITOR_IMPL();public:
   void Do(t_qap_run_v3::t_qap_param_out&r){
     out.begin_object();
     if(poly){out.key("#");out.set_value("t_qap_param_out");poly=false;}
-    out.key("sep0");
-    Do(r.sep0);
     out.key("tab_name");
     Do(r.tab_name);
-    out.key("sep1");
-    Do(r.sep1);
     out.end_object();
   }
   void Do(t_qap_run_v3::t_qap_param_inp&r){
@@ -1776,12 +1824,8 @@ public:DEF_PRO_VISITOR_IMPL();public:
   void Do(t_qap_run_v3::t_qap_param_from&r){
     out.begin_object();
     if(poly){out.key("#");out.set_value("t_qap_param_from");poly=false;}
-    out.key("sep0");
-    Do(r.sep0);
     out.key("tab_name");
     Do(r.tab_name);
-    out.key("sep1");
-    Do(r.sep1);
     out.end_object();
   }
   void Do(t_qap_run_v3::t_qap_param_args&r){
@@ -1789,6 +1833,13 @@ public:DEF_PRO_VISITOR_IMPL();public:
     if(poly){out.key("#");out.set_value("t_qap_param_args");poly=false;}
     out.key("body");
     Do(r.body);
+    out.end_object();
+  }
+  void Do(t_qap_run_v3::t_qap_param_mode&r){
+    out.begin_object();
+    if(poly){out.key("#");out.set_value("t_qap_param_mode");poly=false;}
+    out.key("str");
+    Do(r.str);
     out.end_object();
   }
   void Do(t_qap_run_v3::t_qap_param&r){
@@ -1806,7 +1857,7 @@ public:DEF_PRO_VISITOR_IMPL();public:
     out.end_object();
   }
 };
-struct t_ast_vistor3:  t_qap_run_v3::i_str_item::i_visitor,
+struct t_ast_vistor:  t_qap_run_v3::i_str_item::i_visitor,
   t_qap_run_v3::i_char_item::i_visitor,
   t_qap_run_v3::i_sep::i_visitor,
   t_qap_run_v3::t_cppeater::i_item::i_visitor,
@@ -1847,6 +1898,7 @@ struct t_ast_vistor3:  t_qap_run_v3::i_str_item::i_visitor,
   F(t_qap_run_v3::t_qap_param_inp)
   F(t_qap_run_v3::t_qap_param_from)
   F(t_qap_run_v3::t_qap_param_args)
+  F(t_qap_run_v3::t_qap_param_mode)
   F(t_qap_run_v3::t_qap_param)
   F(t_qap_run_v3)*/
 public:DEF_PRO_VISITOR_IMPL();public:
@@ -1921,6 +1973,8 @@ public:DEF_PRO_VISITOR_IMPL();public:
   void Do(t_qap_run_v3::t_qap_param_from&r){
   }
   void Do(t_qap_run_v3::t_qap_param_args&r){
+  }
+  void Do(t_qap_run_v3::t_qap_param_mode&r){
   }
   void Do(t_qap_run_v3::t_qap_param&r){
   }

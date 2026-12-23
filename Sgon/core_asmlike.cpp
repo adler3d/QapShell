@@ -12,7 +12,11 @@
 //#include "t_poly_tool.inl"
 //#include "raw_cpp_lexem.inl"
 //#include "t_line_lexer.inl"
+#define t_ast2json_conv t_ast2json_conv_tacl
+#define t_ast_vistor t_ast_vistor_tacl
 #include "../Sgon/tacl2016.inl"
+#undef t_ast_vistor
+#undef t_ast2json_conv
 //#include "t_asmcpplike2016_lexer.inl"
 //<<<<<=====main_2016_03_29
 #endif //DEF_BUILD_MACRO//

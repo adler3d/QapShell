@@ -13,7 +13,11 @@
 //#include "t_line_lexer.inl"
 //#include "t_simple_stat_lex.inl"
 #include "DEF_PRO_VISITOR_IMPL.inl"
+#define t_ast2json_conv t_ast2json_conv_tssls
+#define t_ast_vistor t_ast_vistor_tssls
 #include "tssls.inl"
+#undef t_ast_vistor
+#undef t_ast2json_conv
 //<<<<<=====main_2016_03_29
 #endif //DEF_BUILD_MACRO//
 

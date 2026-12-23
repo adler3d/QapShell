@@ -7,6 +7,7 @@ struct t_qap_run_v3_visitor:t_qap_run_v3,t_qap_run_v3::i_qap_param_visitor{
   F(t_qap_param_inp);
   F(t_qap_param_from);
   F(t_qap_param_args);
+  F(t_qap_param_mode);
   #undef F
   //TGame&g;
   void Do(TAutoPtr<t_qap_run_v3>&ref){
@@ -24,6 +25,7 @@ struct t_qap_run_v3_visitor:t_qap_run_v3,t_qap_run_v3::i_qap_param_visitor{
   string inp_body;
   string from_tn;
   string args;
+  string mode="log";
   string cpplike;
   void Do(t_qap_param_epilogue&ref)override{
     epilogue_tn=BinString::nakedCppStr2RawStr(ref.tab_name.value);
@@ -45,5 +47,8 @@ struct t_qap_run_v3_visitor:t_qap_run_v3,t_qap_run_v3::i_qap_param_visitor{
   }
   void Do(t_qap_param_args&ref)override{
     args=ref.body;
+  }
+  void Do(t_qap_param_mode&ref)override{
+    mode=BinString::nakedCppStr2RawStr(ref.str.value);
   }
 };

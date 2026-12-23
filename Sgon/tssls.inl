@@ -1,4 +1,4 @@
-// 1428.937874 ms
+// 1381.032208 ms
 struct t_simple_stat_lex:public t_node_base{
   //===>>===i_str_item_visitor
   #define DEF_PRO_BLANK()
