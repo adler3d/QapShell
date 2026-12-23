@@ -1,4 +1,4 @@
-// 502.897918 ms
+// 478.091112 ms
 struct t_qap_run_v3:public t_node_base{
   //===>>===i_str_item_visitor
   #define DEF_PRO_BLANK()
@@ -247,14 +247,10 @@ struct t_qap_run_v3:public t_node_base{
   #define DEF_PRO_BLANK()
   #define LIST(ADDBEG,ADD,ADDEND)\
   ADDBEG()\
-    ADD(t_qap_param_epilogue)\
-    ADD(t_qap_param_clfrom)\
     ADD(t_qap_param_cpplike)\
-    ADD(t_qap_param_out)\
     ADD(t_qap_param_inp)\
-    ADD(t_qap_param_from)\
     ADD(t_qap_param_args)\
-    ADD(t_qap_param_mode)\
+    ADD(t_qap_param_kw)\
   ADDEND()
   class i_qap_param;
   #define ADD(TYPE)class TYPE;
@@ -291,14 +287,10 @@ struct t_qap_run_v3:public t_node_base{
     #endif
   };
   //struct t_visitor:public i_qap_param_visitor{
-  //  void Do(t_qap_param_epilogue&r){}
-  //  void Do(t_qap_param_clfrom&r){}
   //  void Do(t_qap_param_cpplike&r){}
-  //  void Do(t_qap_param_out&r){}
   //  void Do(t_qap_param_inp&r){}
-  //  void Do(t_qap_param_from&r){}
   //  void Do(t_qap_param_args&r){}
-  //  void Do(t_qap_param_mode&r){}
+  //  void Do(t_qap_param_kw&r){}
   //};
   #undef LIST
   #undef DEF_PRO_BLANK
@@ -322,14 +314,10 @@ struct t_qap_run_v3:public t_node_base{
       #include "QapLexPolyBeg.inl"
       void load();/*
       {
-        F(t_qap_param_epilogue);
-        F(t_qap_param_clfrom);
         F(t_qap_param_cpplike);
-        F(t_qap_param_out);
         F(t_qap_param_inp);
-        F(t_qap_param_from);
         F(t_qap_param_args);
-        F(t_qap_param_mode);
+        F(t_qap_param_kw);
         (void)count;(void)first_id;(void)out_arr;(void)this;
         main();
         return scope.ok;
@@ -1076,62 +1064,6 @@ struct t_qap_run_v3:public t_node_base{
     }
   public:
   };
-  // epilogue_from_tab_name
-  struct t_qap_param_epilogue:public i_qap_param{
-  #define DEF_PRO_STRUCT_INFO(NAME,PARENT,OWNER)NAME(t_qap_param_epilogue)PARENT(i_qap_param)OWNER(t_qap_run_v3)
-  #define DEF_PRO_VARIABLE(ADDBEG,ADDVAR,ADDEND)\
-  ADDBEG()\
-  ADDVAR(t_sep,$sep1,DEF,$,$)\
-  ADDVAR(t_string,tab_name,DEF,$,$)\
-  ADDVAR(t_sep,$sep3,DEF,$,$)\
-  ADDEND()
-  //=====+>>>>>t_qap_param_epilogue
-  #include "QapGenStructNoTemplate.inl"
-  //<<<<<+=====t_qap_param_epilogue
-  public:
-    void Use(i_visitor&A){A.Do(*this);}
-    static SelfClass*UberCast(ParentClass*ptr){return i_visitor::UberCast<SelfClass>(ptr);}
-  public:
-    bool go(i_dev&dev){
-      t_fallback $(dev,"t_qap_run_v3::t_qap_param_epilogue",nullptr,this,__LINE__);
-      auto&ok=$.ok;if(!ok)return ok;
-      ok=dev.go_const("epilogue");$(ok,",\"e\"");
-      if(!ok)return ok;
-      {bool ok=dev.go_auto($sep1);$(ok,"t_sep,\"\\t\\n\\r /\"");}
-      ok=dev.go_auto(tab_name);$(ok,"t_string,\"\\\"\"");
-      if(!ok)return ok;
-      {bool ok=dev.go_auto($sep3);$(ok,"t_sep,\"\\t\\n\\r /\"");}
-      return ok;
-    }
-  };
-  // cpplike_from_tab_name
-  struct t_qap_param_clfrom:public i_qap_param{
-  #define DEF_PRO_STRUCT_INFO(NAME,PARENT,OWNER)NAME(t_qap_param_clfrom)PARENT(i_qap_param)OWNER(t_qap_run_v3)
-  #define DEF_PRO_VARIABLE(ADDBEG,ADDVAR,ADDEND)\
-  ADDBEG()\
-  ADDVAR(t_sep,$sep1,DEF,$,$)\
-  ADDVAR(t_string,tab_name,DEF,$,$)\
-  ADDVAR(t_sep,$sep3,DEF,$,$)\
-  ADDEND()
-  //=====+>>>>>t_qap_param_clfrom
-  #include "QapGenStructNoTemplate.inl"
-  //<<<<<+=====t_qap_param_clfrom
-  public:
-    void Use(i_visitor&A){A.Do(*this);}
-    static SelfClass*UberCast(ParentClass*ptr){return i_visitor::UberCast<SelfClass>(ptr);}
-  public:
-    bool go(i_dev&dev){
-      t_fallback $(dev,"t_qap_run_v3::t_qap_param_clfrom",nullptr,this,__LINE__);
-      auto&ok=$.ok;if(!ok)return ok;
-      ok=dev.go_const("clfrom");$(ok,",\"c\"");
-      if(!ok)return ok;
-      {bool ok=dev.go_auto($sep1);$(ok,"t_sep,\"\\t\\n\\r /\"");}
-      ok=dev.go_auto(tab_name);$(ok,"t_string,\"\\\"\"");
-      if(!ok)return ok;
-      {bool ok=dev.go_auto($sep3);$(ok,"t_sep,\"\\t\\n\\r /\"");}
-      return ok;
-    }
-  };
   // cpplike_code
   struct t_qap_param_cpplike:public i_qap_param{
   #define DEF_PRO_STRUCT_INFO(NAME,PARENT,OWNER)NAME(t_qap_param_cpplike)PARENT(i_qap_param)OWNER(t_qap_run_v3)
@@ -1155,34 +1087,6 @@ struct t_qap_run_v3:public t_node_base{
       if(!ok)return ok;
       {bool ok=dev.go_auto($sep1);$(ok,"t_sep,\"\\t\\n\\r /\"");}
       ok=dev.go_str<t_cppeater>(body);$(ok,"t_cppeater,\"{\"");
-      if(!ok)return ok;
-      {bool ok=dev.go_auto($sep3);$(ok,"t_sep,\"\\t\\n\\r /\"");}
-      return ok;
-    }
-  };
-  // out_tab_name
-  struct t_qap_param_out:public i_qap_param{
-  #define DEF_PRO_STRUCT_INFO(NAME,PARENT,OWNER)NAME(t_qap_param_out)PARENT(i_qap_param)OWNER(t_qap_run_v3)
-  #define DEF_PRO_VARIABLE(ADDBEG,ADDVAR,ADDEND)\
-  ADDBEG()\
-  ADDVAR(t_sep,$sep1,DEF,$,$)\
-  ADDVAR(t_string,tab_name,DEF,$,$)\
-  ADDVAR(t_sep,$sep3,DEF,$,$)\
-  ADDEND()
-  //=====+>>>>>t_qap_param_out
-  #include "QapGenStructNoTemplate.inl"
-  //<<<<<+=====t_qap_param_out
-  public:
-    void Use(i_visitor&A){A.Do(*this);}
-    static SelfClass*UberCast(ParentClass*ptr){return i_visitor::UberCast<SelfClass>(ptr);}
-  public:
-    bool go(i_dev&dev){
-      t_fallback $(dev,"t_qap_run_v3::t_qap_param_out",nullptr,this,__LINE__);
-      auto&ok=$.ok;if(!ok)return ok;
-      ok=dev.go_const("out");$(ok,",\"o\"");
-      if(!ok)return ok;
-      {bool ok=dev.go_auto($sep1);$(ok,"t_sep,\"\\t\\n\\r /\"");}
-      ok=dev.go_auto(tab_name);$(ok,"t_string,\"\\\"\"");
       if(!ok)return ok;
       {bool ok=dev.go_auto($sep3);$(ok,"t_sep,\"\\t\\n\\r /\"");}
       return ok;
@@ -1220,34 +1124,6 @@ struct t_qap_run_v3:public t_node_base{
       return ok;
     }
   };
-  // inp_from_tab_name
-  struct t_qap_param_from:public i_qap_param{
-  #define DEF_PRO_STRUCT_INFO(NAME,PARENT,OWNER)NAME(t_qap_param_from)PARENT(i_qap_param)OWNER(t_qap_run_v3)
-  #define DEF_PRO_VARIABLE(ADDBEG,ADDVAR,ADDEND)\
-  ADDBEG()\
-  ADDVAR(t_sep,$sep1,DEF,$,$)\
-  ADDVAR(t_string,tab_name,DEF,$,$)\
-  ADDVAR(t_sep,$sep3,DEF,$,$)\
-  ADDEND()
-  //=====+>>>>>t_qap_param_from
-  #include "QapGenStructNoTemplate.inl"
-  //<<<<<+=====t_qap_param_from
-  public:
-    void Use(i_visitor&A){A.Do(*this);}
-    static SelfClass*UberCast(ParentClass*ptr){return i_visitor::UberCast<SelfClass>(ptr);}
-  public:
-    bool go(i_dev&dev){
-      t_fallback $(dev,"t_qap_run_v3::t_qap_param_from",nullptr,this,__LINE__);
-      auto&ok=$.ok;if(!ok)return ok;
-      ok=dev.go_const("from");$(ok,",\"f\"");
-      if(!ok)return ok;
-      {bool ok=dev.go_auto($sep1);$(ok,"t_sep,\"\\t\\n\\r /\"");}
-      ok=dev.go_auto(tab_name);$(ok,"t_string,\"\\\"\"");
-      if(!ok)return ok;
-      {bool ok=dev.go_auto($sep3);$(ok,"t_sep,\"\\t\\n\\r /\"");}
-      return ok;
-    }
-  };
   // args_from_string
   struct t_qap_param_args:public i_qap_param{
   #define DEF_PRO_STRUCT_INFO(NAME,PARENT,OWNER)NAME(t_qap_param_args)PARENT(i_qap_param)OWNER(t_qap_run_v3)
@@ -1280,29 +1156,41 @@ struct t_qap_run_v3:public t_node_base{
       return ok;
     }
   };
-  // app_mode
-  struct t_qap_param_mode:public i_qap_param{
-  #define DEF_PRO_STRUCT_INFO(NAME,PARENT,OWNER)NAME(t_qap_param_mode)PARENT(i_qap_param)OWNER(t_qap_run_v3)
+  /*
+    приоритеты тут сверху вниз слева на право сделай:
+    cpplike_from_file_system == clfrom_fs
+    epilogue_from_tab_name == epilogue == epilog
+    out_to_tab_name == out == out_tn == to
+    out_to_file_system == out_fs == to_fs
+    inp_from_from_file_system == from_fs
+    cpplike_from_tab_name == clfrom == clfrom_tn
+    app_mode == mode // default="log" // [log or geom2i]
+    inp_from_tab_name == from == inp_from == ifrom == inp_from_tn
+  */
+  struct t_qap_param_kw:public i_qap_param{
+  #define DEF_PRO_STRUCT_INFO(NAME,PARENT,OWNER)NAME(t_qap_param_kw)PARENT(i_qap_param)OWNER(t_qap_run_v3)
   #define DEF_PRO_VARIABLE(ADDBEG,ADDVAR,ADDEND)\
   ADDBEG()\
+  ADDVAR(string,kw,DEF,$,$)\
   ADDVAR(t_sep,$sep1,DEF,$,$)\
-  ADDVAR(t_string,str,DEF,$,$)\
+  ADDVAR(t_string,value,DEF,$,$)\
   ADDVAR(t_sep,$sep3,DEF,$,$)\
   ADDEND()
-  //=====+>>>>>t_qap_param_mode
+  //=====+>>>>>t_qap_param_kw
   #include "QapGenStructNoTemplate.inl"
-  //<<<<<+=====t_qap_param_mode
+  //<<<<<+=====t_qap_param_kw
   public:
     void Use(i_visitor&A){A.Do(*this);}
     static SelfClass*UberCast(ParentClass*ptr){return i_visitor::UberCast<SelfClass>(ptr);}
   public:
     bool go(i_dev&dev){
-      t_fallback $(dev,"t_qap_run_v3::t_qap_param_mode",nullptr,this,__LINE__);
+      t_fallback $(dev,"t_qap_run_v3::t_qap_param_kw",nullptr,this,__LINE__);
       auto&ok=$.ok;if(!ok)return ok;
-      ok=dev.go_const("mode");$(ok,",\"m\"");
+      static const auto g_static_var_0=QapStrFinder::fromArr(split("epilogue,epilog,out,out_tn,to,out_fs,to_fs,from_fs,clfrom_fs,clfrom,clfrom_tn,mode,from,inp_from,ifrom,inp_from_tn,cpplike_from_file_system,epilogue_from_tab_name,out_to_tab_name,out_to_file_system,inp_from_from_file_system,cpplike_from_tab_name,app_mode,inp_from_tab_name",","));
+      ok=dev.go_any_str_from_vec(kw,g_static_var_0);$(ok,",gen_dips(\"ef\")+\"acimot\"");
       if(!ok)return ok;
       {bool ok=dev.go_auto($sep1);$(ok,"t_sep,\"\\t\\n\\r /\"");}
-      ok=dev.go_auto(str);$(ok,"t_string,\"\\\"\"");
+      ok=dev.go_auto(value);$(ok,"t_string,\"\\\"\"");
       if(!ok)return ok;
       {bool ok=dev.go_auto($sep3);$(ok,"t_sep,\"\\t\\n\\r /\"");}
       return ok;
@@ -1323,39 +1211,35 @@ struct t_qap_run_v3:public t_node_base{
       auto&ok=$.ok;if(!ok)return ok;
       ok=dev.go_const(">:");$(ok,",\">\"");
       if(!ok)return ok;
-      ok=dev.go_auto(body);$(ok,"TAutoPtr<i_qap_param>,\"acefimo\"");
+      ok=dev.go_auto(body);$(ok,"TAutoPtr<i_qap_param>,\"acefimot\"");
       if(!ok)return ok;
       return ok;
     }
   };
 #define DEF_PRO_NESTED(F)\
   /*<DEF_PRO_NESTED>*/\
-  F(t_str_item_raw      )\
-  F(t_str_item_hex      )\
-  F(t_str_item_num      )\
-  F(t_str_item_fix      )\
-  F(t_str_item          )\
-  F(t_char_item_raw     )\
-  F(t_char_item_hex     )\
-  F(t_char_item_num     )\
-  F(t_char_item_fix     )\
-  F(t_char_item         )\
-  F(t_sep_seq           )\
-  F(t_c_comment         )\
-  F(t_cpp_comment       )\
-  F(t_sep               )\
-  F(t_name              )\
-  F(t_string            )\
-  F(t_cppeater          )\
-  F(t_qap_param_epilogue)\
-  F(t_qap_param_clfrom  )\
-  F(t_qap_param_cpplike )\
-  F(t_qap_param_out     )\
-  F(t_qap_param_inp     )\
-  F(t_qap_param_from    )\
-  F(t_qap_param_args    )\
-  F(t_qap_param_mode    )\
-  F(t_qap_param         )\
+  F(t_str_item_raw     )\
+  F(t_str_item_hex     )\
+  F(t_str_item_num     )\
+  F(t_str_item_fix     )\
+  F(t_str_item         )\
+  F(t_char_item_raw    )\
+  F(t_char_item_hex    )\
+  F(t_char_item_num    )\
+  F(t_char_item_fix    )\
+  F(t_char_item        )\
+  F(t_sep_seq          )\
+  F(t_c_comment        )\
+  F(t_cpp_comment      )\
+  F(t_sep              )\
+  F(t_name             )\
+  F(t_string           )\
+  F(t_cppeater         )\
+  F(t_qap_param_cpplike)\
+  F(t_qap_param_inp    )\
+  F(t_qap_param_args   )\
+  F(t_qap_param_kw     )\
+  F(t_qap_param        )\
   /*</DEF_PRO_NESTED>*/
 #define DEF_PRO_STRUCT_INFO(NAME,PARENT,OWNER)NAME(t_qap_run_v3)
 #define DEF_PRO_VARIABLE(ADDBEG,ADDVAR,ADDEND)\
@@ -1423,15 +1307,11 @@ void t_qap_run_v3::i_sep::t_poly_impl::load()
 void t_qap_run_v3::i_qap_param::t_poly_impl::load()
 {
   #define F(TYPE,MASK)t_lex{#TYPE,[](t_poly_impl*self){self->go_for<TYPE>();},CharMask::fromStr(MASK,true)}
-  static std::array<t_lex,8> lex={
-    F(t_qap_param_epilogue,"e"),
-    F(t_qap_param_clfrom,"c"),
+  static std::array<t_lex,4> lex={
     F(t_qap_param_cpplike,"c"),
-    F(t_qap_param_out,"o"),
     F(t_qap_param_inp,"i"),
-    F(t_qap_param_from,"f"),
     F(t_qap_param_args,"a"),
-    F(t_qap_param_mode,"m")
+    F(t_qap_param_kw,"acefimot")
   };
   #undef F
   #include "poly_fast_impl.inl"
@@ -1521,34 +1401,39 @@ v%5fitem%3ai%5fitem%7b%0a%20%20%20%20%20%20%22%2f%22%0a%20%20%20%20%7d%0a%20%20%
 20%20t%5fblock%5fitem%3ai%5fitem%7b%0a%20%20%20%20%20%20TAutoPtr%3ct%5fcppeater%
 3e%20body%3b%0a%20%20%20%20%7d%0a%20%20%20%20%22%7b%22%0a%20%20%20%20vector%3cTA
 utoPtr%3ci%5fitem%3e%3e%20arr%3f%3b%0a%20%20%20%20%22%7d%22%0a%20%20%7d%0a%20%20
-%2f%2f%20epilogue%5ffrom%5ftab%5fname%0a%20%20t%5fqap%5fparam%5fepilogue%3ai%5fq
-ap%5fparam%7b%0a%20%20%20%20%22epilogue%22%0a%20%20%20%20%22%20%22%3f%0a%20%20%2
-0%20t%5fstring%20tab%5fname%3b%0a%20%20%20%20%22%20%22%3f%0a%20%20%7d%0a%20%20%2
-f%2f%20cpplike%5ffrom%5ftab%5fname%0a%20%20t%5fqap%5fparam%5fclfrom%3ai%5fqap%5f
-param%7b%0a%20%20%20%20%22clfrom%22%0a%20%20%20%20%22%20%22%3f%0a%20%20%20%20t%5
-fstring%20tab%5fname%3b%0a%20%20%20%20%22%20%22%3f%0a%20%20%7d%0a%20%20%2f%2f%20
-cpplike%5fcode%0a%20%20t%5fqap%5fparam%5fcpplike%3ai%5fqap%5fparam%7b%0a%20%20%2
-0%20%22cpplike%22%0a%20%20%20%20%22%20%22%3f%0a%20%20%20%20string%20body%3dstr%3
-ct%5fcppeater%3e%28%29%3b%0a%20%20%20%20%22%20%22%3f%0a%20%20%7d%0a%20%20%2f%2f%
-20out%5ftab%5fname%0a%20%20t%5fqap%5fparam%5fout%3ai%5fqap%5fparam%7b%0a%20%20%2
-0%20%22out%22%0a%20%20%20%20%22%20%22%3f%0a%20%20%20%20t%5fstring%20tab%5fname%3
-b%0a%20%20%20%20%22%20%22%3f%0a%20%20%7d%0a%20%20%2f%2f%20inp%5fstring%0a%20%20t
-%5fqap%5fparam%5finp%3ai%5fqap%5fparam%7b%0a%20%20%20%20%22inp%22%0a%20%20%20%20
-%22%20%22%3f%0a%20%20%20%20%22%7b%22%0a%20%20%20%20string%20body%3dstr%3cvector%
-3cTAutoPtr%3ct%5fcppeater%3a%3ai%5fitem%3e%3e%3e%28%29%3b%0a%20%20%20%20%22%7d%2
-2%0a%20%20%20%20%22%20%22%3f%0a%20%20%7d%0a%20%20%2f%2f%20inp%5ffrom%5ftab%5fnam
-e%0a%20%20t%5fqap%5fparam%5ffrom%3ai%5fqap%5fparam%7b%0a%20%20%20%20%22from%22%0
-a%20%20%20%20%22%20%22%3f%0a%20%20%20%20t%5fstring%20tab%5fname%3b%0a%20%20%20%2
-0%22%20%22%3f%0a%20%20%7d%0a%20%20%2f%2f%20args%5ffrom%5fstring%0a%20%20t%5fqap%
-5fparam%5fargs%3ai%5fqap%5fparam%7b%0a%20%20%20%20%22args%22%0a%20%20%20%20%22%2
-0%22%3f%0a%20%20%20%20%22%7b%22%0a%20%20%20%20string%20body%3dstr%3cvector%3cTAu
-toPtr%3ct%5fcppeater%3a%3ai%5fitem%3e%3e%3e%28%29%3b%0a%20%20%20%20%22%7d%22%0a%
-20%20%20%20%22%20%22%3f%0a%20%20%7d%0a%20%20%2f%2f%20app%5fmode%0a%20%20t%5fqap%
-5fparam%5fmode%3ai%5fqap%5fparam%7b%0a%20%20%20%20%22mode%22%0a%20%20%20%20%22%2
-0%22%3f%0a%20%20%20%20t%5fstring%20str%3b%0a%20%20%20%20%22%20%22%3f%0a%20%20%7d
-%0a%20%20t%5fqap%5fparam%7b%0a%20%20%20%20%22%3e%3a%22%0a%20%20%20%20TAutoPtr%3c
-i%5fqap%5fparam%3e%20body%3b%0a%20%20%7d%0a%20%20vector%3ct%5fqap%5fparam%3e%20a
-rr%3b%0a%20%20%22%3e%3aqap%3arun%22%0a%20%20t%5fsep%20sep%3f%3b%0a%7d
+%2f%2f%20cpplike%5fcode%0a%20%20t%5fqap%5fparam%5fcpplike%3ai%5fqap%5fparam%7b%0
+a%20%20%20%20%22cpplike%22%0a%20%20%20%20%22%20%22%3f%0a%20%20%20%20string%20bod
+y%3dstr%3ct%5fcppeater%3e%28%29%3b%0a%20%20%20%20%22%20%22%3f%0a%20%20%7d%0a%20%
+20%2f%2f%20inp%5fstring%0a%20%20t%5fqap%5fparam%5finp%3ai%5fqap%5fparam%7b%0a%20
+%20%20%20%22inp%22%0a%20%20%20%20%22%20%22%3f%0a%20%20%20%20%22%7b%22%0a%20%20%2
+0%20string%20body%3dstr%3cvector%3cTAutoPtr%3ct%5fcppeater%3a%3ai%5fitem%3e%3e%3
+e%28%29%3b%0a%20%20%20%20%22%7d%22%0a%20%20%20%20%22%20%22%3f%0a%20%20%7d%0a%20%
+20%2f%2f%20args%5ffrom%5fstring%0a%20%20t%5fqap%5fparam%5fargs%3ai%5fqap%5fparam
+%7b%0a%20%20%20%20%22args%22%0a%20%20%20%20%22%20%22%3f%0a%20%20%20%20%22%7b%22%
+0a%20%20%20%20string%20body%3dstr%3cvector%3cTAutoPtr%3ct%5fcppeater%3a%3ai%5fit
+em%3e%3e%3e%28%29%3b%0a%20%20%20%20%22%7d%22%0a%20%20%20%20%22%20%22%3f%0a%20%20
+%7d%0a%20%20%2f%2a%0a%20%20%20%20%ef%f0%e8%ee%f0%e8%f2%e5%f2%fb%20%f2%f3%f2%20%f
+1%e2%e5%f0%f5%f3%20%e2%ed%e8%e7%20%f1%eb%e5%e2%e0%20%ed%e0%20%ef%f0%e0%e2%ee%20%
+f1%e4%e5%eb%e0%e9%3a%0a%20%20%20%20cpplike%5ffrom%5ffile%5fsystem%20%3d%3d%20clf
+rom%5ffs%0a%20%20%20%20epilogue%5ffrom%5ftab%5fname%20%3d%3d%20epilogue%20%3d%3d
+%20epilog%0a%20%20%20%20out%5fto%5ftab%5fname%20%3d%3d%20out%20%3d%3d%20out%5ftn
+%20%3d%3d%20to%0a%20%20%20%20out%5fto%5ffile%5fsystem%20%3d%3d%20out%5ffs%20%3d%
+3d%20to%5ffs%0a%20%20%20%20inp%5ffrom%5ffrom%5ffile%5fsystem%20%3d%3d%20from%5ff
+s%0a%20%20%20%20cpplike%5ffrom%5ftab%5fname%20%3d%3d%20clfrom%20%3d%3d%20clfrom%
+5ftn%0a%20%20%20%20app%5fmode%20%3d%3d%20mode%20%2f%2f%20default%3d%22log%22%20%
+2f%2f%20%5blog%20or%20geom2i%5d%0a%20%20%20%20inp%5ffrom%5ftab%5fname%20%3d%3d%2
+0from%20%3d%3d%20inp%5ffrom%20%3d%3d%20ifrom%20%3d%3d%20inp%5ffrom%5ftn%0a%20%20
+%2a%2f%0a%20%20t%5fqap%5fparam%5fkw%3ai%5fqap%5fparam%7b%0a%20%20%20%20string%20
+kw%3dany%5fstr%5ffrom%5fvec%28split%28%22epilogue%2cepilog%2cout%2cout%5ftn%2cto
+%2cout%5ffs%2cto%5ffs%2cfrom%5ffs%2cclfrom%5ffs%2cclfrom%2cclfrom%5ftn%2cmode%2c
+from%2cinp%5ffrom%2cifrom%2cinp%5ffrom%5ftn%2ccpplike%5ffrom%5ffile%5fsystem%2ce
+pilogue%5ffrom%5ftab%5fname%2cout%5fto%5ftab%5fname%2cout%5fto%5ffile%5fsystem%2
+cinp%5ffrom%5ffrom%5ffile%5fsystem%2ccpplike%5ffrom%5ftab%5fname%2capp%5fmode%2c
+inp%5ffrom%5ftab%5fname%22%2c%22%2c%22%29%29%3b%0a%20%20%20%20%22%20%22%3f%0a%20
+%20%20%20t%5fstring%20value%3b%0a%20%20%20%20%22%20%22%3f%0a%20%20%7d%0a%20%20t%
+5fqap%5fparam%7b%0a%20%20%20%20%22%3e%3a%22%0a%20%20%20%20TAutoPtr%3ci%5fqap%5fp
+aram%3e%20body%3b%0a%20%20%7d%0a%20%20vector%3ct%5fqap%5fparam%3e%20arr%3b%0a%20
+%20%22%3e%3aqap%3arun%22%0a%20%20t%5fsep%20sep%3f%3b%0a%7d
 */
 struct t_ast2json_conv:  t_qap_run_v3::i_str_item::i_visitor,
   t_qap_run_v3::i_char_item::i_visitor,
@@ -1584,14 +1469,10 @@ struct t_ast2json_conv:  t_qap_run_v3::i_str_item::i_visitor,
   F(t_qap_run_v3::t_cppeater::t_div_item)
   F(t_qap_run_v3::t_cppeater::t_block_item)
   F(t_qap_run_v3::t_cppeater)
-  F(t_qap_run_v3::t_qap_param_epilogue)
-  F(t_qap_run_v3::t_qap_param_clfrom)
   F(t_qap_run_v3::t_qap_param_cpplike)
-  F(t_qap_run_v3::t_qap_param_out)
   F(t_qap_run_v3::t_qap_param_inp)
-  F(t_qap_run_v3::t_qap_param_from)
   F(t_qap_run_v3::t_qap_param_args)
-  F(t_qap_run_v3::t_qap_param_mode)
+  F(t_qap_run_v3::t_qap_param_kw)
   F(t_qap_run_v3::t_qap_param)
   F(t_qap_run_v3)*/
 public:DEF_PRO_VISITOR_IMPL();public:
@@ -1786,32 +1667,11 @@ public:DEF_PRO_VISITOR_IMPL();public:
     Do(r.arr);
     out.end_object();
   }
-  void Do(t_qap_run_v3::t_qap_param_epilogue&r){
-    out.begin_object();
-    if(poly){out.key("#");out.set_value("t_qap_param_epilogue");poly=false;}
-    out.key("tab_name");
-    Do(r.tab_name);
-    out.end_object();
-  }
-  void Do(t_qap_run_v3::t_qap_param_clfrom&r){
-    out.begin_object();
-    if(poly){out.key("#");out.set_value("t_qap_param_clfrom");poly=false;}
-    out.key("tab_name");
-    Do(r.tab_name);
-    out.end_object();
-  }
   void Do(t_qap_run_v3::t_qap_param_cpplike&r){
     out.begin_object();
     if(poly){out.key("#");out.set_value("t_qap_param_cpplike");poly=false;}
     out.key("body");
     Do(r.body);
-    out.end_object();
-  }
-  void Do(t_qap_run_v3::t_qap_param_out&r){
-    out.begin_object();
-    if(poly){out.key("#");out.set_value("t_qap_param_out");poly=false;}
-    out.key("tab_name");
-    Do(r.tab_name);
     out.end_object();
   }
   void Do(t_qap_run_v3::t_qap_param_inp&r){
@@ -1821,13 +1681,6 @@ public:DEF_PRO_VISITOR_IMPL();public:
     Do(r.body);
     out.end_object();
   }
-  void Do(t_qap_run_v3::t_qap_param_from&r){
-    out.begin_object();
-    if(poly){out.key("#");out.set_value("t_qap_param_from");poly=false;}
-    out.key("tab_name");
-    Do(r.tab_name);
-    out.end_object();
-  }
   void Do(t_qap_run_v3::t_qap_param_args&r){
     out.begin_object();
     if(poly){out.key("#");out.set_value("t_qap_param_args");poly=false;}
@@ -1835,11 +1688,13 @@ public:DEF_PRO_VISITOR_IMPL();public:
     Do(r.body);
     out.end_object();
   }
-  void Do(t_qap_run_v3::t_qap_param_mode&r){
+  void Do(t_qap_run_v3::t_qap_param_kw&r){
     out.begin_object();
-    if(poly){out.key("#");out.set_value("t_qap_param_mode");poly=false;}
-    out.key("str");
-    Do(r.str);
+    if(poly){out.key("#");out.set_value("t_qap_param_kw");poly=false;}
+    out.key("kw");
+    Do(r.kw);
+    out.key("value");
+    Do(r.value);
     out.end_object();
   }
   void Do(t_qap_run_v3::t_qap_param&r){
@@ -1891,14 +1746,10 @@ struct t_ast_vistor:  t_qap_run_v3::i_str_item::i_visitor,
   F(t_qap_run_v3::t_cppeater::t_div_item)
   F(t_qap_run_v3::t_cppeater::t_block_item)
   F(t_qap_run_v3::t_cppeater)
-  F(t_qap_run_v3::t_qap_param_epilogue)
-  F(t_qap_run_v3::t_qap_param_clfrom)
   F(t_qap_run_v3::t_qap_param_cpplike)
-  F(t_qap_run_v3::t_qap_param_out)
   F(t_qap_run_v3::t_qap_param_inp)
-  F(t_qap_run_v3::t_qap_param_from)
   F(t_qap_run_v3::t_qap_param_args)
-  F(t_qap_run_v3::t_qap_param_mode)
+  F(t_qap_run_v3::t_qap_param_kw)
   F(t_qap_run_v3::t_qap_param)
   F(t_qap_run_v3)*/
 public:DEF_PRO_VISITOR_IMPL();public:
@@ -1960,21 +1811,13 @@ public:DEF_PRO_VISITOR_IMPL();public:
   }
   void Do(t_qap_run_v3::t_cppeater&r){
   }
-  void Do(t_qap_run_v3::t_qap_param_epilogue&r){
-  }
-  void Do(t_qap_run_v3::t_qap_param_clfrom&r){
-  }
   void Do(t_qap_run_v3::t_qap_param_cpplike&r){
-  }
-  void Do(t_qap_run_v3::t_qap_param_out&r){
   }
   void Do(t_qap_run_v3::t_qap_param_inp&r){
   }
-  void Do(t_qap_run_v3::t_qap_param_from&r){
-  }
   void Do(t_qap_run_v3::t_qap_param_args&r){
   }
-  void Do(t_qap_run_v3::t_qap_param_mode&r){
+  void Do(t_qap_run_v3::t_qap_param_kw&r){
   }
   void Do(t_qap_run_v3::t_qap_param&r){
   }

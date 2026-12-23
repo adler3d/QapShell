@@ -106,32 +106,11 @@ t_qap_run_v3{
     vector<TAutoPtr<i_item>> arr?;
     "}"
   }
-  // epilogue_from_tab_name
-  t_qap_param_epilogue:i_qap_param{
-    "epilogue"
-    " "?
-    t_string tab_name;
-    " "?
-  }
-  // cpplike_from_tab_name
-  t_qap_param_clfrom:i_qap_param{
-    "clfrom"
-    " "?
-    t_string tab_name;
-    " "?
-  }
   // cpplike_code
   t_qap_param_cpplike:i_qap_param{
     "cpplike"
     " "?
     string body=str<t_cppeater>();
-    " "?
-  }
-  // out_tab_name
-  t_qap_param_out:i_qap_param{
-    "out"
-    " "?
-    t_string tab_name;
     " "?
   }
   // inp_string
@@ -143,13 +122,6 @@ t_qap_run_v3{
     "}"
     " "?
   }
-  // inp_from_tab_name
-  t_qap_param_from:i_qap_param{
-    "from"
-    " "?
-    t_string tab_name;
-    " "?
-  }
   // args_from_string
   t_qap_param_args:i_qap_param{
     "args"
@@ -159,11 +131,21 @@ t_qap_run_v3{
     "}"
     " "?
   }
-  // app_mode
-  t_qap_param_mode:i_qap_param{
-    "mode"
+  /*
+    приоритеты тут сверху вниз слева на право сделай:
+    cpplike_from_file_system == clfrom_fs
+    epilogue_from_tab_name == epilogue == epilog
+    out_to_tab_name == out == out_tn == to
+    out_to_file_system == out_fs == to_fs
+    inp_from_from_file_system == from_fs
+    cpplike_from_tab_name == clfrom == clfrom_tn
+    app_mode == mode // default="log" // [log or geom2i]
+    inp_from_tab_name == from == inp_from == ifrom == inp_from_tn
+  */
+  t_qap_param_kw:i_qap_param{
+    string kw=any_str_from_vec(split("epilogue,epilog,out,out_tn,to,out_fs,to_fs,from_fs,clfrom_fs,clfrom,clfrom_tn,mode,from,inp_from,ifrom,inp_from_tn,cpplike_from_file_system,epilogue_from_tab_name,out_to_tab_name,out_to_file_system,inp_from_from_file_system,cpplike_from_tab_name,app_mode,inp_from_tab_name",","));
     " "?
-    t_string str;
+    t_string value;
     " "?
   }
   t_qap_param{

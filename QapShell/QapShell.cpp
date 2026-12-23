@@ -1419,6 +1419,12 @@ public:
             break;
           }
           qrv.Do(qr);
+          qrv.calc_errors();
+          if(qrv.err.size()){
+            pout->editor.text="t_qap_run_v3 say:\n"+qrv.err;
+            w.set_tab_name("out0");
+            break;
+          }
           /*
             string epilogue_tn;
             string clfrom_tn;
@@ -1433,11 +1439,15 @@ public:
             но как тогда юзер не сможет его игнорить и это правильно.
           */
           string epilogue;
-          if(qrv.epilogue_tn.size())if(auto*ptab=w.get_tab(qrv.epilogue_tn)){
+          if(qrv.epilogue_from_tab_name.size())if(auto*ptab=w.get_tab(qrv.epilogue_from_tab_name)){
             epilogue=ptab->editor.text;
           }
-          if(qrv.clfrom_tn.size())if(auto*ptab=w.get_tab(qrv.clfrom_tn)){
+          if(qrv.cpplike.size())cpplike=qrv.cpplike;
+          if(qrv.cpplike_from_tab_name.size())if(auto*ptab=w.get_tab(qrv.cpplike_from_tab_name)){
             cpplike=ptab->editor.text;
+          }
+          if(!qrv.cpplike_from_file_system.empty()){
+            cpplike=file_get_contents(qrv.cpplike_from_file_system);
           }
           if(qrv.cpplike.size())cpplike=qrv.cpplike;
           if(cpplike.empty())break;
@@ -1451,21 +1461,24 @@ public:
             }
           }
           inp_body=qrv.inp_body;
-          if(!qrv.from_tn.empty()){
-            pit=w.get_tab(qrv.from_tn);
+          if(!qrv.inp_from_file_system.empty()){
+            inp_body=file_get_contents(qrv.inp_from_file_system);
+          }
+          if(!qrv.inp_from_tab_name.empty()){
+            pit=w.get_tab(qrv.inp_from_tab_name);
             if(pit){
               inp_body.clear();
             }else{
-              pout->editor.text="inp_from_tab_name not found with name:\n"+qrv.out_tn;
+              pout->editor.text="inp_from_tab_name not found with name:\n"+qrv.inp_from_tab_name;
               w.set_tab_name("out0");
               break;
             }
           }
-          if(!qrv.out_tn.empty()){
-            if(pot=w.get_tab(qrv.out_tn)){
+          if(!qrv.out_to_tab_name.empty()){
+            if(pot=w.get_tab(qrv.out_to_tab_name)){
               //pout=pot;
             }else{
-              pout->editor.text="out_tab_name not found with name:\n"+qrv.out_tn;
+              pout->editor.text="out_tab_name not found with name:\n"+qrv.out_to_tab_name;
               w.set_tab_name("out0");
               break;
             }
@@ -1553,14 +1566,21 @@ public:
             gvm.enabled=true;
             gvm.mashkod=text;
             gvm.vm_stdinp=pit?pit->editor.text:inp_body;
-            if(pot&&qrv.mode=="log"){
+            bool gui=qrv.out_to_file_system.empty()&&!pot;
+            if(!gui&&qrv.app_mode=="log"){
+              string buf;
+              if(!qrv.out_to_file_system.empty())pot=nullptr;
+              string&ob=pot?pot->editor.text:buf;
               gvm.set_to_def();
               gvm.enabled=false;
-              pot->editor.text+="\n---\n"+local_cur_date_str_v4()+" // qap_run_v3\n";
+              ob+="\n---\n"+local_cur_date_str_v4()+" // qap_run_v3\n";
               gvm.vm_step(mpos,win.zDelta,gvm_kb,'O');
-              pot->editor.text+=gvm.vm_stdout+"\n---\n"+local_cur_date_str_v4()+" // "+FToS(f5_clock.MS())+" ms\n";
-            }else if(pot&&qrv.mode=="geom2i"){
-              pot->editor.text+="\n---\n"+local_cur_date_str_v4()+" // qap_run_v3\n";
+              ob+=gvm.vm_stdout+"\n---\n"+local_cur_date_str_v4()+" // "+FToS(f5_clock.MS())+" ms\n";
+              if(!qrv.out_to_file_system.empty()){
+                file_put_contents(qrv.out_to_file_system,ob);
+              }
+            }else if(qrv.app_mode=="geom2i"){
+              if(pot)pot->editor.text+="\n---\n"+local_cur_date_str_v4()+" // qap_run_v3\n";
             }
           }else w.set_tab_name("out0");
         }
