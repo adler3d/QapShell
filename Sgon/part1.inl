@@ -9,7 +9,7 @@ public:
 #define DEF_PRO_STRUCT_INFO(NAME,PARENT,OWNER)NAME(IBinIO)
 #define DEF_PRO_VARIABLE(ADDBEG,ADDVAR,ADDEND)\
 ADDBEG()\
-ADDVAR(0,TSelfPtr<SelfClass>,Self,DEF,$,$)\
+ADDVAR(TSelfPtr<SelfClass>,Self,DEF,$,$)\
 ADDEND()
 //=====+>>>>>IBinIO
 #include "QapGenStruct.inl"
@@ -34,7 +34,7 @@ public:
 #define DEF_PRO_STRUCT_INFO(NAME,PARENT,OWNER)NAME(ITxtIO)
 #define DEF_PRO_VARIABLE(ADDBEG,ADDVAR,ADDEND)\
 ADDBEG()\
-ADDVAR(0,TSelfPtr<SelfClass>,Self,DEF,$,$)\
+ADDVAR(TSelfPtr<SelfClass>,Self,DEF,$,$)\
 ADDEND()
 //=====+>>>>>ITxtIO
 #include "QapGenStruct.inl"
@@ -160,7 +160,7 @@ public:
 #define DEF_PRO_STRUCT_INFO(NAME,PARENT,OWNER)NAME(IVectorAPI)
 #define DEF_PRO_VARIABLE(ADDBEG,ADDVAR,ADDEND)\
 ADDBEG()\
-ADDVAR(0,TSelfPtr<SelfClass>,Self,DEF,$,$)\
+ADDVAR(TSelfPtr<SelfClass>,Self,DEF,$,$)\
 ADDEND()
 //=====+>>>>>IVectorAPI
 #include "QapGenStruct.inl"

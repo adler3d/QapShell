@@ -1,4 +1,4 @@
-struct TCompileUnitMan:public ICompileUnitMan
+/*struct TCompileUnitMan:public ICompileUnitMan
 {
   vector<ICompileUnit*> arr;
   void add(ICompileUnit*pUnit){arr.push_back(pUnit);}
@@ -29,4 +29,4 @@ struct TCompileUnitMan:public ICompileUnitMan
 ICompileUnitMan&ICompileUnitMan::get_man()
 {
   return TCompileUnitMan::get_man();
-}
+}*/

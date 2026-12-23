@@ -4,13 +4,16 @@
   #include "../Macro/main_2013_12_20.h"
 #else
 //=====>>>>>main_2016_03_29
+#include "CppString.inl"
 #include "t_error_tool.inl"
 #include "QapLexer.inl"
 #include "t_config.inl"
 #include "t_poly_tool.inl"
-#include "raw_cpp_lexem.inl"
-#include "t_line_lexer.inl"
-#include "t_simple_stat_lex.inl"
+//#include "raw_cpp_lexem.inl"
+//#include "t_line_lexer.inl"
+//#include "t_simple_stat_lex.inl"
+#include "DEF_PRO_VISITOR_IMPL.inl"
+#include "tssls.inl"
 //<<<<<=====main_2016_03_29
 #endif //DEF_BUILD_MACRO//
 
@@ -72,10 +75,11 @@ F(t_call_expr)\
 
 struct t_core:t_simple_stat_lex{
   struct t_var;struct t_func;struct t_field;struct t_tmpvar;struct t_frame;struct t_struct;
-  template<class TYPE>string lex2str(TYPE&ref){string out;save_obj(Env,ref,out);return out;}
+  template<class TYPE>string lex2str(TYPE&ref){string out;save_obj(ref,out);return out;}
   template<class TYPE>void EstimateFuncIsNoImplForLexer(TYPE&ref){
     string out=lex2str(ref);
-    QapDebugMsg("no impl. TYPE = \""+Sys$$<TYPE>::GetRTTI(Env)->GetFullName()+"\"\nContent:\n"+out);
+    //QapDebugMsg("no impl. TYPE = \""+Sys$$<TYPE>::GetRTTI(Env)->GetFullName()+"\"\nContent:\n"+out);
+    QapDebugMsg("no impl. TYPE = \""+TYPE::ProxySys$$::GetFullName()+"\"\nContent:\n"+out);
   }
   struct t_ecxval_scope{
     string&ref;string old;
@@ -664,9 +668,9 @@ struct t_core:t_simple_stat_lex{
   vector<t_frame> frames;
   int for_counter;
   int if_counter;
-  IEnvRTTI&Env;
+  //IEnvRTTI&Env;
   string tmpvar_prefix;string struct_prefix;string field_prefix;string var_prefix;string param_prefix;string reg_prefix;string num_prefix;string func_prefix;string str_prefix;
-  t_core(IEnvRTTI&Env):Env(Env),struct_prefix("struct_"),field_prefix("field_"),var_prefix("var_"),param_prefix("param_"),func_prefix("func_"),for_counter(8000),if_counter(1000){retval.pcore=this;init();}
+  t_core(/*IEnvRTTI&Env*/):/*Env(Env),*/struct_prefix("struct_"),field_prefix("field_"),var_prefix("var_"),param_prefix("param_"),func_prefix("func_"),for_counter(8000),if_counter(1000){retval.pcore=this;init();}
   //------------------------------------------------------------------------------
   //------------------------------------------------------------------------------
   //------------------------------------------------------------------------------
@@ -681,9 +685,10 @@ struct t_core:t_simple_stat_lex{
     return nullptr;
   }
   void addsysfunc(const string&func_stat_source){
-    t_func_stat fs;
-    string result=load_obj_ex(Env,fs,func_stat_source);
-    auto&func=fs.body;
+    TAutoPtr<t_func_stat> fs;
+    string result=load_obj_ex(fs,func_stat_source);
+    QapAssert(fs);
+    auto&func=fs->body;
     qap_add_back(sysfuncs).set(func.type,func.name.value,func.params.arr);
   }
   void init()
@@ -1535,21 +1540,21 @@ static CmdArgs ParseCmdLine()
   return r;
 }
 
-void main2026(IEnvRTTI&Env,struct t_conv_cpp2asm(*)=0)
+void main2026(struct t_conv_cpp2asm(*)=0)
 {
   CmdArgs cmd = ParseCmdLine();
 
-  t_simple_stat_lex::t_block_stat block;
-  string result = load_obj_ex(Env, block, file_get_contents(cmd.inputFile));
+  TAutoPtr<t_simple_stat_lex::t_block_stat> block;
+  string result = load_obj_ex(block, file_get_contents(cmd.inputFile));
   if(!is_ok(result))
   {
     QapDebugMsg(result);
     TerminateProcess(GetCurrentProcess(), 2);
   }
 
-  auto&a0 = block.body.arr[0];
+  auto&a0 = block->body.arr[0];
   auto*p = a0.get();
-  t_core core(Env);
+  t_core core;
   core.use(block);
   string text = core.top.out;
   while(!text.empty() && text.back() == '\n')
@@ -1589,15 +1594,15 @@ void main2026(IEnvRTTI&Env,struct t_conv_cpp2asm(*)=0)
 }
 }
 
-void main2016(IEnvRTTI&Env,struct t_conv_cpp2asm(*)=0)
+void main2016(struct t_conv_cpp2asm(*)=0)
 {
-  t_simple_stat_lex::t_block_stat block;
-  string result=load_obj_ex(Env,block,file_get_contents("test2016.h"));
+  TAutoPtr<t_simple_stat_lex::t_block_stat> block;
+  string result=load_obj_ex(block,file_get_contents("test2016.h"));
   if(!is_ok(result)){QapDebugMsg(result);TerminateProcess(GetCurrentProcess(),2);}
   //auto s=QapPublicUberFullSaverProtoToStr(Env,QapRawUberObject(block));
-  auto&a0=block.body.arr[0];
+  auto&a0=block->body.arr[0];
   auto*p=a0.get();
-  t_core core(Env);
+  t_core core;
   core.use(block);
   string text=core.top.out;
   while(text.back()=='\n')text.pop_back();
@@ -1611,7 +1616,7 @@ void main2016(IEnvRTTI&Env,struct t_conv_cpp2asm(*)=0)
   }
 }
 
-
+/*
 namespace
 {
   struct ThisCompileUnit:public ICompileUnit
@@ -1642,4 +1647,4 @@ namespace
     }
   };
   ThisCompileUnit ThisUnit;
-}
+}*/

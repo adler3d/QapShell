@@ -5,10 +5,10 @@ public:
     #define DEF_PRO_STRUCT_INFO(NAME,PARENT,OWNER)NAME(t_cmd)OWNER(QapStrFinder)
     #define DEF_PRO_VARIABLE(ADDBEG,ADDVAR,ADDEND)\
     ADDBEG()\
-    ADDVAR(0,int,pos,SET,-1,$)\
-    ADDVAR(0,int,next_line,SET,-1,$)\
-    ADDVAR(0,int,arr_id,SET,-1,$)\
-    ADDVAR(0,int,last_pos,SET,-1,$)\
+    ADDVAR(int,pos,SET,-1,$)\
+    ADDVAR(int,next_line,SET,-1,$)\
+    ADDVAR(int,arr_id,SET,-1,$)\
+    ADDVAR(int,last_pos,SET,-1,$)\
     ADDEND()
     //=====+>>>>>t_cmd
     #include "QapGenStruct.inl"
@@ -18,7 +18,7 @@ public:
     #define DEF_PRO_STRUCT_INFO(NAME,PARENT,OWNER)NAME(t_line)OWNER(QapStrFinder)
     #define DEF_PRO_VARIABLE(ADDBEG,ADDVAR,ADDEND)\
     ADDBEG()\
-    ADDVAR(0,array(t_cmd,256),cmds,DEF,$,$)\
+    ADDVAR(array(t_cmd,256),cmds,DEF,$,$)\
     ADDEND()
     //=====+>>>>>t_line
     #include "QapGenStruct.inl"
@@ -28,9 +28,9 @@ public:
 #define DEF_PRO_STRUCT_INFO(NAME,PARENT,OWNER)NAME(QapStrFinder)
 #define DEF_PRO_VARIABLE(ADDBEG,ADDVAR,ADDEND)\
 ADDBEG()\
-ADDVAR(0,vector<vector<int>>,vecs,DEF,$,$)\
-ADDVAR(0,vector<string>,keywords,DEF,$,$)\
-ADDVAR(0,vector<t_line>,lines,DEF,$,$)\
+ADDVAR(vector<vector<int>>,vecs,DEF,$,$)\
+ADDVAR(vector<string>,keywords,DEF,$,$)\
+ADDVAR(vector<t_line>,lines,DEF,$,$)\
 ADDEND()
 //=====+>>>>>QapStrFinder
 #include "QapGenStruct.inl"
@@ -104,8 +104,8 @@ public:
     #define DEF_PRO_STRUCT_INFO(NAME,PARENT,OWNER)NAME(t_cmd)OWNER(QapStrFinderFast)
     #define DEF_PRO_VARIABLE(ADDBEG,ADDVAR,ADDEND)\
     ADDBEG()\
-    ADDVAR(0,int,next,SET,-1,$)\
-    ADDVAR(0,int,end_id,SET,-1,$)\
+    ADDVAR(int,next,SET,-1,$)\
+    ADDVAR(int,end_id,SET,-1,$)\
     ADDEND()
     //=====+>>>>>t_cmd
     #include "QapGenStruct.inl"
@@ -129,7 +129,7 @@ public:
     #define DEF_PRO_STRUCT_INFO(NAME,PARENT,OWNER)NAME(t_node)OWNER(QapStrFinderFast)
     #define DEF_PRO_VARIABLE(ADDBEG,ADDVAR,ADDEND)\
     ADDBEG()\
-    ADDVAR(0,array(t_cmd,256),cmds,DEF,$,$)\
+    ADDVAR(array(t_cmd,256),cmds,DEF,$,$)\
     ADDEND()
     //=====+>>>>>t_node
     #include "QapGenStruct.inl"
@@ -152,8 +152,8 @@ public:
     #define DEF_PRO_STRUCT_INFO(NAME,PARENT,OWNER)NAME(t_item)OWNER(QapStrFinderFast)
     #define DEF_PRO_VARIABLE(ADDBEG,ADDVAR,ADDEND)\
     ADDBEG()\
-    ADDVAR(0,uchar,c,SET,0,$)\
-    ADDVAR(0,t_cmd,cmd,DEF,$,$)\
+    ADDVAR(uchar,c,SET,0,$)\
+    ADDVAR(t_cmd,cmd,DEF,$,$)\
     ADDEND()
     //=====+>>>>>t_item
     #include "QapGenStruct.inl"
@@ -178,8 +178,8 @@ public:
     #define DEF_PRO_STRUCT_INFO(NAME,PARENT,OWNER)NAME(t_lazy)OWNER(QapStrFinderFast)
     #define DEF_PRO_VARIABLE(ADDBEG,ADDVAR,ADDEND)\
     ADDBEG()\
-    ADDVAR(0,int,kw_id,SET,-1,$)\
-    ADDVAR(0,int,pos,SET,-1,$)\
+    ADDVAR(int,kw_id,SET,-1,$)\
+    ADDVAR(int,pos,SET,-1,$)\
     ADDEND()
     //=====+>>>>>t_lazy
     #include "QapGenStruct.inl"
@@ -189,8 +189,8 @@ public:
     #define DEF_PRO_STRUCT_INFO(NAME,PARENT,OWNER)NAME(t_proxy)OWNER(QapStrFinderFast)
     #define DEF_PRO_VARIABLE(ADDBEG,ADDVAR,ADDEND)\
     ADDBEG()\
-    ADDVAR(0,char,type,SET,'E',$)\
-    ADDVAR(0,int,id,SET,-1,$)\
+    ADDVAR(char,type,SET,'E',$)\
+    ADDVAR(int,id,SET,-1,$)\
     ADDEND()
     //=====+>>>>>t_proxy
     #include "QapGenStruct.inl"
@@ -226,13 +226,13 @@ public:
 #define DEF_PRO_STRUCT_INFO(NAME,PARENT,OWNER)NAME(QapStrFinderFast)
 #define DEF_PRO_VARIABLE(ADDBEG,ADDVAR,ADDEND)\
 ADDBEG()\
-ADDVAR(0,vector<string>,keywords,DEF,$,$)\
-ADDVAR(0,vector<t_proxy>,proxies,DEF,$,$)\
-ADDVAR(0,vector<t_node>,nodes,DEF,$,$)\
-ADDVAR(0,vector<t_item>,items,DEF,$,$)\
-ADDVAR(0,vector<t_lazy>,lazys,DEF,$,$)\
-ADDVAR(0,vector<int>,free_items,DEF,$,$)\
-ADDVAR(0,vector<int>,free_lazys,DEF,$,$)\
+ADDVAR(vector<string>,keywords,DEF,$,$)\
+ADDVAR(vector<t_proxy>,proxies,DEF,$,$)\
+ADDVAR(vector<t_node>,nodes,DEF,$,$)\
+ADDVAR(vector<t_item>,items,DEF,$,$)\
+ADDVAR(vector<t_lazy>,lazys,DEF,$,$)\
+ADDVAR(vector<int>,free_items,DEF,$,$)\
+ADDVAR(vector<int>,free_lazys,DEF,$,$)\
 ADDEND()
 //=====+>>>>>QapStrFinderFast
 #include "QapGenStruct.inl"

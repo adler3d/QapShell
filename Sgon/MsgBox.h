@@ -10,9 +10,9 @@ public:
 #define DEF_PRO_STRUCT_INFO(NAME,PARENT,OWNER)NAME(TWinButton)
 #define DEF_PRO_VARIABLE(ADDBEG,ADDVAR,ADDEND)\
 ADDBEG()\
-ADDVAR(0,string,text,DEF,$,$)\
-ADDVAR(1,int,id,SET,0,$)\
-ADDVAR(2,int,hwnd,SET,0,$)\
+ADDVAR(string,text,DEF,$,$)\
+ADDVAR(int,id,SET,0,$)\
+ADDVAR(int,hwnd,SET,0,$)\
 ADDEND()
 //=====+>>>>>TWinButton
 #include "QapGenStruct.inl"
@@ -47,9 +47,9 @@ public:
 #define DEF_PRO_STRUCT_INFO(NAME,PARENT,OWNER)NAME(TWinChat)
 #define DEF_PRO_VARIABLE(ADDBEG,ADDVAR,ADDEND)\
 ADDBEG()\
-ADDVAR(0,string,text,DEF,$,$)\
-ADDVAR(1,int,id,SET,0,$)\
-ADDVAR(2,int,hwnd,SET,0,$)\
+ADDVAR(string,text,DEF,$,$)\
+ADDVAR(int,id,SET,0,$)\
+ADDVAR(int,hwnd,SET,0,$)\
 ADDEND()
 //=====+>>>>>TWinChat
 #include "QapGenStruct.inl"
@@ -83,10 +83,10 @@ public:
 #define DEF_PRO_STRUCT_INFO(NAME,PARENT,OWNER)NAME(eQuad)
 #define DEF_PRO_VARIABLE(ADDBEG,ADDVAR,ADDEND)\
 ADDBEG()\
-ADDVAR(0,int,x,SET,320,$)\
-ADDVAR(1,int,y,SET,240,$)\
-ADDVAR(2,int,w,SET,320,$)\
-ADDVAR(3,int,h,SET,240,$)\
+ADDVAR(int,x,SET,320,$)\
+ADDVAR(int,y,SET,240,$)\
+ADDVAR(int,w,SET,320,$)\
+ADDVAR(int,h,SET,240,$)\
 ADDEND()
 //=====+>>>>>eQuad
 #include "QapGenStruct.inl"
@@ -183,10 +183,10 @@ public:
     #define DEF_PRO_STRUCT_INFO(NAME,PARENT,OWNER)NAME(TForm)OWNER(TMsgBox)
     #define DEF_PRO_VARIABLE(ADDBEG,ADDVAR,ADDEND)\
     ADDBEG()\
-    ADDVAR($,TMsgBox*,Owner,SYS,nullptr,$)\
-    ADDVAR($,ATOM,ClassAtom,SYS,0,$)\
-    ADDVAR($,string,ClassName,SYS,"",$)\
-    ADDVAR($,WndClassPair,WinPair,SYS,WndClassPair(),$)\
+    ADDVAR(TMsgBox*,Owner,SYS,nullptr,$)\
+    ADDVAR(ATOM,ClassAtom,SYS,0,$)\
+    ADDVAR(string,ClassName,SYS,"",$)\
+    ADDVAR(WndClassPair,WinPair,SYS,WndClassPair(),$)\
     ADDEND()
     //=====+>>>>>TForm
     #include "QapGenStruct.inl"
@@ -287,16 +287,16 @@ public:
 #define DEF_PRO_STRUCT_INFO(NAME,PARENT,OWNER)NAME(TMsgBox)
 #define DEF_PRO_VARIABLE(ADDBEG,ADDVAR,ADDEND)\
 ADDBEG()\
-ADDVAR(0,string,Caption,SET,"TMsgBox",$)\
-ADDVAR(1,bool,NeedClose,SET,false,$)\
-ADDVAR(2,bool,Runned,SET,false,$)\
-ADDVAR(3,bool,Visible,SET,true,$)\
-ADDVAR(4,eQuad,Quad,DEF,$,$)\
-ADDVAR(5,TForm,Form,SET,this,$)\
-ADDVAR(6,int,zDelta,SET,0,$)\
-ADDVAR(7,vector<TWinButton>,buttons,DEF,$,$)\
-ADDVAR(8,TWinChat,chat,DEF,$,$)\
-ADDVAR(9,int,retval,SET,0,$)\
+ADDVAR(string,Caption,SET,"TMsgBox",$)\
+ADDVAR(bool,NeedClose,SET,false,$)\
+ADDVAR(bool,Runned,SET,false,$)\
+ADDVAR(bool,Visible,SET,true,$)\
+ADDVAR(eQuad,Quad,DEF,$,$)\
+ADDVAR(TForm,Form,SET,this,$)\
+ADDVAR(int,zDelta,SET,0,$)\
+ADDVAR(vector<TWinButton>,buttons,DEF,$,$)\
+ADDVAR(TWinChat,chat,DEF,$,$)\
+ADDVAR(int,retval,SET,0,$)\
 ADDEND()
 //=====+>>>>>TMsgBox
 #include "QapGenStruct.inl"
@@ -639,7 +639,7 @@ inline int MegaMessageBox(const string&caption,const string&text){
   if(retval==1002)return qmbrIgnore;
   return qmbrSkip;
 }
-
+/*
 static void starter(IEnvRTTI&Env)
 {
   TMessageBoxCaller::Get()=MegaMessageBox;
@@ -651,8 +651,8 @@ static void starter(IEnvRTTI&Env)
   //win.chat.create(win.Form.WinPair.hWnd,str);
   MessageBoxA(NULL,("retval="+IToS(builder.win.retval)).c_str(),"Message",MB_TASKMODAL);
   int gg=1;
-}
-
+}*/
+/*
 class TMsgBoxToolFunc{
 public:
 #define DEF_PRO_NESTED(F)F(UserMsg)
@@ -668,8 +668,8 @@ public:
   #define DEF_PRO_STRUCT_INFO(NAME,PARENT,OWNER)NAME(UserMsg)PARENT(i_sys_impl)OWNER(TMsgBoxToolFunc)
   #define DEF_PRO_VARIABLE(ADDBEG,ADDVAR,ADDEND)\
   ADDBEG()\
-  ADDVAR(0,string,out,DEF,$,$)\
-  ADDVAR(1,string,text,DEF,$,$)\
+  ADDVAR(string,out,DEF,$,$)\
+  ADDVAR(string,text,DEF,$,$)\
   ADDEND()
   //=====+>>>>>UserMsg
   #include "QapGenStruct.inl"
@@ -677,4 +677,4 @@ public:
   public:
     void exec(){UberInfoBox("UserMsg",text);}
   };
-};
+};*/

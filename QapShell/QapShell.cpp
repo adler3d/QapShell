@@ -29,24 +29,62 @@
 
 #define _CRT_SECURE_NO_WARNINGS
 #define QAP_DEBUG
+
 #include "QapLite.h"
 #include "TQapGameV2.inl"
-#include <mmsystem.h>
-#include <mmreg.h>
 
-typedef double real;
+string g_qap_poly_tool_config_path;
+string g_qap_poly_tool_config_path2;
+size_t g_unique_pool_ptr_counter=0;
+
 #include <vector>
 #include <string>
 #include <algorithm>
 #include <stdio.h>
+#include <map>
+#undef small
+using std::map;
+using std::pair;
+using std::unordered_map;
 
-#include "../Sgon/StdAfx.cpp"
+#define QAP_USE_UNIQUE_POOL_PTR
+//#define QAP_STD_DEBUG
+#ifdef QAP_STD_DEBUG
+#define QAP_LOAD_OBJ_DEBUG
+#define QAP_POLY_TOOL_DEBUG
+#else
+#define QAP_WITHOUT_ALL_DEBUG
+#endif
+#ifdef QAP_WITHOUT_ALL_DEBUG
+#undef QapAssert
+#undef QapNoWay
+#undef QapDebugMsg
+#define QapAssert(CODE){(void)(CODE);}
+#define QapNoWay(...){}
+#define QapDebugMsg(...){}
+#endif
+#ifndef QAP_USE_UNIQUE_POOL_PTR
+#define TAutoPtr unique_ptr
+#else
+#include "../Sgon/unique_pool_ptr.hpp"
+#define TAutoPtr UniquePoolPtr
+#define make_unique make_unique_pool
+#endif
+
+#include <mmsystem.h>
+#include <mmreg.h>
+
+typedef double real;
+#define DEF_PRO_FULL
+
+//#include "../Sgon/StdAfx.cpp"
 #include "../Sgon/MsgBox.h"
 #include "../Sgon/main_2016_03_29.cpp"
-#include "../Sgon/main20261219.h"
+//#include "../Sgon/main20261219.h"
 #include "../Sgon/QapStrFinder.inl"
 #include "../SgonFromAsmCppLike2026/main_2016_06_27.cpp"
-#include "../SgonFromAsmCppLike2026/t_qap_param_v3.inl"
+#include "../Sgon/tqr2026.inl"
+//#include "../SgonFromAsmCppLike2026/t_qap_param_v3.inl"
 #include "../SgonFromAsmCppLike2026/t_qap_param_v3_vis.inl"
 #undef Sys$$
 #include "../DemoMashkodV2/main.cpp"
@@ -1368,7 +1406,7 @@ public:
           auto m=get_last_message(s);
           if(m.body.empty())break;
           TAutoPtr<t_qap_run_v3> qr;
-          auto result=load_obj_ex(Env,qr,m.body);
+          auto result=load_obj_ex(qr,m.body);
           if(!is_ok(result)){
             pout->editor.text="load_obj_ex for t_qap_run_v3 failed with:\n"+result;
             w.set_tab_name("out0");
@@ -1438,17 +1476,17 @@ public:
         if(pout&&pinp){
           QapClock clock;
           auto text=cpplike.size()?cpplike:pinp->editor.text;
-          t_simple_stat_lex::t_block_stat block;
-          string result=load_obj_ex(Env,block,text);
+          TAutoPtr<t_simple_stat_lex::t_block_stat> block;
+          string result=load_obj_ex(block,text);
           if(!is_ok(result)){
             text=result;
             fail=true;
             goto end;
           }else{
             //auto s=QapPublicUberFullSaverProtoToStr(Env,QapRawUberObject(block));
-            auto&a0=block.body.arr[0];
+            auto&a0=block->body.arr[0];
             auto*p=a0.get();
-            t_core core(Env);
+            t_core core;
             core.use(block);
             text=core.top.out;
             cpplike_ms="// CppLike::V3::done in :"+FToS(clock.MS())+" ms";
@@ -1458,8 +1496,8 @@ public:
           while(text.back()=='\n')text.pop_back();
           pasm->editor.text=text;
           {
-            t_asmcpplike2016 tree;
-            result=load_obj_ex(Env,tree,text);
+            TAutoPtr<t_asmcpplike2016> tree;
+            result=load_obj_ex(tree,text);
             if(!is_ok(result)){
               text=result+"\n//asmlike:\n"+text;
               fail=true;
@@ -1468,7 +1506,7 @@ public:
               //auto s=QapPublicUberFullSaverProtoToStr(Env,QapRawUberObject(block));
               //auto&a0=block.body.arr[0];
               //auto*p=a0.get();
-              t_asm_core core(Env);
+              t_asm_core core;
               #define F(CODE)core.emit(#CODE)
               F(jmp("begin"););
               core.use(tree);
@@ -1481,14 +1519,14 @@ public:
               auto&cs2=(t_asm_core_stage2&)core;cs2.update_cmds();
               for(int i=0;i<core.out.size();i++){
                 auto&ex=core.out[i];
-                t_asm_core::t_cmd_stat obj;
-                auto result=load_obj_ex(Env,obj,ex);
+                TAutoPtr<t_asm_core::t_cmd_stat> obj;
+                auto result=load_obj_ex(obj,ex);
                 if(!is_ok(result)){
                   text=result+"\ninternal asm transform failed at line "+IToS(i)+". internal asm:"+out+"\n//asmlike:\n"+text;
                   fail=true;
                   break;
                 }
-                cs2.use(obj);
+                cs2.use(*obj.get());
                 if(cs2.fails.size()){
                   text="asm_core_stage2::fails:"+cs2.fails+"\n"+result+"\ninternal asm transform failed at line "+IToS(i)+". internal asm:"+out+"\n//asmlike:\n"+text;
                   fail=true;
@@ -1638,7 +1676,7 @@ public:
     qap_text::draw(qDev,viewport.get_left_top()+vec2d(+32,-64*2),"global_tick_counter = "+IToS(global_tick_counter),16);
     DrawDownedKeys();
   }
-  TEnvRTTI Env;
+  //TEnvRTTI Env;
 };
 struct t_ho{
   string t=local_cur_date_str_v4();
@@ -1652,19 +1690,19 @@ t_ho timestamp1;
 int WINAPI WinMain(HINSTANCE hInstance,HINSTANCE hPrevInstance,LPSTR lpCmdLine,int nCmdShow)
 {
   TMessageBoxCaller::Get()=MegaMessageBox;
-  auto&comp_unit_man=TCompileUnitMan::get_man();
-  string unit_name=comp_unit_man.arr[0]->get_filename();
+  //auto&comp_unit_man=TCompileUnitMan::get_man();
+  //string unit_name=comp_unit_man.arr[0]->get_filename();
   timestamp1=t_ho();
   GlobalEnv global_env(hInstance,hPrevInstance,lpCmdLine,nCmdShow);
-  TStdAllocator MA;
+  //TStdAllocator MA;
   TGame builder;
-  auto&Env=builder.Env;
-  Env.Arr.reserve(1024*4);
-  Env.Alloc=&MA;
-  Env.OwnerEnv=&Env;
-  Sys$$2<TType>::GetRTTI(Env);
-  Sys$$2<TMsgBox>::GetRTTI(Env);
-  Sys$$2<TMsgBoxToolFunc>::GetRTTI(Env);
+  //auto&Env=builder.Env;
+  //Env.Arr.reserve(1024*4);
+  //Env.Alloc=&MA;
+  //Env.OwnerEnv=&Env;
+  //Sys$$2<TType>::GetRTTI(Env);
+  //Sys$$2<TMsgBox>::GetRTTI(Env);
+  //Sys$$2<TMsgBoxToolFunc>::GetRTTI(Env);
   //UberInfoBox("Hi","Message from QapShell");
   builder.DevClear2DColor=BACK_COLOR;
   builder.SleepMs=0;

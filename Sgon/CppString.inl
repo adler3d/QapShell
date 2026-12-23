@@ -1,5 +1,4 @@
-
-class CharMask{
+/*class CharMask{
 public:
   bool mask[256];
   CharMask(CharMask&&ref){for(uint i=0;i<sizeof(mask);i++)mask[i]=ref.mask[i];}
@@ -58,8 +57,7 @@ public:
     return true;
   }
   bool operator[](uchar index)const{return mask[index];}
-};
-
+};*/
 class CppString{
 public:
   string data;

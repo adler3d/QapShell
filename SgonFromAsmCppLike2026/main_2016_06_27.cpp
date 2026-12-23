@@ -12,7 +12,8 @@
 //#include "t_poly_tool.inl"
 //#include "raw_cpp_lexem.inl"
 //#include "t_line_lexer.inl"
-#include "t_asmcpplike2016_lexer.inl"
+#include "../Sgon/tacl2016.inl"
+//#include "t_asmcpplike2016_lexer.inl"
 //<<<<<=====main_2016_03_29
 #endif //DEF_BUILD_MACRO//
 /*
@@ -153,10 +154,11 @@ static string IntToStrWithSign(int i){return (i<0?"-":"+")+IToS(abs(i));}
 struct t_asm_core:t_asmcpplike2016{
   static const int int_size=1;
   static const int phs=int_size+int_size;
-  template<class TYPE>string lex2str(TYPE&ref){string out;save_obj(Env,ref,out);return out;}
+  template<class TYPE>string lex2str(TYPE&ref){string out;save_obj(ref,out);return out;}
   template<class TYPE>void EstimateFuncIsNoImplForLexer(TYPE&ref){
     string out=lex2str(ref);
-    QapDebugMsg("no impl. TYPE = \""+Sys$$<TYPE>::GetRTTI(Env)->GetFullName()+"\"\nContent:\n"+out);
+    //QapDebugMsg("no impl. TYPE = \""+Sys$$<TYPE>::GetRTTI(Env)->GetFullName()+"\"\nContent:\n"+out);
+    QapDebugMsg("no impl. TYPE = \""+TYPE::ProxySys$$::GetFullName()+"\"\nContent:\n"+out);
   }
   //------------------------------------------------------------------------------
   template<class TYPE>void use(TYPE*ptr){if(!ptr)return;use(*ptr);}
@@ -309,7 +311,6 @@ struct t_asm_core:t_asmcpplike2016{
     void set(int id,const string&n){pos=id;name=n;}
   };
   //------------------------------------------------------------------------------
-  IEnvRTTI&Env;
   t_ctti ctti;
   int pos_member;int pos_var;int pos_param;
   vector<string> regs;
@@ -323,7 +324,7 @@ struct t_asm_core:t_asmcpplike2016{
   t_result result;
   string proc_name;
   string fails;
-  t_asm_core(IEnvRTTI&Env):Env(Env){init();}
+  t_asm_core(){init();}
   //------------------------------------------------------------------------------
   PRO_FUNCGEN_GETP_BY_FIELD(t_label,name2label,labels,const string&,name);
   struct t_name2label_rv{t_label*p=0;int n=0;};
@@ -515,14 +516,14 @@ struct t_asm_core:t_asmcpplike2016{
       if(dest.type!="int"&&dest.ast=="ptr|reg|raw")
       {
         auto n=ctti.type2size(dest.type);
-        t_ptr_reg_offset_param obj;
-        string result=load_obj_ex(Env,obj,dest.expr);
+        TAutoPtr<t_ptr_reg_offset_param> obj;
+        string result=load_obj_ex(obj,dest.expr);
         if(!is_ok(result)){QapDebugMsg(result);TerminateProcess(GetCurrentProcess(),2);}
-        int offset=SToI(obj.offset)+n;
+        int offset=SToI(obj->offset)+n;
         for(int i=0;i<n;i++)
         {
           offset--;
-          emit("push(ptr["+obj.reg+IntToStrWithSign(offset)+"]);");
+          emit("push(ptr["+obj->reg+IntToStrWithSign(offset)+"]);");
         }
         return;
       }
@@ -538,12 +539,12 @@ struct t_asm_core:t_asmcpplike2016{
       if(dest.ast=="result"){/*qap_add_back(out)="mov(edx,"+dest.expr+");";*/dest.ast="ptr|reg|raw";dest.expr="ptr[edx+0]";}
       if(n>1&&dest.type!="int"&&dest.ast=="ptr|reg|raw")
       {
-        t_ptr_reg_offset_param obj;
-        string result=load_obj_ex(Env,obj,dest.expr);
+        TAutoPtr<t_ptr_reg_offset_param> obj;
+        string result=load_obj_ex(obj,dest.expr);
         if(!is_ok(result)){QapDebugMsg(result);TerminateProcess(GetCurrentProcess(),2);}
-        int offset=SToI(obj.offset);
+        int offset=SToI(obj->offset);
         for(int i=n-1;i>=0;i--){
-          emit("pop(ptr["+obj.reg+IntToStrWithSign(offset)+"]);");
+          emit("pop(ptr["+obj->reg+IntToStrWithSign(offset)+"]);");
           offset++;
         }
         return;
@@ -641,7 +642,7 @@ struct t_asm_core:t_asmcpplike2016{
     qap_add_back(ctti.structs).name=name;
     use_arr(ref.arr);
   }
-  static string get(t_str&ref){return BinString::fullCppStr2RawStr(ref.body.value);}
+  static string get(t_str_item&ref){return BinString::fullCppStr2RawStr(ref.value);}
   static string toCpp(const string&s){return "\""+CppString(s).data+"\"";}
   void use(t_field&ref)
   {
@@ -662,7 +663,7 @@ public:
   void emit(const string&code)
   {
     vector<TAutoPtr<i_stat>> arr;
-    string result=load_obj_ex(Env,arr,code);
+    string result=load_obj_ex(arr,code);
     if(!is_ok(result)){QapDebugMsg(result);TerminateProcess(GetCurrentProcess(),2);}
     use_arr(arr);
     int gg=1;
@@ -676,12 +677,12 @@ public:
     for(int i=0;i<cmds.size();i++)
     {
       auto&ex=cmds[i];
-      t_asm_core::t_cmd_stat obj;
-      auto result=load_obj_ex(Env,obj,ex+";");
+      TAutoPtr<t_asm_core::t_cmd_stat> obj;
+      auto result=load_obj_ex(obj,ex+";");
       if(!is_ok(result)){QapDebugMsg(result);TerminateProcess(GetCurrentProcess(),2);}
-      auto&arr=obj.arr;
+      auto&arr=obj->arr;
       vector<string> params;
-      qap_add_back(params)=obj.cmd;
+      qap_add_back(params)=obj->cmd;
       for(int i=0;i<arr.size();i++)
       {
         auto*ptr=arr[i].get();

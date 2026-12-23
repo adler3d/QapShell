@@ -33,6 +33,7 @@
 #include <vector>
 #include <queue>
 #include <map>
+#include <set>
 #include <fstream>
 #include <sstream>
 #include <array>
@@ -60,6 +61,9 @@ using std::fstream;
 using std::iostream;
 using std::stringstream;
 using std::array;
+using std::set;
+using std::to_string;
+using std::swap;
 typedef double real;
 typedef INT64 int64;
 typedef UINT64 uint64;
@@ -5988,9 +5992,10 @@ void qap_clean_if_deaded(vector<TYPE>&arr)
 //-------------------------------------------//
 inline string file_get_contents(const string&fn){CrutchIO IO;IO.LoadFile(fn);return IO.mem;}
 inline void file_put_contents(const string&fn,const string&data){CrutchIO IO;IO.mem=data;IO.SaveFile(fn);}
-inline void file_put_contents_v2(const string&fn,const string&data){
-  if(file_get_contents(fn)==data)return;
+inline bool file_put_contents_v2(const string&fn,const string&data){
+  if(file_get_contents(fn)==data)return true;
   file_put_contents(fn,data);
+  return true;
 }
 
 //-------------------------------------------//
@@ -6192,6 +6197,158 @@ void operator+=(vector<TYPE>&arr,vector<TYPE>&&ref)
   }
   ref.clear();
 }
+
+typedef double real;
+typedef long long int int64;
+typedef unsigned long long uint64;
+typedef unsigned int uint;
+typedef unsigned char uchar;
+
+class CharMask{
+public:
+  array<bool,256> mask;
+  CharMask(CharMask&&ref){for(uint i=0;i<sizeof(mask);i++)mask[i]=ref.mask[i];}
+  CharMask(){for(uint i=0;i<sizeof(mask);i++)mask[i]=false;}
+public:
+  static CharMask fromStr(const string&str,bool weak=false)
+  {
+    CharMask tmp;
+    tmp.prepare(str,weak);
+    return std::move(tmp);
+  }
+public:
+  template<size_t COUNT>
+  explicit CharMask(const char(&allowed)[COUNT]){
+    string str;
+    str.resize(COUNT-1);
+    for(int i=0;i<str.size();i++)str[i]=*(char*)(void*)&allowed[i];
+    prepare(str);
+    if(false)
+    {
+      string unallowed;
+      for(int i=1;i<256;i++)if(!mask[i])unallowed.push_back(i);
+      QapDebugMsg(unallowed);
+    }
+  }
+  CharMask(const std::string&allowed){prepare(allowed);}
+  void prepare(const std::string&allowed,bool weak=false)
+  {
+    for(uint i=0;i<sizeof(mask);i++)mask[i]=false;
+    for(uint i=0;i<uint(allowed.size());i++)
+    {
+      unsigned char uc=uchar(allowed[i]);
+      bool&flag=mask[uc];
+      if(!weak)QapAssert(!flag);
+      flag=true;
+    }
+  };
+  bool check(const std::string&str)const
+  {
+    auto n=str.size();
+    if(!n)return true;
+    const auto*p=&str[0];
+    auto e=p+n;
+    for(;p<e;p++)
+    {
+      if(!mask[uchar(*p)])return false;
+    }
+    return true;
+  }
+  bool operator[](uchar index)const{return mask[index];}
+};
+inline real RndReal(const real&min,const real&max){return min+(max-min)*(real)rand()/(real)RAND_MAX;};
+inline string BToS(const bool&val){return val?"true":"false";};
+inline bool SToB(const string&str,bool&val){val=str=="true";return true;}
+inline bool SToB(const string&str){return str=="true";}
+inline bool SToC(const string&str,char&val){if(str.size()!=1)return false;val=str[0];return true;}
+inline string SToS(const string&s){return s;}
+template<size_t COUNT> inline string SToS(const char(&lzstr)[COUNT]){static_assert(COUNT,"WTF?");return string(&lzstr[0],size_t(COUNT-1));}
+
+template<class TYPE>
+static void operator+=(vector<TYPE>&dest,const vector<TYPE>&arr){
+  for(int i=0;i<arr.size();i++){
+    dest.push_back(arr[i]);
+  }
+}
+
+//template<class TYPE>int qap_includes(const vector<TYPE>&arr,const TYPE&value){for(int i=0;i<arr.size();i++){if(arr[i]==value)return true;}return false;}
+template<class TYPE>int qap_includes_v2(const vector<TYPE>&arr,const TYPE&value){for(int i=0;i<arr.size();i++){if(arr[i]==value)return i;}return -1;}
+
+#define QAP_MINVAL_ID_OF_VEC(arr,code)qap_minval_id_for_vec(arr,[&](decltype(arr[0])&ex,int i){return code;})
+
+template<class TYPE,class FUNC>void qap_foreach(TYPE&&arr,FUNC func){auto n=arr.size();for(int i=0;i<n;i++)func(arr[i],i);}
+template<class TYPE,class FUNC>void qap_foreach(const TYPE&arr,FUNC func){auto n=arr.size();for(int i=0;i<n;i++)func(arr[i],i);}
+#define QAP_FOREACH(arr,code)qap_foreach(arr,[&](decltype(arr[0])&ex,int i){code;})
+
 //-------------------------------------------//
-//   {<|          05.07.2021           |>}   //
+template<class TYPE,class FUNC>
+static vector<int> qap_find(vector<TYPE>&arr,FUNC&&func){
+  vector<int> out;
+  for(int i=0;i<arr.size();i++){auto&ex=arr[i];if(func(ex))out.push_back(i);}
+  return out;
+}
+//-------------------------------------------//
+template<class TYPE,class FUNC>
+static void qap_foreach(vector<TYPE>&inp,FUNC&&func)
+{
+  auto&arr=inp;
+  for(int i=0;i<arr.size();i++)
+  {
+    auto&ex=arr[i];
+    func(ex);
+  }
+}
+//-------------------------------------------//
+template<class TYPE>
+struct QapToolsVector
+{
+  vector<TYPE>&arr;
+  void operator+=(vector<TYPE>&&ref)
+  {
+    arr.reserve(arr.size()+ref.size());
+    for(int i=0;i<ref.size();i++)
+    {
+      arr.push_back(std::move(ref[i]));
+    }
+    ref.clear();
+  }
+};
+//-------------------------------------------//
+template<class TYPE>
+QapToolsVector<TYPE> QapToolsVectorEx(vector<TYPE>&ref)
+{
+  QapToolsVector<TYPE> tmp={ref};return std::move(tmp);
+}
+
+template<class TYPE>bool qap_includes(const set<TYPE>&arr,const TYPE&value){return arr.count(value);}
+
+template<class TYPE,class FUNC>
+int qap_minval_id_for_vec(vector<TYPE>&arr,FUNC func){
+  if(arr.empty())return -1;
+  decltype(func(arr[0],0)) val;int id=-1;
+  for(int i=0;i<arr.size();i++){
+    auto&ex=arr[i];
+    auto tmp=func(ex,i);
+    if(!i||tmp<val){
+      val=tmp;id=i;
+    }
+  }
+  return id;
+}
+template<class TYPE,class FUNC>
+int qap_minval_id_for_vec(const vector<TYPE>&arr,FUNC func){
+  if(arr.empty())return -1;
+  decltype(func(arr[0],0)) val;int id=-1;
+  for(int i=0;i<arr.size();i++){
+    auto&ex=arr[i];
+    auto tmp=func(ex,i);
+    if(!i||tmp<val){
+      val=tmp;id=i;
+    }
+  }
+  return id;
+}
+
+//-------------------------------------------//
+//   {<|    2026.12.23 16:54:55.167    |>}   //
 //-------------------------------------------//

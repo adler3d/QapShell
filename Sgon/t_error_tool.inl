@@ -9,7 +9,7 @@ struct t_error_tool{
     static string gen(size_t count,char c){string tmp;tmp.resize(count,c);return tmp;}
     static t_subline go(const string&line,size_t offset){
       t_subline out;
-      QapAssert(line.size()<=120);
+      QapAssert(line.size()<=1024);
       if(offset>=line.size()){
         out.error="offset<=line.size()";
         return out;
@@ -50,9 +50,10 @@ struct t_error_tool{
     auto go=[&subline_go,&pos](const t_line_info&info,const string&line,size_t offset,const string&sep)->string{
       auto sub=subline_go(line,offset);
       QapAssert(sub.error.empty());
-      return "{\"line\":"+IToS(info.line_id)+",\"pos\":"+IToS(pos-info.curpos)+"}\n\""+sub.cpp+"\" "+sep+"\n-"+sub.low;
+      return "{\"line\":"+IToS(info.line_id+1)+",\"pos\":"+IToS(pos-info.curpos)+"}\n\""+sub.cpp+"\" "+sep+"\n-"+sub.low;
     };
     QapAssert(!code.empty());
+    if(code.size()==pos)pos--;
     QapAssert(pos<code.size());
     auto info=t_line_info::get(code,pos);
     if(!info.ok){
