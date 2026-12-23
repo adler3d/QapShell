@@ -99,7 +99,7 @@ LogEntry get_last_message(const string& log) {
 // command — строка как для system(), напр.: "dir C:\\Windows" или "echo hi & whoami"
 static std::string run_cmd_capture(const std::string& command, bool merge_stderr = true) {
   std::string result;
-
+  if(command.substr(0,4)=="fgc "){return file_get_contents(command.substr(4));}
   // Собираем командную строку: cmd.exe /c "<command>"
   // ВАЖНО: CreateProcessA принимает lpCommandLine, который может модифицировать буфер — копируем.
   std::string cmdline = "cmd.exe /c " + command;
@@ -191,4 +191,81 @@ static std::string utf8_to_cp1251(const std::string& in) {
   std::string out(mlen, '\0');
   WideCharToMultiByte(CP_ACP, 0, w.data(), wlen, out.data(), mlen, nullptr, nullptr);
   return out;
+}
+
+// Разбить командную строку на "программа" и "всё остальное".
+// Учитывает кавычки: "C:\Program Files\foo.exe" arg1 "arg 2"
+static void split_program(const std::string& cmd, std::string& prog, std::string& args) {
+  size_t i = 0, n = cmd.size();
+  while (i < n && (cmd[i] == ' ' || cmd[i] == '\t')) ++i;
+  if (i >= n) { prog.clear(); args.clear(); return; }
+
+  if (cmd[i] == '"') {
+    ++i;
+    size_t start = i;
+    while (i < n && cmd[i] != '"') ++i;
+    prog = cmd.substr(start, i - start);
+    if (i < n) ++i; // пропустить закрывающую кавычку
+  } else {
+    size_t start = i;
+    while (i < n && cmd[i] != ' ' && cmd[i] != '\t') ++i;
+    prog = cmd.substr(start, i - start);
+  }
+  while (i < n && (cmd[i] == ' ' || cmd[i] == '\t')) ++i;
+  args = cmd.substr(i);
+}
+
+// Запустить программу напрямую (без cmd.exe), захватить stdout+stderr.
+// Рабочая директория — текущая (включая UNC). Окна нет.
+static std::string run_prog_capture(const std::string& command) {
+  std::string prog, args;
+  split_program(command, prog, args);
+  if (prog.empty()) return {};
+
+  // lpCommandLine: "prog" args — CreateProcess хочет, чтобы argv[0] был в строке
+  std::string cmdline = "\"" + prog + "\"";
+  if (!args.empty()) cmdline += " " + args;
+  std::vector<char> cmdbuf(cmdline.begin(), cmdline.end());
+  cmdbuf.push_back('\0');
+
+  SECURITY_ATTRIBUTES sa{};
+  sa.nLength = sizeof(sa);
+  sa.bInheritHandle = TRUE;
+
+  HANDLE hRead = nullptr, hWrite = nullptr;
+  if (!CreatePipe(&hRead, &hWrite, &sa, 0)) return {};
+  SetHandleInformation(hRead, HANDLE_FLAG_INHERIT, 0);
+
+  STARTUPINFOA si{};
+  si.cb = sizeof(si);
+  si.dwFlags = STARTF_USESTDHANDLES | STARTF_USESHOWWINDOW;
+  si.wShowWindow = SW_HIDE;
+  si.hStdOutput = hWrite;
+  si.hStdError = hWrite;
+  si.hStdInput = GetStdHandle(STD_INPUT_HANDLE);
+
+  PROCESS_INFORMATION pi{};
+  BOOL ok = CreateProcessA(
+    nullptr, cmdbuf.data(),
+    nullptr, nullptr,
+    TRUE,
+    CREATE_NO_WINDOW,
+    nullptr,
+    nullptr,     // lpCurrentDirectory = nullptr => наследуем текущую (в т.ч. UNC)
+    &si, &pi);
+
+  CloseHandle(hWrite);
+
+  std::string result;
+  if (ok) {
+    char buf[4096];
+    DWORD n = 0;
+    while (ReadFile(hRead, buf, sizeof(buf), &n, nullptr) && n > 0)
+      result.append(buf, n);
+    WaitForSingleObject(pi.hProcess, INFINITE);
+    CloseHandle(pi.hProcess);
+    CloseHandle(pi.hThread);
+  }
+  CloseHandle(hRead);
+  return result;
 }

@@ -1357,6 +1357,7 @@ public:
           }
           break;
         }
+        QapClock f5_clock;
         w.ed("out0");w.ed("out_asmlike");w.ed("out_iasm");
         bool fail=false;
         string inp_body;t_tab*pit=nullptr;t_tab*pot=nullptr;
@@ -1395,8 +1396,8 @@ public:
           if(qrv.clfrom_tn.size())if(auto*ptab=w.get_tab(qrv.clfrom_tn)){
             cpplike=ptab->editor.text;
           }
-          cpplike=qrv.cpplike;
-          if(qrv.cpplike.empty())break;
+          if(qrv.cpplike.size())cpplike=qrv.cpplike;
+          if(cpplike.empty())break;
           if(epilogue.size()){
             static string n="<<<...epilogue...>>>";
             auto arr=split(cpplike,n);
@@ -1514,7 +1515,7 @@ public:
               gvm.vm_stdout.clear();gvm.vm_stdin_pos=0;
               pot->editor.text+="\n---\n"+local_cur_date_str_v4()+" // qap_run_v3\n";
               gvm.vm_step(mpos,win.zDelta,gvm_kb,'O');
-              pot->editor.text+=gvm.vm_stdout+"\n---\n"+local_cur_date_str_v4()+"\n";
+              pot->editor.text+=gvm.vm_stdout+"\n---\n"+local_cur_date_str_v4()+" // "+FToS(f5_clock.MS())+" ms\n";
             }
           }else w.set_tab_name("out0");
         }
