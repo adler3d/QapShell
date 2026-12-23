@@ -6129,17 +6129,18 @@ inline string StrReplace(const string&input,const string&sub,const string&now)
   return join(split(input,sub),now);
 }
 static string gen_dip(char from,char to){
-  QapAssert(from<to);
+  auto f=(uchar)from;
+  auto t=(uchar)to;
+  QapAssert(f<t);
   string out;
-  out.reserve(to-from);
-  bool flag=from!=to;
-  for(auto c=from;flag;c++){
-    flag=flag&&(c!=to);
-    out.push_back(c);
+  out.reserve(t-f);
+  bool flag=f!=t;
+  for(auto c=f;flag;c++){
+    flag=flag&&(c!=t);
+    out.push_back((char)c);
   }
   return out;
 }
-//-------------------------------------------//
 static string gen_dips(const string&rule){
   QapAssert(!(rule.size()%2));
   string out;
@@ -6148,7 +6149,13 @@ static string gen_dips(const string&rule){
   }
   return out;
 }
-//-------------------------------------------//
+template<size_t size>
+static string gen_dips(const char(&rule)[size]){
+  string s;
+  s.resize(size-1);int i=-1;
+  for(auto&ex:rule){s[++i]=ex;}
+  return gen_dips(s);
+}
 static string dip_inv(const string&dip){
   string out;
   char min=std::numeric_limits<char>::min();
@@ -6162,7 +6169,13 @@ static string dip_inv(const string&dip){
   }
   return out;
 }
-
+template<size_t size>
+static string dip_inv(const char(&rule)[size]){
+  string s;
+  s.resize(size-1);int i=-1;
+  for(auto&ex:rule){s[++i]=ex;}
+  return dip_inv(s);
+}
 template<class TYPE>void reverse(vector<TYPE>&loop){auto c=loop.size();for(int i=0;i<c/2;i++)std::swap(loop[c-1-i],loop[i]);}
 
 static bool rewind(vector<vec2d>&arr,int point_id){

@@ -128,7 +128,7 @@ public:
   virtual bool go_any_str_from_vec(string&ref,const QapStrFinder&arr){QapDebugMsg("no way.");return false;}
   struct t_result{bool ok=false;char c=0;};
   virtual t_result get_char_lt(){QapDebugMsg("no way.");return {};}
-  virtual const string&get_lmem(){QapDebugMsg("no way.");return {};}
+  virtual const string&get_lmem(){static string s;QapDebugMsg("no way.");return s;}
   virtual string&get_smem(){QapDebugMsg("no way.");static string tmp_mem;return tmp_mem;}
 public:
   bool go_any(string&ref,const QapStrFinder&arr){return go_any_str_from_vec(ref,arr);}
