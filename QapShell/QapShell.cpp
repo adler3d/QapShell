@@ -85,7 +85,7 @@ typedef double real;
 #include "../SgonFromAsmCppLike2026/main_2016_06_27.cpp"
 #include "../Sgon/tqr2026.inl"
 //#include "../SgonFromAsmCppLike2026/t_qap_param_v3.inl"
-#include "../SgonFromAsmCppLike2026/t_qap_param_v3_vis.inl"
+#include "../Sgon/t_qap_param_v3_vis.inl"
 #undef Sys$$
 #include "../DemoMashkodV2/main.cpp"
 #include "ds_code.h"
