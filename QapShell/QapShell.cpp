@@ -48,7 +48,7 @@ using std::pair;
 using std::unordered_map;
 
 #define QAP_USE_UNIQUE_POOL_PTR
-//#define QAP_STD_DEBUG
+#define QAP_STD_DEBUG
 #ifdef QAP_STD_DEBUG
 #define QAP_LOAD_OBJ_DEBUG
 #define QAP_POLY_TOOL_DEBUG

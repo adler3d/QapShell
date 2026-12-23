@@ -155,6 +155,11 @@ struct t_asm_core:t_asmcpplike2016{
   static const int int_size=1;
   static const int phs=int_size+int_size;
   template<class TYPE>string lex2str(TYPE&ref){string out;save_obj(ref,out);return out;}
+  template<class TYPE>void EstimateFuncIsNoImplForLexer(TAutoPtr<TYPE>&ref){
+    string out=lex2str(ref);
+    //QapDebugMsg("no impl. TYPE = \""+Sys$$<TYPE>::GetRTTI(Env)->GetFullName()+"\"\nContent:\n"+out);
+    QapDebugMsg("no impl. TYPE = \""+TYPE::ProxySys$$::GetFullName()+"\"\nContent:\n"+out);
+  }
   template<class TYPE>void EstimateFuncIsNoImplForLexer(TYPE&ref){
     string out=lex2str(ref);
     //QapDebugMsg("no impl. TYPE = \""+Sys$$<TYPE>::GetRTTI(Env)->GetFullName()+"\"\nContent:\n"+out);

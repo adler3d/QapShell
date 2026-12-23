@@ -267,6 +267,9 @@ public:
 public:
   void operator=(const string&ref){oper_set(ref);}
 public:
+  static string nakedCppStr2RawStr(const string&cpp){
+    return std::move(BinString(cpp).data);
+  }
   static string fullCppStr2RawStr(const string&cpp,bool can_be_empty=false){
     if(!can_be_empty){QapAssert(cpp.size()>2);}else{QapAssert(cpp.size()>=2);}
     QapAssert(cpp.front()=='"');

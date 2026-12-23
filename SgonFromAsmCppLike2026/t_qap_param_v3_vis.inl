@@ -26,22 +26,22 @@ struct t_qap_run_v3_visitor:t_qap_run_v3,t_qap_run_v3::i_qap_param_visitor{
   string args;
   string cpplike;
   void Do(t_qap_param_epilogue&ref)override{
-    epilogue_tn=BinString::fullCppStr2RawStr(ref.tab_name.value,true);
+    epilogue_tn=BinString::nakedCppStr2RawStr(ref.tab_name.value);
   }
   void Do(t_qap_param_clfrom&ref)override{
-    clfrom_tn=BinString::fullCppStr2RawStr(ref.tab_name.value,true);
+    clfrom_tn=BinString::nakedCppStr2RawStr(ref.tab_name.value);
   }
   void Do(t_qap_param_cpplike&ref)override{
     cpplike=ref.body;
   }
   void Do(t_qap_param_out&ref)override{
-    out_tn=BinString::fullCppStr2RawStr(ref.tab_name.value,true);
+    out_tn=BinString::nakedCppStr2RawStr(ref.tab_name.value);
   }
   void Do(t_qap_param_inp&ref)override{
     inp_body=ref.body;
   }
   void Do(t_qap_param_from&ref)override{
-    from_tn=BinString::fullCppStr2RawStr(ref.tab_name.value,true);
+    from_tn=BinString::nakedCppStr2RawStr(ref.tab_name.value);
   }
   void Do(t_qap_param_args&ref)override{
     args=ref.body;
