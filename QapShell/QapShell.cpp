@@ -1,4 +1,4 @@
-// modified at 2026.12.24 08:33:48.880 by QapShell.exe
+// modified at 2026.12.24 15:46:44.500 by QapShellV32.exe
 //#define WHITE_THEME
 #ifdef WHITE_THEME
   #define FONT_COLOR 0xff000000
@@ -1378,7 +1378,7 @@ public:
                     + std::to_string(GetLastError()) + "\n";
         return;
       }
-      out += "\restart_self:\n" + wstring2string(exe)
+      out += "\nrestart_self:\n" + wstring2string(exe)
                   + "\nvvv\n" + wstring2string(new_exe_w) + "\n";
       out+="\n---\n"+local_cur_date_str_v4()+"\n";
 
@@ -1467,6 +1467,7 @@ public:
                 break;
               }
               cmd=join(split(cmd.substr(1),"%PID%"),to_string(GetCurrentProcessId()));
+              cmd=join(split(cmd,"%HWND%"),to_string((size_t)(void*)win.Form.WinPair.hWnd));
             }
             runcmd(s,cmd);
           }
