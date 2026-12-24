@@ -1,3 +1,5 @@
+#include <tlhelp32.h>
+#include <psapi.h>
 
 struct LogEntry {
   string timestamp; // "2026.12.20 12:44:50.331"
@@ -269,3 +271,354 @@ static std::string run_prog_capture(const std::string& command) {
   CloseHandle(hRead);
   return result;
 }
+
+std::wstring get_exe_dir() {
+  wchar_t buf[MAX_PATH];
+  DWORD n = GetModuleFileNameW(nullptr, buf, MAX_PATH);
+  if (n == 0 || n == MAX_PATH) return L"";
+  std::wstring s(buf, n);
+  auto pos = s.find_last_of(L"\\/");
+  return (pos == std::wstring::npos) ? L"" : s.substr(0, pos);
+}
+
+// В QapShell, когда сборка завершена успешно:
+void restart_self(HWND hwnd, const std::wstring& new_exe_path) {
+  // Сохраняем состояние
+  //save_state();
+  auto exe_dir=get_exe_dir();
+  // Формируем командную строку
+  wchar_t cmd[1024];
+  swprintf_s(cmd, L"\"%s\\restarter.exe\" 0x%p %lu \"%s\"",
+    exe_dir.c_str(), hwnd, GetCurrentProcessId(), new_exe_path.c_str());
+
+  STARTUPINFOW si{};
+  si.cb = sizeof(si);
+  PROCESS_INFORMATION pi{};
+  std::wstring cmdline = cmd;
+
+  // Запускаем restarter.exe отвязанным
+  BOOL ok = CreateProcessW(
+    nullptr,
+    &cmdline[0],
+    nullptr, nullptr, FALSE,
+    CREATE_BREAKAWAY_FROM_JOB | CREATE_NEW_PROCESS_GROUP,
+    nullptr, nullptr,
+    &si, &pi);
+
+  if (!ok) {
+    // fallback: без BREAKAWAY (если job не разрешает)
+    ok = CreateProcessW(
+      nullptr,
+      &cmdline[0],
+      nullptr, nullptr, FALSE,
+      CREATE_NEW_PROCESS_GROUP,
+      nullptr, nullptr,
+      &si, &pi);
+  }
+
+  if (ok) {
+    CloseHandle(pi.hProcess);
+    CloseHandle(pi.hThread);
+  }
+
+  // Завершаем QapShell
+  PostQuitMessage(0);
+}
+/*
+constexpr auto WM_BUILD_DONE=WM_USER+31456;
+std::atomic<bool> g_build_thread_runned=false;
+std::atomic<bool> g_build_thread_need_kill=false;
+std::atomic<DWORD> g_build_thread_exit_code=DWORD(0);
+std::mutex g_build_thread_mtx;
+string g_build_thread_buff;
+
+bool try_start_build() {
+  bool expected=false;
+  return g_build_thread_runned.compare_exchange_strong(expected,true);
+}
+
+struct BuildGuard {
+  ~BuildGuard() { g_build_thread_runned = false; }
+};
+
+// Поток сборки
+void build_thread(std::string build_cmd, HWND main_hwnd) {
+  // 1. Запускаем msbuild с pipe
+  QapAssert(g_build_thread_runned);
+  BuildGuard build_guard;
+  if(g_build_thread_need_kill){
+    g_build_thread_runned=false;
+    g_build_thread_exit_code=-31456-32;
+    return;
+  }
+  SECURITY_ATTRIBUTES sa{ sizeof(sa), nullptr, TRUE };
+  HANDLE hRead, hWrite;
+  CreatePipe(&hRead, &hWrite, &sa, 0);
+  SetHandleInformation(hRead, HANDLE_FLAG_INHERIT, 0);
+
+  STARTUPINFOA si{}; si.cb = sizeof(si);
+  si.dwFlags = STARTF_USESTDHANDLES;
+  si.hStdOutput = hWrite;
+  si.hStdError = hWrite;
+  PROCESS_INFORMATION pi{};
+
+  std::string cmdline = build_cmd;
+  BOOL ok = CreateProcessA(nullptr, &cmdline[0], nullptr, nullptr,
+    TRUE, CREATE_NO_WINDOW, nullptr, nullptr, &si, &pi);
+  CloseHandle(hWrite);
+
+  if (!ok) {
+    // ошибка
+    g_build_thread_runned=false;
+    g_build_thread_exit_code=-31456;
+    {
+      std::lock_guard<std::mutex> lock{g_build_thread_mtx};
+      g_build_thread_buff+="\n can't create process for build_thread: "+string(build_cmd.c_str())+"\n";
+    }
+    return;
+  }
+  тут надо запустить тред2 который будет собирать метрики cl.exe и link.exe типа потребления памяти и проца.
+    затем тред2 должен зажимать свой мьютекс и складывать эти метрики в вектор метрик.
+
+  // 2. Читаем вывод и пишем в лог
+  char buf[4096];
+  DWORD n;
+  while (ReadFile(hRead, buf, sizeof(buf) - 1, &n, nullptr) && n > 0) {
+    buf[n] = 0;
+    if(g_build_thread_need_kill){
+      тут надо завершить дерево процессов как-то... может через TerminateProcess?
+      g_build_thread_runned=false;
+      g_build_thread_exit_code=-31456-16;
+      return;
+    }
+    {
+      std::lock_guard<std::mutex> lock{g_build_thread_mtx};
+      g_build_thread_buff+=buf;
+    }
+    // append to log, notify UI
+  }
+
+  WaitForSingleObject(pi.hProcess, INFINITE);
+  DWORD exit_code = 0;
+  GetExitCodeProcess(pi.hProcess, &exit_code);
+  CloseHandle(pi.hProcess);
+  CloseHandle(pi.hThread);
+  CloseHandle(hRead);
+
+  g_build_thread_runned=false;
+  g_build_thread_exit_code=exit_code;
+  // 3. Сообщить UI о завершении
+  PostMessageA(main_hwnd, WM_BUILD_DONE, exit_code, 0);
+}*/
+
+
+// ---- Глобалы ----
+constexpr auto WM_BUILD_DONE = WM_USER + 31456;
+std::atomic<bool> g_build_thread_runned{false};
+std::atomic<bool> g_build_thread_need_kill{false};
+std::atomic<DWORD> g_build_thread_exit_code{0};
+std::mutex g_build_thread_mtx;
+std::string g_build_thread_buff;
+
+struct BuildMetric {
+  DWORD pid=0;
+  std::wstring name;
+  SIZE_T workingSet=0;
+  SIZE_T privateBytes=0;
+  ULONGLONG cpuTime; // 100ns units
+};
+std::mutex g_metrics_mtx;
+std::vector<BuildMetric> g_metrics;
+std::atomic<bool> g_monitor_stop{false};
+
+// ---- Утилиты ----
+
+bool try_start_build() {
+  bool expected = false;
+  return g_build_thread_runned.compare_exchange_strong(expected, true);
+}
+
+struct BuildGuard {
+  ~BuildGuard() { g_build_thread_runned = false; }
+};
+
+// ---- Мониторинг cl.exe/link.exe ----
+void monitor_thread() {
+  while (!g_monitor_stop.load()) {
+    std::vector<BuildMetric> local;
+    HANDLE snap = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
+    if (snap != INVALID_HANDLE_VALUE) {
+      PROCESSENTRY32W pe{}; pe.dwSize = sizeof(pe);
+      if (Process32FirstW(snap, &pe)) {
+        do {
+          std::wstring name = pe.szExeFile;
+          if (_wcsicmp(name.c_str(), L"cl.exe") != 0 &&
+            _wcsicmp(name.c_str(), L"link.exe") != 0) continue;
+          HANDLE hProc = OpenProcess(
+            PROCESS_QUERY_INFORMATION | PROCESS_VM_READ,
+            FALSE, pe.th32ProcessID);
+          if (!hProc) continue;
+          PROCESS_MEMORY_COUNTERS_EX pmc{}; pmc.cb = sizeof(pmc);
+          if (GetProcessMemoryInfo(hProc, (PROCESS_MEMORY_COUNTERS*)&pmc, sizeof(pmc))) {
+            BuildMetric m;
+            m.pid = pe.th32ProcessID;
+            m.name = name;
+            m.workingSet = pmc.WorkingSetSize;
+            m.privateBytes = pmc.PrivateUsage;
+            FILETIME ct, et, kt, ut;
+            if (GetProcessTimes(hProc, &ct, &et, &kt, &ut)) {
+              ULARGE_INTEGER k, u;
+              k.LowPart = kt.dwLowDateTime; k.HighPart = kt.dwHighDateTime;
+              u.LowPart = ut.dwLowDateTime; u.HighPart = ut.dwHighDateTime;
+              m.cpuTime = k.QuadPart + u.QuadPart;
+            } else {
+              m.cpuTime = 0;
+            }
+            local.push_back(m);
+          }
+          CloseHandle(hProc);
+        } while (Process32NextW(snap, &pe));
+      }
+      CloseHandle(snap);
+    }
+    {
+      std::lock_guard<std::mutex> lock(g_metrics_mtx);
+      g_metrics = std::move(local);
+    }
+    std::this_thread::sleep_for(std::chrono::milliseconds(500));
+  }
+}
+
+// ---- Поток сборки ----
+void build_thread(std::wstring build_cmd, HWND main_hwnd) {
+  BuildGuard guard;
+  if (g_build_thread_need_kill) {
+    {
+      std::lock_guard<std::mutex> lock(g_build_thread_mtx);
+      g_build_thread_buff += "\nbuild_thread g_build_thread_need_kill=true so exiting\n";
+    }
+    g_build_thread_exit_code = 0xFFFFFFFE; // killed
+    PostMessageW(main_hwnd, WM_BUILD_DONE, 0xFFFFFFFE, 0);
+    return;
+  }
+
+  // Job Object для убийства дерева
+  HANDLE hJob = CreateJobObjectW(nullptr, nullptr);
+  if (hJob) {
+    JOBOBJECT_EXTENDED_LIMIT_INFORMATION jeli{};
+    jeli.BasicLimitInformation.LimitFlags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE;
+    SetInformationJobObject(hJob, JobObjectExtendedLimitInformation, &jeli, sizeof(jeli));
+  }
+
+  // Pipe
+  SECURITY_ATTRIBUTES sa{ sizeof(sa), nullptr, TRUE };
+  HANDLE hRead = nullptr, hWrite = nullptr;
+  if (!CreatePipe(&hRead, &hWrite, &sa, 0)) {
+    {
+      std::lock_guard<std::mutex> lock(g_build_thread_mtx);
+      g_build_thread_buff += "\ncan't create CreatePipe for process for build_thread\n";
+    }
+    if (hJob) CloseHandle(hJob);
+    g_build_thread_exit_code = 0xFFFFFFFD;
+    PostMessageW(main_hwnd, WM_BUILD_DONE, 0xFFFFFFFD, 0);
+    return;
+  }
+  SetHandleInformation(hRead, HANDLE_FLAG_INHERIT, 0);
+
+  STARTUPINFOW si{}; si.cb = sizeof(si);
+  si.dwFlags = STARTF_USESTDHANDLES;
+  si.hStdOutput = hWrite;
+  si.hStdError = hWrite;
+  PROCESS_INFORMATION pi{};
+
+  std::wstring cmdline = build_cmd;
+  BOOL ok = CreateProcessW(
+    nullptr, &cmdline[0], nullptr, nullptr,
+    TRUE,
+    CREATE_NO_WINDOW | CREATE_SUSPENDED, // suspend, чтобы успеть в job
+    nullptr, nullptr, &si, &pi);
+  CloseHandle(hWrite);
+
+  if (!ok) {
+    CloseHandle(hRead);
+    if (hJob) CloseHandle(hJob);
+    g_build_thread_exit_code = 0xFFFFFFFC;
+    {
+      std::lock_guard<std::mutex> lock(g_build_thread_mtx);
+      g_build_thread_buff += "\ncan't create process for build_thread\n";
+    }
+    PostMessageW(main_hwnd, WM_BUILD_DONE, 0xFFFFFFFC, 0);
+    return;
+  }
+
+  if (hJob) {
+    AssignProcessToJobObject(hJob, pi.hProcess); // может fail, не критично
+  }
+  ResumeThread(pi.hThread);
+
+  // Запускаем монитор
+  g_monitor_stop = false;
+  std::thread mon(monitor_thread);
+
+  // Читаем вывод
+  char buf[4096];
+  DWORD n;
+  while (ReadFile(hRead, buf, sizeof(buf) - 1, &n, nullptr) && n > 0) {
+    buf[n] = 0;
+    if (g_build_thread_need_kill) {
+      if (hJob) TerminateJobObject(hJob, 1);
+      else TerminateProcess(pi.hProcess, 1);
+      break;
+    }
+    {
+      std::lock_guard<std::mutex> lock(g_build_thread_mtx);
+      g_build_thread_buff += buf;
+    }
+  }
+
+  WaitForSingleObject(pi.hProcess, INFINITE);
+  DWORD exit_code = 0;
+  GetExitCodeProcess(pi.hProcess, &exit_code);
+  CloseHandle(pi.hProcess);
+  CloseHandle(pi.hThread);
+  CloseHandle(hRead);
+  if (hJob) CloseHandle(hJob);
+
+  // Останавливаем монитор
+  g_monitor_stop = true;
+  mon.join();
+  {
+    std::lock_guard<std::mutex> lock(g_metrics_mtx);
+    g_metrics.clear();
+  }
+
+  g_build_thread_exit_code = exit_code;
+  PostMessageW(main_hwnd, WM_BUILD_DONE, exit_code, 0);
+}
+
+/*
+// Раз в 200 мс:
+{
+    std::lock_guard<std::mutex> lock(g_build_thread_mtx);
+    // g_build_thread_buff — новый текст, добавить в лог
+    // (и очистить буфер, чтобы не рос бесконечно)
+}
+{
+    std::lock_guard<std::mutex> lock(g_metrics_mtx);
+    // g_metrics — обновить отображение
+}
+*/
+
+std::wstring to_hex(uintptr_t v) {
+  wchar_t buf[32];
+  swprintf_s(buf, L"%llX", (unsigned long long)v);
+  return buf;
+}/*
+void start_restarter(){
+  std::wstring exe_dir = get_exe_dir();
+  std::wstring restarter = exe_dir + L"\\restarter.exe";
+  std::wstring cmd = L"\"" + restarter + L"\" 0x" +
+      to_hex((uintptr_t)main_hwnd) + L" " +
+      std::to_wstring(GetCurrentProcessId()) + L" \"" +
+      new_exe_path + L"\"";
+}*/

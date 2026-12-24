@@ -1,3 +1,4 @@
+// modified at 2026.12.24 08:33:48.880 by QapShell.exe
 //#define WHITE_THEME
 #ifdef WHITE_THEME
   #define FONT_COLOR 0xff000000
@@ -33,6 +34,7 @@
 #include "QapLite.h"
 #include "TQapGameV2.inl"
 
+bool g_vm_done;
 string g_vm_mode;
 string g_qap_poly_tool_config_path;
 string g_qap_poly_tool_config_path2;
@@ -1381,8 +1383,9 @@ public:
         w.eh_state=t_eh_state();
       }
       if(!ctrl&&kb.OnDown(VK_F6)){
-         gvm.enabled=true;
+         if(!g_vm_done)gvm.enabled=true;
       }
+
       if(!ctrl&&kb.OnDown(VK_F5))do{
         if(w.tab_name=="system"){
           auto*pinp=w.get_tab(w.tab_name);
@@ -1390,10 +1393,31 @@ public:
           auto m=get_last_message(s);
           if(m.body.size()&&m.body[0]=='>'&&m.body.find('\n')==string::npos){
             s+="\n---\n"+local_cur_date_str_v4()+" // system\n";
-            auto cap=run_cmd_capture(m.body.substr(1));
-            if((m.body.substr(0,3)==">  ")){
+            auto cmd=m.body.substr(1);
+            // ">: node build_and_run.js %ProcessID%"
+            if(bool for_rebuild=cmd.size()>1&&cmd[0]==':'){
+              if(cmd==":rebuild"){
+                if(!try_start_build()){
+                  s+="error: build_thread already runned";
+                  break;
+                }
+                HWND hwnd = win.Form.WinPair.hWnd;
+                std::wstring cmd = L"msbuild ../QapShell.sln /p:Configuration=Release";
+                std::thread t([hwnd, cmd](){ build_thread(cmd, hwnd); });
+                t.detach();
+                s+="build_thread runned...\n";
+                break;
+              }
+              if(cmd==":restart"){
+                restart_self(win.Form.WinPair.hWnd,L"QapShell.exe");
+                break;
+              }
+              cmd=join(split(cmd.substr(1),"%PID%"),to_string(GetCurrentProcessId()));
+            }
+            auto cap=run_cmd_capture(cmd);
+            if((cmd.substr(0,2)=="  ")){
               cap=convert_cp(cap,CP_UTF8,CP_ACP);
-            }else if((m.body.substr(0,2)=="> ")){
+            }else if((cmd.substr(0,1)==" ")){
               cap=convert_cp(cap,CP_OEMCP,CP_ACP);
             }
             s+=cap;
@@ -1450,7 +1474,6 @@ public:
           if(!qrv.cpplike_from_file_system.empty()){
             cpplike=file_get_contents(qrv.cpplike_from_file_system);
           }
-          if(qrv.cpplike.size())cpplike=qrv.cpplike;
           if(cpplike.empty())break;
           if(epilogue.size()){
             static string n="<<<...epilogue...>>>";
@@ -1512,7 +1535,7 @@ public:
             //text=join(split("\1"+text,"\1{"),"{ "+cpplike_ms);
             clock.Start();
           }
-          while(text.back()=='\n')text.pop_back();
+          while(!text.empty()&&text.back()=='\n')text.pop_back();
           pasm->editor.text=text;
           {
             TAutoPtr<t_asmcpplike2016> tree;
@@ -1563,8 +1586,8 @@ public:
           pout->editor.text=text;
           if(!fail){
             gvm={};
-            gvm.vm_stdout.clear();gvm.vm_stdin_pos=0;g_vm_mode.clear();
-            gvm.enabled=true;
+            gvm.vm_stdout.clear();gvm.vm_stdin_pos=0;g_vm_mode="geom2i";
+            gvm.enabled=true;g_vm_done=false;
             gvm.mashkod=text;
             gvm.vm_stdinp=pit?pit->editor.text:inp_body;
             bool gui=qrv.out_to_file_system.empty()&&!pot;
@@ -1574,7 +1597,7 @@ public:
               gvm.enabled=false;
               g_vm_mode=qrv.app_mode;
               if(pot)pot->editor.text+="\n---\n"+local_cur_date_str_v4()+" // qap_run_v3\n";
-              gvm.vm_step(mpos,win.zDelta,gvm_kb,'O');
+              gvm.vm_step(mpos,win.zDelta,gvm_kb,'O');g_vm_done=true;
               if(pot)pot->editor.text+=string(qrv.out_to_tab_name.size()?gvm.vm_stdout:"")+"\n---\n"+local_cur_date_str_v4()+" // "+FToS(f5_clock.MS())+" ms\n";
               if(!qrv.out_to_file_system.empty()){
                 file_put_contents(qrv.out_to_file_system,gvm.vm_stdout);
@@ -1702,6 +1725,12 @@ public:
     qap_text::draw(qDev,viewport.get_left_top()+vec2d(+32,-32),w.tab_name);
     if(msg.size())qap_text::draw(qDev,viewport.get_left_top()+vec2d(+32,-64),msg);
     qap_text::draw(qDev,viewport.get_left_top()+vec2d(+32,-64*2),"global_tick_counter = "+IToS(global_tick_counter),16);
+    BuildMetric last;
+    {
+      std::lock_guard<std::mutex> lock(g_metrics_mtx);
+      if(g_metrics.size())last=g_metrics.back();
+    }
+    qap_text::draw(qDev,viewport.get_left_top()+vec2d(+32,-64*3),"workingSet = "+IToS(last.workingSet),16);
     DrawDownedKeys();
   }
   //TEnvRTTI Env;
@@ -1715,8 +1744,14 @@ t_ho timestamp1;
 
 #include "../Sgon/main2.inl"
 
+struct t_time_scope{
+  t_time_scope(){string  ts=__TIME__; ts+=" "; ts+=__DATE__;std::cerr<<"build at '"<<ts<<"'\n---\n"+local_cur_date_str_v4()<<std::endl;}
+ ~t_time_scope(){std::cerr<<"\n---\n"<<local_cur_date_str_v4()<<std::endl;}
+};
+
 int WINAPI WinMain(HINSTANCE hInstance,HINSTANCE hPrevInstance,LPSTR lpCmdLine,int nCmdShow)
 {
+  t_time_scope ts;
   TMessageBoxCaller::Get()=MegaMessageBox;
   //auto&comp_unit_man=TCompileUnitMan::get_man();
   //string unit_name=comp_unit_man.arr[0]->get_filename();
