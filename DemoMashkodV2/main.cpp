@@ -1843,9 +1843,10 @@ public:
   void vm_out()
   {
     if(vm.reg[err]!=1)return;
-    if(1==total_iters){
-      fuck_u_debugger();
-    }
+    if(g_vm_mode.find("g")!=0){last_output.clear();return;}
+    //if(1==total_iters){
+    //  fuck_u_debugger();
+    //}
       //t_vm_native&vmn=get_vmn(&vm);vm.reg[eax]=vmn.main(p.x,p.y);  
     auto head=vm.reg[eax];
     auto size=vm.reg[ebx];

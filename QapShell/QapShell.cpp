@@ -33,6 +33,7 @@
 #include "QapLite.h"
 #include "TQapGameV2.inl"
 
+string g_vm_mode;
 string g_qap_poly_tool_config_path;
 string g_qap_poly_tool_config_path2;
 size_t g_unique_pool_ptr_counter=0;
@@ -1562,24 +1563,24 @@ public:
           pout->editor.text=text;
           if(!fail){
             gvm={};
-            gvm.vm_stdout.clear();gvm.vm_stdin_pos=0;
+            gvm.vm_stdout.clear();gvm.vm_stdin_pos=0;g_vm_mode.clear();
             gvm.enabled=true;
             gvm.mashkod=text;
             gvm.vm_stdinp=pit?pit->editor.text:inp_body;
             bool gui=qrv.out_to_file_system.empty()&&!pot;
             if(!gui&&qrv.app_mode=="log"){
-              string buf;
-              if(!qrv.out_to_file_system.empty())pot=nullptr;
-              string&ob=pot?pot->editor.text:buf;
+              //if(!qrv.out_to_file_system.empty())pot=nullptr;
               gvm.set_to_def();
               gvm.enabled=false;
-              ob+="\n---\n"+local_cur_date_str_v4()+" // qap_run_v3\n";
+              g_vm_mode=qrv.app_mode;
+              if(pot)pot->editor.text+="\n---\n"+local_cur_date_str_v4()+" // qap_run_v3\n";
               gvm.vm_step(mpos,win.zDelta,gvm_kb,'O');
-              ob+=gvm.vm_stdout+"\n---\n"+local_cur_date_str_v4()+" // "+FToS(f5_clock.MS())+" ms\n";
+              if(pot)pot->editor.text+=string(qrv.out_to_tab_name.size()?gvm.vm_stdout:"")+"\n---\n"+local_cur_date_str_v4()+" // "+FToS(f5_clock.MS())+" ms\n";
               if(!qrv.out_to_file_system.empty()){
-                file_put_contents(qrv.out_to_file_system,ob);
+                file_put_contents(qrv.out_to_file_system,gvm.vm_stdout);
               }
             }else if(qrv.app_mode=="geom2i"){
+              g_vm_mode=qrv.app_mode;
               if(pot)pot->editor.text+="\n---\n"+local_cur_date_str_v4()+" // qap_run_v3\n";
             }
           }else w.set_tab_name("out0");
