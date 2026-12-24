@@ -1361,32 +1361,34 @@ public:
         restart_self(win.Form.WinPair.hWnd,new_exe);
       }
     }*/
+    auto run_restart_self=[&](string&out){
+      std::wstring exe = get_exe();
+      std::wstring new_exe_w = inc_exe_version(exe);
+      auto e0=wstring2string(exe);
+      //auto e1=wstring2string(new_exe_w);
+      if(file_get_contents(e0)==file_get_contents("QapShell.exe"))return;
+      if (new_exe_w == exe) {
+        out += "\nerror: cannot increment version in exe name: "
+                    + wstring2string(exe) + "\n";
+        return;
+      }
+      out+="\n---\n"+local_cur_date_str_v4()+"\n";
+      if (!CopyFileW(L"QapShell.exe", new_exe_w.c_str(), FALSE)) {
+        out += "\nerror: CopyFile failed: "
+                    + std::to_string(GetLastError()) + "\n";
+        return;
+      }
+      out += "\restart_self:\n" + wstring2string(exe)
+                  + "\nvvv\n" + wstring2string(new_exe_w) + "\n";
+      out+="\n---\n"+local_cur_date_str_v4()+"\n";
+
+      restart_self(win.Form.WinPair.hWnd, new_exe_w);
+    };
     if (g_build_thread_done)do{
       g_build_thread_done = false;
-      if (w.tab_name == "system") {
+      if (w.tab_name == "system"||w.tab_name == "g_build_thread") {
         auto*pinp=w.get_tab(w.tab_name);
-
-        std::wstring exe = get_exe();
-        std::wstring new_exe_w = inc_exe_version(exe);
-        auto e0=wstring2string(exe);
-        //auto e1=wstring2string(new_exe_w);
-        if(file_get_contents(e0)==file_get_contents("QapShell.exe"))break;
-        if (new_exe_w == exe) {
-          pinp->editor.text += "\nerror: cannot increment version in exe name: "
-                     + wstring2string(exe) + "\n";
-          break;
-        }
-        pinp->editor.text+="\n---\n"+local_cur_date_str_v4()+"\n";
-        if (!CopyFileW(L"QapShell.exe", new_exe_w.c_str(), FALSE)) {
-          pinp->editor.text += "\nerror: CopyFile failed: "
-                     + std::to_string(GetLastError()) + "\n";
-          break;
-        }
-        pinp->editor.text += "\ncopied:\n" + wstring2string(exe)
-                   + "\n -> \n" + wstring2string(new_exe_w) + "\n";
-        pinp->editor.text+="\n---\n"+local_cur_date_str_v4()+"\n";
-
-        restart_self(win.Form.WinPair.hWnd, new_exe_w);
+        run_restart_self(pinp->editor.text);
       }
     }while(false);
     auto kb_handler=[&](auto&kb)
@@ -1461,9 +1463,7 @@ public:
                 break;
               }
               if(cmd==":restart"){
-                std::wstring exe = get_exe();
-                std::wstring new_exe_w = inc_exe_version(exe);
-                restart_self(win.Form.WinPair.hWnd,new_exe_w);
+                run_restart_self(pinp->editor.text);
                 break;
               }
               cmd=join(split(cmd.substr(1),"%PID%"),to_string(GetCurrentProcessId()));
@@ -1778,9 +1778,10 @@ public:
       if(g_metrics.size())last=g_metrics.back();
     }
     if(last.workingSet){
-      qap_text::draw(qDev,viewport.get_left_top()+vec2d(+32,-64*3),"privateBytes = "+IToS(last.privateBytes),16);
-      qap_text::draw(qDev,viewport.get_left_top()+vec2d(+32,-64*4),"workingSet = "+IToS(last.workingSet),16);
-      qap_text::draw(qDev,viewport.get_left_top()+vec2d(+32,-64*5),"cpuTime = "+IToS(last.cpuTime),16);
+      qap_text::draw(qDev,viewport.get_left_top()+vec2d(+32,-64*3),"cl_tool = "+wstring2string(last.name),16);
+      qap_text::draw(qDev,viewport.get_left_top()+vec2d(+32,-64*4),"privateBytes = "+IToS(last.privateBytes),16);
+      qap_text::draw(qDev,viewport.get_left_top()+vec2d(+32,-64*5),"workingSet = "+IToS(last.workingSet),16);
+      qap_text::draw(qDev,viewport.get_left_top()+vec2d(+32,-64*6),"cpuTime = "+IToS(last.cpuTime),16);
     }
     DrawDownedKeys();
   }
