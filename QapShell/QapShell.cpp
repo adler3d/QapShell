@@ -1337,6 +1337,58 @@ public:
       return false;
     };
     auto&game=*this;
+    auto runcmd=[&](string&s,const string&cmd){
+      auto cap=run_cmd_capture(cmd);
+      if((cmd.substr(0,2)=="  ")){
+        cap=convert_cp(cap,CP_UTF8,CP_ACP);
+      }else if((cmd.substr(0,1)==" ")){
+        cap=convert_cp(cap,CP_OEMCP,CP_ACP);
+      }
+      s+=cap;
+      s+="\n---\n"+local_cur_date_str_v4()+"\n";
+    };
+    if(g_build_thread_runned||g_build_thread_done)if(auto*ptab=w.get_tab("g_build_thread")){
+      std::lock_guard<std::mutex> lock{g_build_thread_mtx};
+      ptab->editor.text=convert_cp(g_build_thread_buff,CP_OEMCP,CP_ACP);
+    }
+    /*if(g_build_thread_done){
+      g_build_thread_done=false;
+      if(w.tab_name=="system"){
+        auto*pinp=w.get_tab(w.tab_name);
+        std::wstring exe=get_exe();
+        string new_exe= ... тут надо увеличить версию на еденицу вверх тоесть чтобы было QapShellV25.exe -> QapShellV26.exe ...
+        runcmd(pinp->editor.text," copy "+wstring2string(exe)+" "+new_exe);
+        restart_self(win.Form.WinPair.hWnd,new_exe);
+      }
+    }*/
+    if (g_build_thread_done)do{
+      g_build_thread_done = false;
+      if (w.tab_name == "system") {
+        auto*pinp=w.get_tab(w.tab_name);
+
+        std::wstring exe = get_exe();
+        std::wstring new_exe_w = inc_exe_version(exe);
+        auto e0=wstring2string(exe);
+        //auto e1=wstring2string(new_exe_w);
+        if(file_get_contents(e0)==file_get_contents("QapShell.exe"))break;
+        if (new_exe_w == exe) {
+          pinp->editor.text += "\nerror: cannot increment version in exe name: "
+                     + wstring2string(exe) + "\n";
+          break;
+        }
+        pinp->editor.text+="\n---\n"+local_cur_date_str_v4()+"\n";
+        if (!CopyFileW(L"QapShell.exe", new_exe_w.c_str(), FALSE)) {
+          pinp->editor.text += "\nerror: CopyFile failed: "
+                     + std::to_string(GetLastError()) + "\n";
+          break;
+        }
+        pinp->editor.text += "\ncopied:\n" + wstring2string(exe)
+                   + "\n -> \n" + wstring2string(new_exe_w) + "\n";
+        pinp->editor.text+="\n---\n"+local_cur_date_str_v4()+"\n";
+
+        restart_self(win.Form.WinPair.hWnd, new_exe_w);
+      }
+    }while(false);
     auto kb_handler=[&](auto&kb)
     {
       auto bind=[&](auto key,const str_v&key_name,const str_v&def,bool ctrl=false){
@@ -1394,7 +1446,7 @@ public:
           if(m.body.size()&&m.body[0]=='>'&&m.body.find('\n')==string::npos){
             s+="\n---\n"+local_cur_date_str_v4()+" // system\n";
             auto cmd=m.body.substr(1);
-            // ">: node build_and_run.js %ProcessID%"
+            // ">: node build_and_run.js %PID%"
             if(bool for_rebuild=cmd.size()>1&&cmd[0]==':'){
               if(cmd==":rebuild"){
                 if(!try_start_build()){
@@ -1409,19 +1461,14 @@ public:
                 break;
               }
               if(cmd==":restart"){
-                restart_self(win.Form.WinPair.hWnd,L"QapShell.exe");
+                std::wstring exe = get_exe();
+                std::wstring new_exe_w = inc_exe_version(exe);
+                restart_self(win.Form.WinPair.hWnd,new_exe_w);
                 break;
               }
               cmd=join(split(cmd.substr(1),"%PID%"),to_string(GetCurrentProcessId()));
             }
-            auto cap=run_cmd_capture(cmd);
-            if((cmd.substr(0,2)=="  ")){
-              cap=convert_cp(cap,CP_UTF8,CP_ACP);
-            }else if((cmd.substr(0,1)==" ")){
-              cap=convert_cp(cap,CP_OEMCP,CP_ACP);
-            }
-            s+=cap;
-            s+="\n---\n"+local_cur_date_str_v4()+"\n";
+            runcmd(s,cmd);
           }
           break;
         }
@@ -1730,7 +1777,11 @@ public:
       std::lock_guard<std::mutex> lock(g_metrics_mtx);
       if(g_metrics.size())last=g_metrics.back();
     }
-    qap_text::draw(qDev,viewport.get_left_top()+vec2d(+32,-64*3),"workingSet = "+IToS(last.workingSet),16);
+    if(last.workingSet){
+      qap_text::draw(qDev,viewport.get_left_top()+vec2d(+32,-64*3),"privateBytes = "+IToS(last.privateBytes),16);
+      qap_text::draw(qDev,viewport.get_left_top()+vec2d(+32,-64*4),"workingSet = "+IToS(last.workingSet),16);
+      qap_text::draw(qDev,viewport.get_left_top()+vec2d(+32,-64*5),"cpuTime = "+IToS(last.cpuTime),16);
+    }
     DrawDownedKeys();
   }
   //TEnvRTTI Env;

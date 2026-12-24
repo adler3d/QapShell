@@ -272,6 +272,13 @@ static std::string run_prog_capture(const std::string& command) {
   return result;
 }
 
+std::wstring get_exe() {
+  wchar_t buf[MAX_PATH];
+  DWORD n = GetModuleFileNameW(nullptr, buf, MAX_PATH);
+  if (n == 0 || n == MAX_PATH) return L"";
+  return std::wstring(buf,n);
+}
+
 std::wstring get_exe_dir() {
   wchar_t buf[MAX_PATH];
   DWORD n = GetModuleFileNameW(nullptr, buf, MAX_PATH);
@@ -323,6 +330,83 @@ void restart_self(HWND hwnd, const std::wstring& new_exe_path) {
 
   // Завершаем QapShell
   PostQuitMessage(0);
+}
+
+std::wstring inc_exe_version(const std::wstring& exe_path) {
+  // Отделяем директорию и имя файла
+  auto slash = exe_path.find_last_of(L"\\/");
+  std::wstring dir = (slash == std::wstring::npos) ? L"" : exe_path.substr(0, slash + 1);
+  std::wstring name = (slash == std::wstring::npos) ? exe_path : exe_path.substr(slash + 1);
+
+  // Отделяем расширение (.exe)
+  auto dot = name.find_last_of(L'.');
+  std::wstring stem = (dot == std::wstring::npos) ? name : name.substr(0, dot);
+  std::wstring ext = (dot == std::wstring::npos) ? L"" : name.substr(dot);
+
+  // Ищем "V<число>" в stem. Ищем последнее вхождение 'V' или 'v',
+  // за которым идут только цифры до конца stem.
+  // Пример: "QapShellV25" -> префикс "QapShellV", число "25".
+  // Если "V" нет или после него не только цифры — возвращаем как есть.
+  size_t vpos = std::wstring::npos;
+  for (size_t i = stem.size(); i-- > 0; ) {
+    wchar_t c = stem[i];
+    if (c == L'V' || c == L'v') { vpos = i; break; }
+    if (c < L'0' || c > L'9') break; // не цифра и не V — стоп
+  }
+  if (vpos == std::wstring::npos || vpos + 1 >= stem.size()) {
+    return exe_path; // не нашли версию — возвращаем как есть
+  }
+  std::wstring num_str = stem.substr(vpos + 1);
+  if (num_str.empty()) return exe_path;
+  // Проверяем, что все символы — цифры
+  for (wchar_t c : num_str) {
+    if (c < L'0' || c > L'9') return exe_path;
+  }
+  // Парсим число и увеличиваем
+  unsigned long long num = 0;
+  for (wchar_t c : num_str) num = num * 10 + (c - L'0');
+  num += 1;
+  std::wstring new_num = std::to_wstring(num);
+  // Собираем новый stem: префикс до V + 'V' + новое число
+  std::wstring new_stem = stem.substr(0, vpos) + L'V' + new_num;
+  return dir + new_stem + ext;
+}
+// UTF-8 <-> UTF-16
+std::string wstring2string(const std::wstring& w) {
+  if (w.empty()) return {};
+  int n = WideCharToMultiByte(CP_UTF8, 0, w.data(), (int)w.size(), nullptr, 0, nullptr, nullptr);
+  if (n <= 0) return {};
+  std::string s(n, '\0');
+  WideCharToMultiByte(CP_UTF8, 0, w.data(), (int)w.size(), &s[0], n, nullptr, nullptr);
+  return s;
+}
+
+std::wstring string2wstring(const std::string& s) {
+  if (s.empty()) return {};
+  int n = MultiByteToWideChar(CP_UTF8, 0, s.data(), (int)s.size(), nullptr, 0);
+  if (n <= 0) return {};
+  std::wstring w(n, L'\0');
+  MultiByteToWideChar(CP_UTF8, 0, s.data(), (int)s.size(), &w[0], n);
+  return w;
+}
+
+// ANSI <-> UTF-16 (для путей, если нужно)
+std::string wstring2string_ansi(const std::wstring& w) {
+  if (w.empty()) return {};
+  int n = WideCharToMultiByte(CP_ACP, 0, w.data(), (int)w.size(), nullptr, 0, nullptr, nullptr);
+  if (n <= 0) return {};
+  std::string s(n, '\0');
+  WideCharToMultiByte(CP_ACP, 0, w.data(), (int)w.size(), &s[0], n, nullptr, nullptr);
+  return s;
+}
+
+std::wstring string2wstring_ansi(const std::string& s) {
+  if (s.empty()) return {};
+  int n = MultiByteToWideChar(CP_ACP, 0, s.data(), (int)s.size(), nullptr, 0);
+  if (n <= 0) return {};
+  std::wstring w(n, L'\0');
+  MultiByteToWideChar(CP_ACP, 0, s.data(), (int)s.size(), &w[0], n);
+  return w;
 }
 /*
 constexpr auto WM_BUILD_DONE=WM_USER+31456;
@@ -414,6 +498,7 @@ void build_thread(std::string build_cmd, HWND main_hwnd) {
 
 // ---- Глобалы ----
 constexpr auto WM_BUILD_DONE = WM_USER + 31456;
+std::atomic<bool> g_build_thread_done{false};
 std::atomic<bool> g_build_thread_runned{false};
 std::atomic<bool> g_build_thread_need_kill{false};
 std::atomic<DWORD> g_build_thread_exit_code{0};
@@ -550,7 +635,7 @@ void build_thread(std::wstring build_cmd, HWND main_hwnd) {
     PostMessageW(main_hwnd, WM_BUILD_DONE, 0xFFFFFFFC, 0);
     return;
   }
-
+  g_build_thread_done=false;
   if (hJob) {
     AssignProcessToJobObject(hJob, pi.hProcess); // может fail, не критично
   }
@@ -592,7 +677,8 @@ void build_thread(std::wstring build_cmd, HWND main_hwnd) {
     g_metrics.clear();
   }
 
-  g_build_thread_exit_code = exit_code;
+  g_build_thread_exit_code=exit_code;
+  g_build_thread_done=true;
   PostMessageW(main_hwnd, WM_BUILD_DONE, exit_code, 0);
 }
 
