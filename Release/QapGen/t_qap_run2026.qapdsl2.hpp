@@ -143,7 +143,7 @@ t_qap_run_v3{
     inp_from_tab_name == from == inp_from == ifrom == inp_from_tn
   */
   t_qap_param_kw:i_qap_param{
-    string kw=any_str_from_vec(split("epilogue,epilog,out,out_tn,to,out_fs,to_fs,from_fs,clfrom_fs,clfrom,clfrom_tn,mode,from,inp_from,ifrom,inp_from_tn,cpplike_from_file_system,epilogue_from_tab_name,out_to_tab_name,out_to_file_system,inp_from_from_file_system,cpplike_from_tab_name,app_mode,inp_from_tab_name",","));
+    string kw=any_str_from_vec(split("with_tss,append,nots,epilogue,epilog,out,out_tn,to,out_fs,to_fs,from_fs,clfrom_fs,clfrom,clfrom_tn,mode,from,inp_from,ifrom,inp_from_tn,cpplike_from_file_system,epilogue_from_tab_name,out_to_tab_name,out_to_file_system,inp_from_from_file_system,cpplike_from_tab_name,app_mode,inp_from_tab_name",","));
     " "?
     t_string value;
     " "?

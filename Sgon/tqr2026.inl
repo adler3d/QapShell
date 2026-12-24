@@ -1,4 +1,4 @@
-// 478.091112 ms
+// 606.547109 ms
 struct t_qap_run_v3:public t_node_base{
   //===>>===i_str_item_visitor
   #define DEF_PRO_BLANK()
@@ -1186,8 +1186,8 @@ struct t_qap_run_v3:public t_node_base{
     bool go(i_dev&dev){
       t_fallback $(dev,"t_qap_run_v3::t_qap_param_kw",nullptr,this,__LINE__);
       auto&ok=$.ok;if(!ok)return ok;
-      static const auto g_static_var_0=QapStrFinder::fromArr(split("epilogue,epilog,out,out_tn,to,out_fs,to_fs,from_fs,clfrom_fs,clfrom,clfrom_tn,mode,from,inp_from,ifrom,inp_from_tn,cpplike_from_file_system,epilogue_from_tab_name,out_to_tab_name,out_to_file_system,inp_from_from_file_system,cpplike_from_tab_name,app_mode,inp_from_tab_name",","));
-      ok=dev.go_any_str_from_vec(kw,g_static_var_0);$(ok,",gen_dips(\"ef\")+\"acimot\"");
+      static const auto g_static_var_0=QapStrFinder::fromArr(split("with_tss,append,epilogue,epilog,out,out_tn,to,out_fs,to_fs,from_fs,clfrom_fs,clfrom,clfrom_tn,mode,from,inp_from,ifrom,inp_from_tn,cpplike_from_file_system,epilogue_from_tab_name,out_to_tab_name,out_to_file_system,inp_from_from_file_system,cpplike_from_tab_name,app_mode,inp_from_tab_name",","));
+      ok=dev.go_any_str_from_vec(kw,g_static_var_0);$(ok,",gen_dips(\"ef\")+\"acimotw\"");
       if(!ok)return ok;
       {bool ok=dev.go_auto($sep1);$(ok,"t_sep,\"\\t\\n\\r /\"");}
       ok=dev.go_auto(value);$(ok,"t_string,\"\\\"\"");
@@ -1211,7 +1211,7 @@ struct t_qap_run_v3:public t_node_base{
       auto&ok=$.ok;if(!ok)return ok;
       ok=dev.go_const(">:");$(ok,",\">\"");
       if(!ok)return ok;
-      ok=dev.go_auto(body);$(ok,"TAutoPtr<i_qap_param>,\"acefimot\"");
+      ok=dev.go_auto(body);$(ok,"TAutoPtr<i_qap_param>,\"acefimotw\"");
       if(!ok)return ok;
       return ok;
     }
@@ -1311,7 +1311,7 @@ void t_qap_run_v3::i_qap_param::t_poly_impl::load()
     F(t_qap_param_cpplike,"c"),
     F(t_qap_param_inp,"i"),
     F(t_qap_param_args,"a"),
-    F(t_qap_param_kw,"acefimot")
+    F(t_qap_param_kw,"acefimotw")
   };
   #undef F
   #include "poly_fast_impl.inl"
@@ -1424,16 +1424,16 @@ s%0a%20%20%20%20cpplike%5ffrom%5ftab%5fname%20%3d%3d%20clfrom%20%3d%3d%20clfrom%
 2f%2f%20%5blog%20or%20geom2i%5d%0a%20%20%20%20inp%5ffrom%5ftab%5fname%20%3d%3d%2
 0from%20%3d%3d%20inp%5ffrom%20%3d%3d%20ifrom%20%3d%3d%20inp%5ffrom%5ftn%0a%20%20
 %2a%2f%0a%20%20t%5fqap%5fparam%5fkw%3ai%5fqap%5fparam%7b%0a%20%20%20%20string%20
-kw%3dany%5fstr%5ffrom%5fvec%28split%28%22epilogue%2cepilog%2cout%2cout%5ftn%2cto
-%2cout%5ffs%2cto%5ffs%2cfrom%5ffs%2cclfrom%5ffs%2cclfrom%2cclfrom%5ftn%2cmode%2c
-from%2cinp%5ffrom%2cifrom%2cinp%5ffrom%5ftn%2ccpplike%5ffrom%5ffile%5fsystem%2ce
-pilogue%5ffrom%5ftab%5fname%2cout%5fto%5ftab%5fname%2cout%5fto%5ffile%5fsystem%2
-cinp%5ffrom%5ffrom%5ffile%5fsystem%2ccpplike%5ffrom%5ftab%5fname%2capp%5fmode%2c
-inp%5ffrom%5ftab%5fname%22%2c%22%2c%22%29%29%3b%0a%20%20%20%20%22%20%22%3f%0a%20
-%20%20%20t%5fstring%20value%3b%0a%20%20%20%20%22%20%22%3f%0a%20%20%7d%0a%20%20t%
-5fqap%5fparam%7b%0a%20%20%20%20%22%3e%3a%22%0a%20%20%20%20TAutoPtr%3ci%5fqap%5fp
-aram%3e%20body%3b%0a%20%20%7d%0a%20%20vector%3ct%5fqap%5fparam%3e%20arr%3b%0a%20
-%20%22%3e%3aqap%3arun%22%0a%20%20t%5fsep%20sep%3f%3b%0a%7d
+kw%3dany%5fstr%5ffrom%5fvec%28split%28%22with%5ftss%2cappend%2cepilogue%2cepilog
+%2cout%2cout%5ftn%2cto%2cout%5ffs%2cto%5ffs%2cfrom%5ffs%2cclfrom%5ffs%2cclfrom%2
+cclfrom%5ftn%2cmode%2cfrom%2cinp%5ffrom%2cifrom%2cinp%5ffrom%5ftn%2ccpplike%5ffr
+om%5ffile%5fsystem%2cepilogue%5ffrom%5ftab%5fname%2cout%5fto%5ftab%5fname%2cout%
+5fto%5ffile%5fsystem%2cinp%5ffrom%5ffrom%5ffile%5fsystem%2ccpplike%5ffrom%5ftab%
+5fname%2capp%5fmode%2cinp%5ffrom%5ftab%5fname%22%2c%22%2c%22%29%29%3b%0a%20%20%2
+0%20%22%20%22%3f%0a%20%20%20%20t%5fstring%20value%3b%0a%20%20%20%20%22%20%22%3f%
+0a%20%20%7d%0a%20%20t%5fqap%5fparam%7b%0a%20%20%20%20%22%3e%3a%22%0a%20%20%20%20
+TAutoPtr%3ci%5fqap%5fparam%3e%20body%3b%0a%20%20%7d%0a%20%20vector%3ct%5fqap%5fp
+aram%3e%20arr%3b%0a%20%20%22%3e%3aqap%3arun%22%0a%20%20t%5fsep%20sep%3f%3b%0a%7d
 */
 struct t_ast2json_conv:  t_qap_run_v3::i_str_item::i_visitor,
   t_qap_run_v3::i_char_item::i_visitor,

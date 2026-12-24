@@ -1,4 +1,4 @@
-// modified at 2026.12.24 15:46:44.500 by QapShellV32.exe
+// modified at 2026.12.24 16:02:39.740 by QapShellV32.exe
 //#define WHITE_THEME
 #ifdef WHITE_THEME
   #define FONT_COLOR 0xff000000
@@ -1433,6 +1433,11 @@ public:
           });
         }
       }
+      if(ctrl&&kb.OnDown(VK_F8)){
+        auto*pinp=w.get_tab(w.tab_name);
+        auto&s=pinp->editor.text;
+        s=join(split(s,"\r"),"");
+      }
       if(ctrl&&kb.OnDown(VK_F5)){
         w.eh_state=t_eh_state();
       }
@@ -1442,8 +1447,8 @@ public:
 
       if(!ctrl&&kb.OnDown(VK_F5))do{
         if(w.tab_name=="system"){
-          auto*pinp=w.get_tab(w.tab_name);
-          auto&s=pinp->editor.text;
+          auto*psrc=w.get_tab(w.tab_name);
+          auto&s=psrc->editor.text;
           auto m=get_last_message(s);
           if(m.body.size()&&m.body[0]=='>'&&m.body.find('\n')==string::npos){
             s+="\n---\n"+local_cur_date_str_v4()+" // system\n";
@@ -1463,7 +1468,7 @@ public:
                 break;
               }
               if(cmd==":restart"){
-                run_restart_self(pinp->editor.text);
+                run_restart_self(psrc->editor.text);
                 break;
               }
               cmd=join(split(cmd.substr(1),"%PID%"),to_string(GetCurrentProcessId()));
@@ -1477,10 +1482,11 @@ public:
         w.ed("out0");w.ed("out_asmlike");w.ed("out_iasm");
         bool fail=false;
         string inp_body;t_tab*pit=nullptr;t_tab*pot=nullptr;
-        auto*pinp=w.get_tab("inp");string cpplike;
+        auto*psrc=w.get_tab("inp");string cpplike;
         auto*pout=w.get_tab("out0");
         t_qap_run_v3_visitor qrv;
-        if(w.tab_name.substr(0,3)=="qap")if(auto*pcur=w.get_tab(w.tab_name)){
+        auto*pcur=w.get_tab(w.tab_name);
+        if(w.tab_name.substr(0,3)=="qap"){
           auto&s=pcur->editor.text;
           auto m=get_last_message(s);
           if(m.body.empty())break;
@@ -1563,9 +1569,9 @@ public:
         auto*piasm=w.get_tab("out_iasm");
         //auto*pout=w.get_tab("out0");
         string cpplike_ms,asmlike_ms;
-        if(pout&&pinp){
+        if(pout&&psrc){
           QapClock clock;
-          auto text=cpplike.size()?cpplike:pinp->editor.text;
+          auto text=cpplike.size()?cpplike:psrc->editor.text;
           TAutoPtr<t_simple_stat_lex::t_block_stat> block;
           auto r=load_obj_full_v2(block,text);
           if(!r.ok){
@@ -1644,9 +1650,16 @@ public:
               gvm.set_to_def();
               gvm.enabled=false;
               g_vm_mode=qrv.app_mode;
-              if(pot)pot->editor.text+="\n---\n"+local_cur_date_str_v4()+" // qap_run_v3\n";
+              if(pot&&qrv.append.empty())pot->editor.text.clear();
+              bool need_tss=qrv.with_tss.size();bool need_tss_at_cur=pcur&&qrv.nots.empty()&&pcur!=pot;
+              if(need_tss&&pot)pot->editor.text+="\n---\n"+local_cur_date_str_v4()+" // qap_run_v3\n";
+              if(need_tss_at_cur)pcur->editor.text+="\n---\n"+local_cur_date_str_v4()+" // qap_run_v3\n";
               gvm.vm_step(mpos,win.zDelta,gvm_kb,'O');g_vm_done=true;
-              if(pot)pot->editor.text+=string(qrv.out_to_tab_name.size()?gvm.vm_stdout:"")+"\n---\n"+local_cur_date_str_v4()+" // "+FToS(f5_clock.MS())+" ms\n";
+              if(need_tss_at_cur)pcur->editor.text+="\n---\n"+local_cur_date_str_v4()+" // "+FToS(f5_clock.MS())+" ms\n";
+              if(pot){
+                auto part=need_tss?"\n---\n"+local_cur_date_str_v4()+" // "+FToS(f5_clock.MS())+" ms\n":"";
+                pot->editor.text+=string(qrv.out_to_tab_name.size()?gvm.vm_stdout:"")+part;
+              }
               if(!qrv.out_to_file_system.empty()){
                 file_put_contents(qrv.out_to_file_system,gvm.vm_stdout);
               }

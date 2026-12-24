@@ -34,7 +34,10 @@ struct t_qap_run_v3_visitor:t_qap_run_v3,t_qap_run_v3::i_qap_param_visitor{
   string app_mode="log"; // [log or geom2i]
   bool app_mode_set = false;
   string inp_from_tab_name;
-  
+  string with_tss;
+  string append;
+  string nots;
+
   string err;
 /*
     приоритеты тут слева на право сделай на случай конфликтов:
@@ -63,11 +66,10 @@ struct t_qap_run_v3_visitor:t_qap_run_v3,t_qap_run_v3::i_qap_param_visitor{
     // Вспомогательная лямбда: присвоить поле по списку алиасов.
     // Возвращает true, если kw совпал с одним из алиасов.
     // Если поле уже заполнено — пишет конфликт в err.
-    auto assign = [&](string& field, const string& canonical,
-             std::initializer_list<const char*> aliases) -> bool {
+    auto assign = [&](string& field, const string& canonical,std::initializer_list<const char*> aliases,string def={}) -> bool {
       for (const char* a : aliases) {
         if (kw != a) continue;
-        if (!field.empty()) {
+        if (!field.empty()&&(field!=def&&def.size())) {
           err += canonical + ": conflict between '" + a +
               "' and already-set value (both map to the same field)\n";
         } else {
@@ -101,6 +103,9 @@ struct t_qap_run_v3_visitor:t_qap_run_v3,t_qap_run_v3::i_qap_param_visitor{
     if (assign(inp_from_tab_name, "inp_from_tab_name",
           {"inp_from_tab_name", "from", "inp_from", "ifrom", "inp_from_tn"})) return;
 
+    if (assign(with_tss, "with_tss", {"with_tss"})) return;
+    if (assign(append, "append", {"append"})) return;
+    if (assign(append, "nots", {"nots"})) return;
     // app_mode: default="log", но явное значение перезаписывает.
     // Повторное явное задание — конфликт.
     if (kw == "app_mode" || kw == "mode") {
