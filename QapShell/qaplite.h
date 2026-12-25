@@ -5613,7 +5613,7 @@ static void CreateFontMem(HWND hWnd,QapTexMem&Out,QapFontInfo&Info,const string&
     for(int y=0;y<cell;y++)for(int x=0;x<cell;x++)p[y*TexSize+x]=0xffffffff;
     for(int y=0;y<16;y++)for(int x=0;x<16;x++){
       auto ch=x+(15-y)*16;
-      if(ch==' ')continue;
+      if(ch==' '||160==ch)continue;
       for(int j=0;j<cell;j++)for(int i=0;i<cell;i++){
         auto&c=pix[x*cell+i+(y*cell+j)*TexSize];
         if(c.a)goto end;
