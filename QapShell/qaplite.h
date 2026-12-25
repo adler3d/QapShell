@@ -2436,7 +2436,6 @@ public:
       if(pDev)pDev->Resources.UnReg(this);
     };
   public:
-    QapD3DDev9*pDev;
     void Mount(OwnerClass*pOwner,QapD3DDev9*pDev)
     {
       QapAssert(pOwner);
@@ -2445,7 +2444,13 @@ public:
       this->pDev=pDev;
       if(pDev)pDev->Resources.Reg(this);
     }
+    void operator=(TDynamicResource&&ref){
+      this->pDev=ref.pDev;ref.pDev=0;
+      this->pOwner=ref.pOwner;ref.pOwner=0;
+      this->flag=ref.flag;ref.flag=false;
+    }
   public:
+    QapD3DDev9*pDev;
     OwnerClass*pOwner;
     bool flag;
     void OnLost()
@@ -3255,7 +3260,7 @@ public:
     this->W=std::move(Ref.W);
     this->H=std::move(Ref.H);
   }
-  QapTexMem Clone()
+  QapTexMem Clone()const
   {
     QapTexMem tmp;
     tmp=*this;
@@ -3773,6 +3778,20 @@ public:
     {
       this->pOwner=pOwner;
     }
+    void operator=(TDynamicResource&&ref)
+    {
+      /*
+      если наш девайс есть, то мы должны от него отключится.
+      а потом подключится к новому.
+      так же мы должны отключить ref
+      */
+      if(pDev)pDev->Resources.UnReg(this);
+      if(ref.pDev)ref.pDev->Resources.UnReg(&ref);
+      this->pDev=ref.pDev;ref.pDev=nullptr;
+      if(pDev)pDev->Resources.Reg(this);
+      this->pOwner=ref.pOwner;ref.pOwner=nullptr;
+      this->flag=ref.flag;ref.flag=false;
+    }
   public:
     TDynamicResource():pOwner(nullptr),flag(false),pDev(nullptr)
     {
@@ -3832,6 +3851,21 @@ public:
     (this->Tex)=(nullptr);
   }
 public:
+  QapTex(QapTex&&ref)
+  {
+    (this->W)=(ref.W);ref.W=0;
+    (this->H)=(ref.H);ref.H=0;
+    (this->DynRes)=std::move(ref.DynRes);
+    (this->Tex)=ref.Tex;ref.Tex=nullptr;
+  };
+  void operator=(QapTex&&ref)
+  {
+    Free();
+    (this->W)=(ref.W);ref.W=0;
+    (this->H)=(ref.H);ref.H=0;
+    (this->DynRes)=std::move(ref.DynRes);
+    (this->Tex)=ref.Tex;ref.Tex=nullptr;
+  };
   QapTex(const QapTex&)
   {
     QapDebugMsg("QapTex"" is noncopyable");
@@ -5473,6 +5507,7 @@ public:
 struct QapFontInfo{
   typedef vec2i vec2i_256[256];
   vec2i_256 Coords;
+  int TexSize;
   vec2i&operator[](int index){return Coords[index];}
   const vec2i&operator[](int index)const{return Coords[index];}
 };
@@ -5497,7 +5532,7 @@ struct QapBitmapInfo{
 static void CreateFontMem(HWND hWnd,QapTexMem&Out,QapFontInfo&Info,const string&Name,int Size,bool Bold,int TexSize,bool fixed_pitch)
 {
   Out.Free();
-  Out.Init(TexSize,TexSize);
+  Out.Init(TexSize,TexSize);Info.TexSize=TexSize;
   QapColor*pix=Out.get();
   {
     HDC DC=GetDC(hWnd);
@@ -5589,14 +5624,15 @@ public:
   }
   void operator=(TD3DGameBoxBuilder&&_Right)
   {
-    if(&_Right==this)return;
+    QapNoWay();
+    /*if(&_Right==this)return;
     {
     }
     this->win=std::move(_Right.win);
     this->D9=std::move(_Right.D9);
     this->D9Dev=std::move(_Right.D9Dev);
     this->qDev=std::move(_Right.qDev);
-    this->SleepMs=std::move(_Right.SleepMs);
+    this->SleepMs=std::move(_Right.SleepMs);*/
   }
 public:
 public:
@@ -5657,6 +5693,8 @@ public:
     DoDraw();
   }
 public:
+  virtual void init_fonts(){}
+  virtual void free_fonts(){}
   void init_d3d()
   {
     HWND hwnd=win.Form.WinPair.hWnd;
@@ -5703,6 +5741,7 @@ public:
       //Sleep(SleepMs);
       if(win.NeedClose)win.Runned=false;
     }
+    free_fonts();
   }
   void loop_th()
   {

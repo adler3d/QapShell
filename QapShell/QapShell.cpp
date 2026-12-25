@@ -33,7 +33,7 @@
 
 #include "QapLite.h"
 #include "TQapGameV2.inl"
-
+#include "QapFont.inl"
 bool g_vm_done;
 string g_vm_mode;
 string g_qap_poly_tool_config_path;
@@ -1238,6 +1238,20 @@ public:
   template<int N>void set_tab_name(const char(&next)[N]){return set_tab_name(string(next));}
 };
 
+QapFont NormFont;QapTexMem NormMem;
+QapFont BlurFont;//QapTexMem BlurMem;
+QapTex BlurFontTex;QapTex NormFontTex;
+void InitFonts(HWND Sys_HWND,QapDev&qDev,QapD3DDev9&Dev){
+  CreateFontMem(Sys_HWND,NormMem,NormFont.Info,"Consolas",16,false,512,true);
+  QapTexMem BlurMem=NormMem.Clone();
+  BlurMem.BlurTexture(4);
+  BlurFont=NormFont;
+  BlurFontTex=GenTextureMipMap(qDev,BlurMem);
+  NormFontTex=GenTextureMipMap(qDev,NormMem);
+  NormFontTex.MountDev(Dev);
+  BlurFontTex.MountDev(Dev);
+}
+
 class TGame:public TQapGameV2{
 public:
   #include "cam_code.inl"
@@ -1288,7 +1302,18 @@ public:
     //LoadKeyboardLayout((char*)0x4190419,KLF_ACTIVATE);
     PostMessage(win.Form.WinPair.hWnd,WM_INPUTLANGCHANGEREQUEST,0,0);
   }
-  void on_init(){need_init=false;set_to_def();kb_locale_hack();sys_load();need_init=false;}
+  void init_fonts()override{InitFonts(win.Form.WinPair.hWnd,qDev,D9Dev);}
+  void free_fonts()override{
+    auto unmount=[](QapTex::TDynamicResource&res){
+      if(res.pDev)res.pDev->Resources.UnReg(&res);
+      res.pDev=nullptr;
+    };
+    BlurFontTex.Free();
+    NormFontTex.Free();
+    unmount(BlurFontTex.DynRes);
+    unmount(NormFontTex.DynRes);
+  }
+  void on_init(){need_init=false;init_fonts();set_to_def();kb_locale_hack();sys_load();need_init=false;}
   void on_free(){sys_save();}
   void set_to_def()
   {
@@ -1761,6 +1786,9 @@ public:
       gvm.viewport=viewport;
       return gvm.DoPreDraw(mpos,win.zDelta,gvm_kb,qDev);
     }
+    NormFontTex.Bind(0);
+    qDev.SetColor(FONT_COLOR);
+    DrawQapText(qDev,NormFont,0.5,0.5,"FIRST text from DrawQapText in ^2QapShell");
     qDev.BindTex(0,nullptr);
     QapDev::BatchScope Scope(qDev);
     qDev.SetColor(FONT_COLOR);
