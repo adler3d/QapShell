@@ -1690,6 +1690,7 @@ public:
                   fail=true;
                   break;
                 }
+                cs2.src_line=ex;
                 cs2.use(*obj.get());
                 if(cs2.fails.size()){
                   text="asm_core_stage2::fails:"+cs2.fails+"\ninternal asm transform failed at line "+IToS(i)+". internal asm:"+out+"\n//asmlike:\n"+text;

@@ -336,9 +336,19 @@ struct t_asm_core:t_asmcpplike2016{
   t_asm_core(){init();}
   //------------------------------------------------------------------------------
   PRO_FUNCGEN_GETP_BY_FIELD(t_label,name2label,labels,const string&,name);
+  //unordered_map<string,int> name2label_v3;
   struct t_name2label_rv{t_label*p=0;int n=0;};
-  t_name2label_rv name2label_v2(const string&value){
+  t_name2label_rv name2label_v2(const std::string_view&value){
     t_name2label_rv rv;//p=nullptr;
+    /*auto it=name2label_v3.find(string(value));
+    if(it==name2label_v3.end()){
+      //name2label_v3[value]=
+      return rv;
+    }else{
+      rv.p=&labels[it->second];
+      rv.n++;
+      return rv;
+    }*/
     for(int i=0;i<labels.size();i++){
       auto&ex=labels[i];
       if(ex.name!=value)continue;
@@ -353,9 +363,11 @@ struct t_asm_core:t_asmcpplike2016{
   };
   void load_regs_and_cmds()
   {
-    cmds=split(file_get_contents("regs_and_cmds.txt"),"\n");
+    static const auto arr=split(file_get_contents("regs_and_cmds.txt"),"\n");
+    cmds=arr;
     QapAssert(cmds.size()>1);
     regs=split(cmds[0],",");
+    {int i=0;for(auto&ex:regs)reg_ids[ex]=to_string(i++);}
     QapPopFront(cmds);
   }
   //------------------------------------------------------------------------------ 
@@ -609,6 +621,121 @@ struct t_asm_core:t_asmcpplike2016{
     }
     return join(out,",");
   }
+  array<const string*,4> get_cmd_params_exprs_str_v2()const{
+    static const string zero="0";
+    auto&arr=cmd_params;
+    const auto n=arr.size();
+    QapAssert(n);
+    array<const string*,4> out={
+      &arr[0].expr,
+      n<2?&zero:&arr[1].expr,
+      n<3?&zero:&arr[2].expr,
+      n<4?&zero:&arr[3].expr
+    };
+    return out;
+  }
+  string norm(const string&cmd)
+  {
+    auto a=split(cmd,",");
+    if(a.size()>4){
+      fails+=cmd;
+      return "error happen: "+cmd;
+    }
+    a.resize(4);
+    for(int i=0;i<a.size();i++){
+      auto&ex=a[i];
+      ex=ex.empty()?"0":IToS(SToI(ex));
+    }
+    return join(a,",");
+  }
+  string get_cmd_params_exprs_str_v4() {
+    const auto& arr = cmd_params;
+    const size_t n = arr.size();
+    QapAssert(n > 0);
+
+    // ќценка размера с запасом под зап€тые и добивку нул€ми до 4 полей
+    size_t total_len = 16;
+    for (size_t i = 0; i < n; ++i) {
+      total_len += arr[i].expr.size() + 1;
+    }
+
+    string out;
+    out.reserve(total_len);
+
+    int fields = 0;
+    bool has_any_delim = false;
+
+    auto append_expr = [&](const string& s) -> bool {
+      const char* p = s.data();
+      const char* const end = p + s.size();
+      bool wrote_any = false;
+
+      while (p < end) {
+        // »щем ближайший '+' или ',' одним сканом
+        const char* q = p;
+        while (q < end && *q != '+' && *q != ',') {
+          ++q;
+        }
+        if (q > p) {
+          out.append(p, static_cast<size_t>(q - p));
+          wrote_any = true;
+        }
+        if (q == end) break;
+
+        has_any_delim = true;
+        if (*q == ',') {
+          ++fields;
+          if (fields >= 4) {
+            return false; // > 4 элементов Ч уходим в общий fallback/norm
+          }
+          out.push_back(',');
+        }
+        // '+' просто пропускаем (не копируем)
+        p = q + 1;
+      }
+
+      if (wrote_any) {
+        ++fields;
+      }
+      return true;
+    };
+
+    for (size_t i = 0; i < n; ++i) {
+      if (i > 0) {
+        if (fields >= 4) {
+          return norm(get_cmd_params_exprs_str());
+        }
+        out.push_back(',');
+      }
+      if (!append_expr(arr[i].expr)) {
+        return norm(get_cmd_params_exprs_str());
+      }
+    }
+
+    // ≈сли внутри было ',' и нужен строгий формат 4 чисел (как в norm),
+    // можно добить нул€ми до 4 полей; в обычном случае просто дописываем ",0"
+    while (fields < 4) {
+      out.append(",0", 2);
+      ++fields;
+    }
+
+    // ≈сли нужно сохранить точное поведение norm() при наличии зап€тых внутри expr:
+    // if (has_any_delim) return norm(out);
+    (void)has_any_delim;
+    return out;
+  }
+  string get_cmd_params_exprs_str_v3(){
+    auto&arr=cmd_params;
+    const auto n=arr.size();
+    QapAssert(n);
+    for(auto&ex:arr)if(string::npos!=ex.expr.find(",")||string::npos!=ex.expr.find("+")){
+      return norm(get_cmd_params_exprs_str());
+    }
+    string out=arr[0].expr;
+    if(n>=2)out+=","+arr[1].expr;else return out+",0,0,0";
+    if(n>=3)out+=","+arr[2].expr;else return out+",0,0";
+    if(n>=4)return ","+out+arr[3].expr;else return out+",0";
+  }
   string get_cmd_params_ast_str()const{
     vector<string> out;
     auto&arr=cmd_params;
@@ -680,7 +807,9 @@ public:
 public:
   //stage2
   vector<string> lines;
-  unordered_map<string,int> cmds_types;
+  unordered_map<string,string> cmds_types;
+  unordered_map<string,string> reg_ids;
+  std::string_view src_line;
   void update_cmds()
   {
     for(int i=0;i<cmds.size();i++)
@@ -710,7 +839,7 @@ public:
         #undef F
       }
       //qap_add_back(cmds_types)=join(params,",");
-      cmds_types[join(params,",")]=i;
+      cmds_types[join(params,",")]=to_string(i);
     }
   }
 };
@@ -735,11 +864,11 @@ struct t_asm_core_stage2:t_asm_core{
   }
   void use(t_char_param&ref){EstimateFuncIsNoImplForLexer(ref);}
   void use(t_str_param&ref){
-    auto lex=lex2str(ref);
+    auto lex=this->src_line.substr(ref.beg,ref.end-ref.beg);//lex2str(ref);
     auto r=name2label_v2(lex);
     if(r.n!=1){
       //QapDebugMsg("not found(but found "+IToS(r.n)+" times) unique label with name: "+lex);
-      fails+="not found(but found "+IToS(r.n)+" times) unique label with name: "+lex+"\n";
+      fails+="not found(but found "+IToS(r.n)+" times) unique label with name: "+string(lex)+"\n";
       return;
     }
     qap_add_back(cmd_params).set("int","raw",IToS(r.p->pos));
@@ -774,22 +903,15 @@ struct t_asm_core_stage2:t_asm_core{
     }
     auto cmdt=get_cmd_params_ast_str();
     cmd_params[0].expr=cmdt2id(cmdt);
-    auto str_cmd=get_cmd_params_exprs_str();
-    qap_add_back(lines)=norm(str_cmd);
-  }
-  string norm(const string&cmd)
-  {
-    auto a=split(cmd,",");
-    if(a.size()>4){
-      fails+=cmd;
-      return "error happen: "+cmd;
-    }
-    a.resize(4);
-    for(int i=0;i<a.size();i++){
-      auto&ex=a[i];
-      ex=ex.empty()?"0":IToS(SToI(ex));
-    }
-    return join(a,",");
+    /*if(get_cmd_params_exprs_str_v4()!=norm(get_cmd_params_exprs_str())){
+      QapNoWay();for(;;);
+    }*/
+    qap_add_back(lines)=get_cmd_params_exprs_str_v4();
+    //auto str_cmd=get_cmd_params_exprs_str_v3();
+    /*if(norm_fast(str_cmd)!=norm(str_cmd)){
+      QapNoWay();for(;;);
+    }*/
+    //qap_add_back(lines)=norm_fast_v2(str_cmd);
   }
   string cmdt2id(const string&t)const{
     auto it=cmds_types.find(t);
@@ -799,9 +921,97 @@ struct t_asm_core_stage2:t_asm_core{
     //auto v=qap_find_str(cmds_types,t);
     //bool is_single=v.size()==1;
     //QapAssert(is_single);
-    return IToS(it->second);
+    return it->second;
   }
-  string reg2id(const string&reg)const{
+
+  /*int reg2id_int(const string& reg) const {
+    auto it = reg_ids.find(reg);
+    return (it == reg_ids.end()) ? -1 : it->second;
+  }*/
+  const string&reg2id(const string& reg) const {
+    static string minus_one="-1";
+    //static vector<string> arr;
+    //arr.push_back(reg);
+    auto it = reg_ids.find(reg);
+    auto&rv=(it == reg_ids.end()) ? minus_one : it->second;
+    /*if(reg2id_orig(reg)!=rv){
+      QapNoWay();for(;;);
+    }*/
+    return rv;
+  }
+
+  static inline bool fast_atoi_sv(const std::string_view sv, int& out) noexcept {
+    const char* p = sv.data();
+    const char* const end = p + sv.size();
+    if (p == end) return false;
+
+    int sign = 1;
+    if (*p == '-') {
+      sign = -1;
+      ++p;
+    } else if (*p == '+') {
+      ++p;
+    }
+    if (p == end) return false;
+
+    // –аботаем в uint32_t, чтобы аккуратно дот€нуть до INT_MIN (-2147483648)
+    uint32_t acc = 0;
+    const uint32_t limit = (sign < 0) ? 2147483648u : 2147483647u;
+    const uint32_t cutoff = limit / 10u;
+    const uint32_t cutlim = limit % 10u;
+
+    for (; p != end; ++p) {
+      const unsigned d = static_cast<unsigned>(*p) - '0';
+      if (d > 9u) return false;
+      if (acc > cutoff || (acc == cutoff && d > cutlim)) return false;
+      acc = acc * 10u + d;
+    }
+
+    out = (sign < 0) ? -static_cast<int>(acc) : static_cast<int>(acc);
+    return true;
+  }
+  string norm_fast_v2(const std::array<const string*,4>&cmd) {
+    int a;fast_atoi_sv(*cmd[0],a);
+    int b;fast_atoi_sv(*cmd[1],b);
+    int c;fast_atoi_sv(*cmd[2],c);
+    int d;fast_atoi_sv(*cmd[3],d);
+    /*int idx = 0;
+    size_t start = 0;
+    for (size_t i = 0; i <= cmd.size() && idx < 4; ++i) {
+      if (i == cmd.size() || cmd[i] == ',') {
+        if(i>start)fast_atoi_sv(cmd.substr(start,i-start),v[idx]); // или from_chars
+        ++idx;
+        start = i + 1;
+      }
+    }
+    if (idx == 4 && start < cmd.size()) {
+      fails += cmd;
+      return "error happen: " + string(cmd);
+    }*/
+    char buf[128];
+    snprintf(buf, sizeof(buf), "%d,%d,%d,%d", a,b,c,d);
+    return string(buf);
+  }
+  string norm_fast(const std::string_view& cmd) {
+    int v[4] = {0, 0, 0, 0};
+    int idx = 0;
+    size_t start = 0;
+    for (size_t i = 0; i <= cmd.size() && idx < 4; ++i) {
+      if (i == cmd.size() || cmd[i] == ',') {
+        if(i>start)fast_atoi_sv(cmd.substr(start,i-start),v[idx]); // или from_chars
+        ++idx;
+        start = i + 1;
+      }
+    }
+    if (idx == 4 && start < cmd.size()) {
+      fails += cmd;
+      return "error happen: " + string(cmd);
+    }
+    char buf[128];
+    snprintf(buf, sizeof(buf), "%d,%d,%d,%d", v[0], v[1], v[2], v[3]);
+    return string(buf);
+  }
+  string reg2id_orig(const string&reg)const{
     auto v=qap_find_str(regs,reg);
     bool is_reg=v.size()==1;
     //QapAssert(is_reg);
