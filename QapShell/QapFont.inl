@@ -118,8 +118,167 @@ struct QapFont2
 #endif
 #if(1)
 #ifdef _WIN32
+QapTex GenFontMipMap(
+  QapDev& qDev,
+  const QapTexMem& InpTex,
+  int MaxLevelCount = 16,
+  bool inv_y = false,
+  int SolidLevel = 3
+)
+{
+  if (!InpTex) return {};
+
+  auto Tex = InpTex;
+  if (inv_y) Tex.InvertY();
+
+  const int W = Tex.W;
+  const int H = Tex.H;
+
+  if (W != H || W % 16 != 0) return {};
+
+  int cell = W / 16;
+  if ((cell & (cell - 1)) != 0) return {};
+
+  int levels = 1;
+  for (int s = cell; s > 1; s /= 2) levels++;
+
+  levels = min(levels, MaxLevelCount);
+  levels = min(levels, 16);
+
+  IDirect3DTexture9* tex = nullptr;
+
+  HRESULT hr = qDev.pDev->CreateTexture(
+    W, H, levels, 0,
+    D3DFMT_A8R8G8B8,
+    D3DPOOL_MANAGED,
+    &tex, nullptr
+  );
+
+  if (FAILED(hr) || !tex) return {};
+
+  struct Pixel
+  {
+    uchar B, G, R, A;
+  };
+
+  D3DLOCKED_RECT rect[16] = {};
+
+  for (int k = 0; k < levels; k++)
+  {
+    if (FAILED(tex->LockRect(k, &rect[k], nullptr, 0)))
+    {
+      for (int j = 0; j < k; j++)
+        tex->UnlockRect(j);
+
+      tex->Release();
+      return {};
+    }
+  }
+
+  // ”ровень 0: исходный атлас.
+  {
+    auto* dst = (uchar*)rect[0].pBits;
+    auto* src = (const uchar*)Tex.Arr.Mem.ptr;
+
+    for (int y = 0; y < H; y++)
+    {
+      memcpy(
+        dst + y * rect[0].Pitch,
+        src + y * W * 4,
+        W * 4
+      );
+    }
+  }
+
+  int prevCell = cell;
+
+  for (int k = 1; k < levels; k++)
+  {
+    const int size = prevCell / 2;
+    const bool solid = k >= SolidLevel;
+
+    auto* src = (Pixel*)rect[k-1].pBits;
+    auto* dst = (Pixel*)rect[k].pBits;
+
+    const int srcPitch = rect[k-1].Pitch / 4;
+    const int dstPitch = rect[k].Pitch / 4;
+
+    for (int cy = 0; cy < 16; cy++)
+    for (int cx = 0; cx < 16; cx++)
+    {
+      const int ox = cx * size;
+      const int oy = cy * size;
+
+      if (solid)
+      {
+        bool occupied = false;
+
+        // ѕровер€ем всю исходную €чейку.
+        for (int y = 0; y < prevCell && !occupied; y++)
+        for (int x = 0; x < prevCell; x++)
+        {
+          if (src[
+            cx * prevCell + x +
+            (cy * prevCell + y) * srcPitch
+          ].A)
+          {
+            occupied = true;
+            break;
+          }
+        }
+
+        Pixel color = {255,255,255,255};
+        if (!occupied) color = {255,255,255,0};
+
+        for (int y = 0; y < size; y++)
+        for (int x = 0; x < size; x++)
+        {
+          dst[ox+x+(oy+y)*dstPitch] = color;
+        }
+      }
+      else
+      {
+        // ќбычное усреднение 2x2 внутри €чейки.
+        for (int y = 0; y < size; y++)
+        for (int x = 0; x < size; x++)
+        {
+          const int sx = cx * prevCell + x * 2;
+          const int sy = cy * prevCell + y * 2;
+
+          int alpha = 0;
+
+          for (int dy = 0; dy < 2; dy++)
+          for (int dx = 0; dx < 2; dx++)
+          {
+            alpha += src[
+              sx+dx+(sy+dy)*srcPitch
+            ].A;
+          }
+
+          alpha = (alpha + 2) / 4;
+
+          dst[ox+x+(oy+y)*dstPitch] =
+            Pixel{255,255,255,(uchar)alpha};
+        }
+      }
+    }
+
+    prevCell = size;
+  }
+
+  for (int k = 0; k < levels; k++)
+    tex->UnlockRect(k);
+
+  QapTex out;
+  out.W = W;
+  out.H = H;
+  out.Tex = tex;
+
+  return out;
+}
 QapTex GenTextureMipMap(QapDev&qDev,const QapTexMem&InpTex,int MaxLevelCount=16,bool inv_y=false)//only D3DFMT_A8R8G8B8
 {
+  return GenFontMipMap(qDev,InpTex,16,false,3);
   if(!InpTex)return {};
   auto Tex=InpTex;if(inv_y)Tex.InvertY();
   auto&W=Tex.W;auto&H=Tex.H;auto*pBits=(const QapColor*)Tex.Arr.Mem.ptr;
