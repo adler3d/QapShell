@@ -794,6 +794,7 @@ public:
     return O;
   }
 };
+struct t_inv_y{QapColor*p;int w,h;__forceinline QapColor&operator[](int i){return p[i%w+(h-1-i/w)*w];}};
 struct vec3d{
 public:
   real x,y,z;
@@ -2281,11 +2282,11 @@ public:
     pDev->SetRenderState(D3DRS_LIGHTING,false);
     pDev->SetRenderState(D3DRS_ZENABLE,false);
     pDev->SetRenderState(D3DRS_CULLMODE,D3DCULL_NONE);
-    pDev->SetSamplerState(0,D3DSAMP_MAGFILTER,D3DTEXF_LINEAR);
-    pDev->SetSamplerState(0,D3DSAMP_MINFILTER,D3DTEXF_LINEAR);
+    pDev->SetSamplerState(0,D3DSAMP_MAGFILTER,D3DTEXF_POINT);//D3DTEXF_LINEAR
+    pDev->SetSamplerState(0,D3DSAMP_MINFILTER,D3DTEXF_POINT);//D3DTEXF_LINEAR
     pDev->SetSamplerState(0,D3DSAMP_ADDRESSU,D3DTADDRESS_WRAP);
     pDev->SetSamplerState(0,D3DSAMP_ADDRESSV,D3DTADDRESS_WRAP);
-    pDev->SetSamplerState(0,D3DSAMP_MIPFILTER,D3DTEXF_LINEAR);
+    pDev->SetSamplerState(0,D3DSAMP_MIPFILTER,D3DTEXF_POINT);//D3DTEXF_LINEAR
   }
 public:
   bool BeginScene()
@@ -2828,6 +2829,29 @@ public:
     auto id=AddVertex(tmp);
     return id;
   }
+  inline int AddVertex0(float x,float y,const QapColor&c)
+  {
+    QapDev::Ver tmp;
+    tmp.x=x;
+    tmp.y=y;
+    tmp.z=0;
+    tmp.color=c;
+    tmp.tu=0.03125f;
+    tmp.tv=0.96875f;
+    auto id=AddVertex(tmp);
+    return id;
+  }
+  inline int AddVertex0(const vec2f&pos,const QapColor&c)
+  {
+    QapDev::Ver tmp;
+    tmp.get_pos()=pos;
+    tmp.z=0;
+    tmp.color=c;
+    tmp.tu=0.03125f;
+    tmp.tv=0.96875f;
+    auto id=AddVertex(tmp);
+    return id;
+  }
   inline int AddVertex(const vec2f&pos,const QapColor&c,float u,float v)
   {
     QapDev::Ver tmp;
@@ -2925,6 +2949,26 @@ public:
   void DrawQuadWithHalfPixelOffset(const vec2i&p,int w,int h)
   {
     DrawQuadWithHalfPixelOffset(p.x,p.y,w,h);
+  }
+  void DrawQuad0(vec2f p,float w,float h)
+  {  
+    DrawQuad0(p.x,p.y,w,h);
+  }
+  void DrawQuad0(float x,float y,float w,float h)
+  {  
+    BatchScope Scope(*this);
+    {
+      #define F(X,Y){AddVertex0(x+(X)*w,y+(Y)*h,color);}
+      vec2d O(x,y);
+      int n=VPos;
+      F(-0.5f,-0.5f);
+      F(+0.5f,-0.5f);
+      F(+0.5f,+0.5f);
+      F(-0.5f,+0.5f); 
+      AddTris(n+1,n+0,n+3);
+      AddTris(n+3,n+2,n+1);
+      #undef F
+    }
   }
   void DrawQuad(float x,float y,float w,float h)
   {  
@@ -5552,7 +5596,7 @@ static void CreateFontMem(HWND hWnd,QapTexMem&Out,QapFontInfo&Info,const string&
           SetTextColor(MDC,0xFFFFFF);
           for(int i=0;i<256;i++)TextOutA(MDC,i%16*(TexSize/16),i/16*(TexSize/16),(LPCSTR)&i,1);
           {QapBitmapInfo QBI(TexSize,TexSize);GetDIBits(MDC,BMP,0,TexSize,pix,&QBI.BI,DIB_RGB_COLORS);}
-          for(int i=0;i<TexSize*TexSize;i++){pix[i].a=pix[i].r;pix[i].r=255;pix[i].g=255;pix[i].b=255;}
+          for(int i=0;i<TexSize*TexSize;i++){auto&c=pix[i];c=QapColor(c.r,255,255,255);}
           for(int i=0;i<256;i++){SIZE cs;GetTextExtentPoint32A(MDC,(LPCSTR)&i,1,&cs);Info.Coords[i]=vec2i(cs.cx,cs.cy);}
           DeleteObject(BMP);
         }
@@ -5562,7 +5606,27 @@ static void CreateFontMem(HWND hWnd,QapTexMem&Out,QapFontInfo&Info,const string&
     }
     ReleaseDC(hWnd,DC);
   }
-  Out.InvertY();
+  //Out.InvertY();
+  {
+    t_inv_y p{pix,TexSize,TexSize};
+    const int cell=TexSize/16;
+    for(int y=0;y<cell;y++)for(int x=0;x<cell;x++)p[y*TexSize+x]=0xffffffff;
+    for(int y=0;y<16;y++)for(int x=0;x<16;x++){
+      auto ch=x+(15-y)*16;
+      if(ch==' ')continue;
+      for(int j=0;j<cell;j++)for(int i=0;i<cell;i++){
+        auto&c=pix[x*cell+i+(y*cell+j)*TexSize];
+        if(c.a)goto end;
+      }
+      {
+        QapColor c=ch=='\t'?0xff00ff00:0xffff0000;
+        for(int j=0;j<cell;j++)for(int i=0;i<cell;i++){
+          pix[x*cell+i+(y*cell+j)*TexSize]=c;
+        }
+      }
+      end:;
+    }
+  }
 }
 class QapClock
 {
@@ -5824,7 +5888,8 @@ public:
           auto size=info.Coords[c];
           auto p=vec2i(c%16,c/16);
           int n=out.W/16;
-          auto s=out.Arr.get();
+          t_inv_y s{out.Arr.get(),out.W,out.H};
+          //auto s=out.Arr.get();
           auto buffx=cinfo.arr;
           auto buffy=cinfo.arr;
           //if(use_x)
@@ -5909,7 +5974,7 @@ public:
         if(ex.ps<0)ex.make_geom(ps);
         if(ex.ps==ps)
         {
-          qDev.DrawGeomWithOffset(ex.geom,offset);
+          qDev.DrawGeomWithOffset0(ex.geom,offset);
         }
         if(ex.ps!=ps)
         {
@@ -5920,7 +5985,7 @@ public:
             auto p=vec2d(ex.p.x,-ex.p.y)*ps+(vec2d(ex.s)-vec2d(1,1))*ps*0.5;
             auto sx=ps*ex.s.x;
             auto sy=ps*ex.s.y;
-            qDev.DrawQuad(offset+p,sx,sy);
+            qDev.DrawQuad0(offset+p,sx,sy);
           }
         }
         offset.x+=size.x*ps;

@@ -126,7 +126,27 @@ void DrawGeomWithOffset(t_geom&geom,const vec2d&pos)
     //auto&v=qDev.AddVertexRaw();
     //v.get_pos()=pos+ex;
     //v.color=qDev.color;
-    qDev.AddVertex(pos+ex,qDev.color,0,0);
+    qDev.AddVertex(pos+ex,qDev.color,0.0f,0.0f);
+  }
+  QapAssert(0==geom.IA.size()%3);
+  auto&IA=geom.IA;
+  for(int i=0;i<IA.size();i+=3)
+  {
+    auto&a=IA[i+0];
+    auto&b=IA[i+1];
+    auto&c=IA[i+2];
+    qDev.AddTris(vpos+a,vpos+b,vpos+c);
+  }
+}
+void DrawGeomWithOffset0(t_geom&geom,const vec2d&pos)
+{
+  auto&qDev=*this;
+  QapDev::BatchScope Scope(qDev);
+  auto vpos=qDev.VPos;
+  for(int i=0;i<geom.VA.size();i++)
+  {
+    auto&ex=geom.VA[i];
+    qDev.AddVertex0(pos+ex,qDev.color);
   }
   QapAssert(0==geom.IA.size()%3);
   auto&IA=geom.IA;

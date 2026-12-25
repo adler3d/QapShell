@@ -991,9 +991,10 @@ public:
             if(i==yselend){end=std::min<real>(ex.size(),xselend);}
             auto q=(end-beg);
             qDev.color=TSEL_COLOR;
-            qDev.DrawQuad(vec2d(e.x+csx*(beg+q*0.5),y-e.cs.y*0.5),vec2d(q*csx,e.cs.y));
+            qDev.DrawQuad0(e.x+csx*(beg+q*0.5),y-e.cs.y*0.5,q*csx,e.cs.y);
           }
         }else{
+          //goto inc_y;
           qDev.color=FONT_COLOR;
           bool prev_is_sep=true;
           auto func=[&](const std::string_view&text,size_t&i,uchar uc,vec2i&offset){
@@ -1121,7 +1122,7 @@ public:
           };
           //TQapGameV2::qap_text::draw_v2(qDev,vec2i(e.x,y),ex,e.cellsize,func);
           DrawNormalText_v2(qDev,NormFont,vec2i{e.x,int(y)},ex,func);
-        }
+        }inc_y:
         y-=dy;
       }
       if(arr.empty())y-=dy;

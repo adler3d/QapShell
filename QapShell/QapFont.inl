@@ -118,7 +118,7 @@ struct QapFont2
 #endif
 #if(1)
 #ifdef _WIN32
-QapTex GenTextureMipMap(QapDev&qDev,const QapTexMem&InpTex,int MaxLevelCount=16,bool inv_y=true)//only D3DFMT_A8R8G8B8
+QapTex GenTextureMipMap(QapDev&qDev,const QapTexMem&InpTex,int MaxLevelCount=16,bool inv_y=false)//only D3DFMT_A8R8G8B8
 {
   if(!InpTex)return {};
   auto Tex=InpTex;if(inv_y)Tex.InvertY();
