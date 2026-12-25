@@ -942,11 +942,16 @@ public:
     for(auto&ex:split(s,","))if(!qap_add_unique_str(buf,ex))QapDebugMsg("dublicate keyword: "+ex);
     return buf;
   };
+  static QapStrFinder&get_qsf_for_kws(){
+    static auto&qsf=QapStrFinder::fromArr(get_list_of_kws());
+    return qsf;
+  }
   static void draw(QapDev&qDev,t_editor_v0&e,real ybeg,real yend,vec2d mpos,string&msg){
     static CharMask cm_nums(gen_dips("09")+".");
     static CharMask cm_seps("<>(){}[];,.=?:^&!~%*/+-` \t\n\\#\"'");
     static CharMask cm_rus(gen_dips("Àßàÿ")+"¸¨");
-    static auto kws=get_list_of_kws();
+    static const auto&kws=get_list_of_kws();
+    static const auto&qsf=get_qsf_for_kws();
     qDev.color=FONT_COLOR;
     bool sel=e.selbeg!=e.caret;
     auto be=t_editor_v0::reorder(e.selbeg,e.caret);
@@ -1055,7 +1060,71 @@ public:
               bool sep=cm_seps[p];
               if(!sep)return true;
             }
-            for(auto&kw:kws){
+            /*
+    auto&body=ref; auto&tool=arr; auto&lines=tool.lines;
+    auto n=mem.size();
+    if(pos>=n)return false;
+    const auto*p=&mem[pos];
+    auto e=p+n;
+    int state=0;
+    int last_pos=-1;
+    for(;p<e;p++)
+    {
+      auto c=*p;
+      auto&ex=lines[state].cmds[c];
+      state=ex.next_line;
+      if(ex.last_pos!=-1)last_pos=ex.last_pos;
+      if(state!=-1)continue;
+      if(last_pos==-1)return false;
+      body=mem.substr(pos,last_pos);
+      pos+=body.size();
+      return true;
+    }
+    QapAssert(state>=0);
+    if(last_pos==-1)return false;
+    body=mem.substr(pos,last_pos);
+    pos+=body.size();
+    return !body.empty();
+            */
+            string kw;
+            auto&tool=qsf;auto&mem=text;
+            auto&lines=tool.lines;
+            auto pos=i;
+            const auto*p=(uchar*)&mem[pos];
+            auto n=text.size();
+            if(pos>=n)return false;
+            auto&E=e;
+            auto e=p+n;
+            int state=0;
+            int last_pos=-1;
+            for(;p<e;p++){
+              auto c=*p;
+              auto&ex=lines[state].cmds[c];
+              state=ex.next_line;
+              if(ex.last_pos!=-1)last_pos=ex.last_pos;
+              if(state!=-1)continue;
+              if(last_pos==-1)return true;
+              kw=mem.substr(pos,last_pos);
+              pos+=kw.size();
+              if(pos<n){
+                if(cm_seps[(uchar)mem[pos]]){
+                  goto do_draw;
+                  return false;
+                }
+                return true;
+              }
+              goto do_draw;
+            }
+            QapAssert(state>=0);
+            if(last_pos==-1)return true;
+            kw=mem.substr(pos,last_pos);
+            do_draw:
+            qDev.color=KWDS_COLOR;
+            offset=TQapGameV2::qap_text::draw(qDev,offset,kw,E.cellsize);
+            i+=kw.size();
+            i--;
+            return false;
+            /*for(auto&kw:kws){
               if(text.substr(i,kw.size())==kw){
                 auto next=i+kw.size();
                 if(next<text.size())if(!cm_seps[(uchar)text[next]])continue;
@@ -1065,7 +1134,7 @@ public:
                 i--;
                 return false;
               }
-            }
+            }*/
             return true;
           };
           TQapGameV2::qap_text::draw_v2(qDev,vec2i(e.x,y),ex,e.cellsize,func);
@@ -1434,9 +1503,13 @@ public:
         }
       }
       if(ctrl&&kb.OnDown(VK_F8)){
-        auto*pinp=w.get_tab(w.tab_name);
-        auto&s=pinp->editor.text;
+        auto&s=get_ed().text;
         s=join(split(s,"\r"),"");
+      }
+      if(ctrl&&kb.OnDown(VK_F7)){
+        auto&e=get_ed();
+        auto str=join(split(string(e.get_seltext()),"\\"),"/");
+        e.putstr(str);
       }
       if(ctrl&&kb.OnDown(VK_F5)){
         w.eh_state=t_eh_state();
