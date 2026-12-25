@@ -1060,32 +1060,6 @@ public:
               bool sep=cm_seps[p];
               if(!sep)return true;
             }
-            /*
-    auto&body=ref; auto&tool=arr; auto&lines=tool.lines;
-    auto n=mem.size();
-    if(pos>=n)return false;
-    const auto*p=&mem[pos];
-    auto e=p+n;
-    int state=0;
-    int last_pos=-1;
-    for(;p<e;p++)
-    {
-      auto c=*p;
-      auto&ex=lines[state].cmds[c];
-      state=ex.next_line;
-      if(ex.last_pos!=-1)last_pos=ex.last_pos;
-      if(state!=-1)continue;
-      if(last_pos==-1)return false;
-      body=mem.substr(pos,last_pos);
-      pos+=body.size();
-      return true;
-    }
-    QapAssert(state>=0);
-    if(last_pos==-1)return false;
-    body=mem.substr(pos,last_pos);
-    pos+=body.size();
-    return !body.empty();
-            */
             string kw;
             auto&tool=qsf;auto&mem=text;
             auto&lines=tool.lines;
@@ -1124,18 +1098,6 @@ public:
             i+=kw.size();
             i--;
             return false;
-            /*for(auto&kw:kws){
-              if(text.substr(i,kw.size())==kw){
-                auto next=i+kw.size();
-                if(next<text.size())if(!cm_seps[(uchar)text[next]])continue;
-                qDev.color=KWDS_COLOR;
-                offset=TQapGameV2::qap_text::draw(qDev,offset,kw,e.cellsize);
-                i+=kw.size();
-                i--;
-                return false;
-              }
-            }*/
-            return true;
           };
           TQapGameV2::qap_text::draw_v2(qDev,vec2i(e.x,y),ex,e.cellsize,func);
         }
