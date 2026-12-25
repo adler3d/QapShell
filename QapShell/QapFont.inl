@@ -253,21 +253,87 @@ void DrawQapText(QapDev&qDev,QapFont2&Font,float X,float Y,const string&Text)
         float s=((float)(I%16))/16,t=((float)(I/16))/16;
         float cx=(float)Font.Info[I].x,cy=(float)Font.Info[I].y,ts=(float)Font.Info.TexSize;
         #define F(var,x,y,z,color,u,v)int var=qDev.AddVertex(QapDev::Ver(X+x,Y+y,color,u,v));
-          F(A,xp+0,-cy,0,qDev.GetColor(),s,1-t-cy/ts);
-          F(B,xp+cx,-cy,0,qDev.GetColor(),s+cx/ts,1-t-cy/ts);
-          F(C,xp+cx,0,0,qDev.GetColor(),s+cx/ts,1-t);
-          F(D,xp+0,0,0,qDev.GetColor(),s,1-t);
+          F(A,xp+0,-cy,0,qDev.color,s,1-t-cy/ts);
+          F(B,xp+cx,-cy,0,qDev.color,s+cx/ts,1-t-cy/ts);
+          F(C,xp+cx,0,0,qDev.color,s+cx/ts,1-t);
+          F(D,xp+0,0,0,qDev.color,s,1-t);
         #undef F
         qDev.AddTris(A,B,C);
         qDev.AddTris(C,D,A);
         xp+=cx; QuadCount++; i++; continue;
       };
       i++; if(i>(int)Text.length())continue;
-      if((Text[i]>='0')&&(Text[i]<='9')){qDev.SetColor(CT[Text[i]-'0']); i++; continue;};
-      if((Text[i]>='A')&&(Text[i]<='F')){qDev.SetColor(CT[Text[i]-'A'+10]); i++; continue;};
+      if((Text[i]>='0')&&(Text[i]<='9')){qDev.color=CT[Text[i]-'0']; i++; continue;};
+      if((Text[i]>='A')&&(Text[i]<='F')){qDev.color=CT[Text[i]-'A'+10]; i++; continue;};
     }
   };
   if(_4it)qDev.EndBatch();
+}
+vec2i DrawNormalText(QapDev&qDev,QapFont2&Font,int Xi,int Yi,const std::string_view&Text)
+{
+  float X=Xi+0.5;
+  float Y=Yi+0.5;
+  bool _4it=!qDev.IsBatching();
+  if(_4it)qDev.BeginBatch();
+  int QuadCount=0;
+  int VPos=qDev.GetVPos();
+  float xp=0; int i=0;
+  while(i<(int)Text.length())
+  {
+    int I=(uchar)Text[i];
+    float s=((float)(I%16))/16,t=((float)(I/16))/16;
+    float cx=(float)Font.Info[I].x,cy=(float)Font.Info[I].y,ts=(float)Font.Info.TexSize;
+    #define F(var,x,y,z,color,u,v)int var=qDev.AddVertex(QapDev::Ver(X+x,Y+y,color,u,v));
+      F(A,xp+0,-cy,0,qDev.color,s,1-t-cy/ts);
+      F(B,xp+cx,-cy,0,qDev.color,s+cx/ts,1-t-cy/ts);
+      F(C,xp+cx,0,0,qDev.color,s+cx/ts,1-t);
+      F(D,xp+0,0,0,qDev.color,s,1-t);
+    #undef F
+    qDev.AddTris(A,B,C);
+    qDev.AddTris(C,D,A);
+    xp+=cx; QuadCount++; i++;
+    continue;
+  }
+  if(_4it)qDev.EndBatch();
+  return vec2i{int(X+xp-0.5),Yi};
+}
+template<class FUNC>
+static vec2i DrawNormalText_v2(QapDev&qDev,QapFont2&Font,const vec2i&pos,const std::string_view&text,FUNC&&func)
+{
+  auto&mem=TD3DGameBoxBuilder::qap_text::get_mem(qDev.DynRes.pDev->PresParams.pp.hDeviceWindow);
+  QapFontInfo&info=mem.info;
+  vector<TD3DGameBoxBuilder::qap_text::t_simbol>&arr=mem.arr;
+  //auto cell_size=16;
+  //auto ps=cell_size*0.125*0.5;
+  auto offset=pos;
+  for(size_t i=0;i<text.size();i++)
+  {
+    unsigned char c=text[i];
+    if(!func(text,i,c,offset))continue;
+    auto size=info.Coords[c];
+    offset=DrawNormalText(qDev,Font,offset.x,offset.y,text.substr(i,1));
+    /*
+    auto&ex=arr[c];
+    if(ex.ps<0)ex.make_geom(ps);
+    if(ex.ps==ps)
+    {
+      qDev.DrawGeomWithOffset(ex.geom,offset);
+    }
+    if(ex.ps!=ps)
+    {
+      auto&quads=ex.arr;
+      for(int j=0;j<quads.size();j++)
+      {
+        auto&ex=quads[j];
+        auto p=vec2d(ex.p.x,-ex.p.y)*ps+(vec2d(ex.s)-vec2d(1,1))*ps*0.5;
+        auto sx=ps*ex.s.x;
+        auto sy=ps*ex.s.y;
+        qDev.DrawQuad(offset+p,sx,sy);
+      }
+    }*/
+    //offset.x+=size.x*ps;
+  }
+  return offset;
 }
 string Q3TextToNormal(const string&Text)
 {
@@ -295,6 +361,18 @@ int GetQ3TextLength(const QapFont2 &Font,const string &Text)
     i++; if(i>(int)Text.size())continue;
     if((Text[i]>='0')&&(Text[i]<='9')){i++; continue;};
     if((Text[i]>='A')&&(Text[i]<='F')){i++; continue;};
+  }
+  return xp;
+}
+int GetTextLength(const QapFont2 &Font,const string &Text)
+{
+  float xp=0; int i=0;
+  while(i<(int)Text.size())
+  {
+    int I=(uchar)Text[i];
+    float cx=(float)Font.Info[I].x;
+    xp+=cx; i++;
+    continue;
   }
   return xp;
 }

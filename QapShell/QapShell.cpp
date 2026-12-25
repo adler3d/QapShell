@@ -418,6 +418,20 @@ struct t_app{
 public:
 };
 
+QapFont NormFont;QapTexMem NormMem;
+QapFont BlurFont;//QapTexMem BlurMem;
+QapTex BlurFontTex;QapTex NormFontTex;
+void InitFonts(HWND Sys_HWND,QapDev&qDev,QapD3DDev9&Dev){
+  CreateFontMem(Sys_HWND,NormMem,NormFont.Info,"Consolas",16,false,512,true);
+  QapTexMem BlurMem=NormMem.Clone();
+  BlurMem.BlurTexture(4);
+  BlurFont=NormFont;
+  BlurFontTex=GenTextureMipMap(qDev,BlurMem);
+  NormFontTex=GenTextureMipMap(qDev,NormMem);
+  NormFontTex.MountDev(Dev);
+  BlurFontTex.MountDev(Dev);
+}
+
 struct t_cam{
   #define DEF_PRO_CLASSNAME()t_cam
   #define DEF_PRO_VARIABLE(ADD)\
@@ -987,7 +1001,8 @@ public:
             bool is_comment=uc=='/'&&i+1<text.size()&&text[i+1]=='/'; // comment example
             if(is_comment){
               qDev.color=COMS_COLOR;
-              offset=TQapGameV2::qap_text::draw(qDev,offset,text.substr(i),e.cellsize);
+              //offset=TQapGameV2::qap_text::draw(qDev,offset,text.substr(i),e.cellsize);
+              offset=DrawNormalText(qDev,NormFont,offset.x,offset.y,text.substr(i));
               i=text.size();
               i--;
               return false;
@@ -998,7 +1013,8 @@ public:
               qDev.color=COMS_COLOR;
               auto end=text.find("*/",i+2);
               auto s=end==string::npos?text.substr(i):text.substr(i,end-i+2);
-              offset=TQapGameV2::qap_text::draw(qDev,offset,s,e.cellsize);
+              //offset=TQapGameV2::qap_text::draw(qDev,offset,s,e.cellsize);
+              offset=DrawNormalText(qDev,NormFont,offset.x,offset.y,s);
               i=end==string::npos?text.size():end+2;
               i--;
               return false;
@@ -1016,7 +1032,8 @@ public:
                 qDev.color=QTSS_COLOR;
                 if(uc=='\\'){
                   qDev.color=0xFFff0000;
-                  offset=TQapGameV2::qap_text::draw(qDev,offset,text.substr(i,2),e.cellsize);
+                  offset=DrawNormalText(qDev,NormFont,offset.x,offset.y,text.substr(i,2));
+                  //offset=TQapGameV2::qap_text::draw(qDev,offset,text.substr(i,2),e.cellsize);
                   i+=2;
                   i--;
                   return false;
@@ -1025,7 +1042,8 @@ public:
               };
               auto end=ep>=text.size();
               auto s=end?text.substr(i):text.substr(i,ep-i+n);
-              offset=TQapGameV2::qap_text::draw_v2(qDev,offset,s,e.cellsize,f2);
+              //offset=TQapGameV2::qap_text::draw_v2(qDev,offset,s,e.cellsize,f2);
+              offset=DrawNormalText_v2(qDev,NormFont,offset,s,f2);
               i=end?text.size():ep+n;
               i--;
               return false;
@@ -1044,7 +1062,8 @@ public:
                   if(n=='.'||cm_nums[n])continue;
                 }
                 qDev.color=prev_is_sep?NUMS_COLOR:NUMS_COLOR_MID;
-                offset=TQapGameV2::qap_text::draw(qDev,offset,text.substr(i,z-i),e.cellsize);
+                //offset=TQapGameV2::qap_text::draw(qDev,offset,text.substr(i,z-i),e.cellsize);
+                offset=DrawNormalText(qDev,NormFont,offset.x,offset.y,text.substr(i,z-i));
                 i+=z-i;
                 i--;
                 prev_is_sep=false;
@@ -1094,12 +1113,14 @@ public:
             kw=mem.substr(pos,last_pos);
             do_draw:
             qDev.color=KWDS_COLOR;
-            offset=TQapGameV2::qap_text::draw(qDev,offset,kw,E.cellsize);
+            //offset=TQapGameV2::qap_text::draw(qDev,offset,kw,E.cellsize);
+            offset=DrawNormalText(qDev,NormFont,offset.x,offset.y,kw);
             i+=kw.size();
             i--;
             return false;
           };
-          TQapGameV2::qap_text::draw_v2(qDev,vec2i(e.x,y),ex,e.cellsize,func);
+          //TQapGameV2::qap_text::draw_v2(qDev,vec2i(e.x,y),ex,e.cellsize,func);
+          DrawNormalText_v2(qDev,NormFont,vec2i{e.x,int(y)},ex,func);
         }
         y-=dy;
       }
@@ -1237,20 +1258,6 @@ public:
   void set_tab_name(const str_v&next){return set_tab_name(string(next));}
   template<int N>void set_tab_name(const char(&next)[N]){return set_tab_name(string(next));}
 };
-
-QapFont NormFont;QapTexMem NormMem;
-QapFont BlurFont;//QapTexMem BlurMem;
-QapTex BlurFontTex;QapTex NormFontTex;
-void InitFonts(HWND Sys_HWND,QapDev&qDev,QapD3DDev9&Dev){
-  CreateFontMem(Sys_HWND,NormMem,NormFont.Info,"Consolas",16,false,512,true);
-  QapTexMem BlurMem=NormMem.Clone();
-  BlurMem.BlurTexture(4);
-  BlurFont=NormFont;
-  BlurFontTex=GenTextureMipMap(qDev,BlurMem);
-  NormFontTex=GenTextureMipMap(qDev,NormMem);
-  NormFontTex.MountDev(Dev);
-  BlurFontTex.MountDev(Dev);
-}
 
 class TGame:public TQapGameV2{
 public:
@@ -1787,14 +1794,14 @@ public:
       return gvm.DoPreDraw(mpos,win.zDelta,gvm_kb,qDev);
     }
     NormFontTex.Bind(0);
-    qDev.SetColor(FONT_COLOR);
-    DrawQapText(qDev,NormFont,0.5,0.5,"FIRST text from DrawQapText in ^2QapShell");
-    qDev.BindTex(0,nullptr);
-    QapDev::BatchScope Scope(qDev);
+    //qDev.SetColor(FONT_COLOR);
+    //DrawQapText(qDev,NormFont,0.5,0.5,"FIRST text from DrawQapText in ^2QapShell");
+    //qDev.BindTex(0,nullptr);
     qDev.SetColor(FONT_COLOR);
     auto cs=win.GetClientSize();
     string msg="";
     {
+      QapDev::BatchScope Scope(qDev);
       auto&ed=w.ed(w.tab_name);
       auto&cam=ed.cam;
       OFFCENTRIC_SCOPE_IMPL(cam);
@@ -1828,6 +1835,8 @@ public:
         qap_text::draw(qDev,viewport.get_left_top()+vec2d(+16,-64*6-i*20),(ok?"-> ":"   ")+arr[id],16);
       }
     }
+    QapDev::BatchScope Scope(qDev);
+    qDev.BindTex(0,nullptr);
     if(bool need_draw_points=true)
     {
       QapColor colors[]={
