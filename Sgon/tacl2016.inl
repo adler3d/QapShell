@@ -1,4 +1,4 @@
-// 744.211418 ms
+// 761.550710 ms
 struct t_asmcpplike2016:public t_node_base{
   //===>>===i_str_item_visitor
   #define DEF_PRO_BLANK()
@@ -259,6 +259,13 @@ struct t_asmcpplike2016:public t_node_base{
     ADD(t_ptr_reg_offset_param)\
     ADD(t_ptr_reg_param)\
     ADD(t_ptr_num_param)\
+    ADD(t_fptr_reg_soft_param)\
+    ADD(t_freg_param)\
+    ADD(t_fptr_raw_param)\
+    ADD(t_fmem_param)\
+    ADD(t_fraw_param)\
+    ADD(t_fptr_reg_param)\
+    ADD(t_fptr_num_param)\
     ADD(t_name_param)\
   ADDEND()
   class i_param;
@@ -308,6 +315,13 @@ struct t_asmcpplike2016:public t_node_base{
   //  void Do(t_ptr_reg_offset_param&r){}
   //  void Do(t_ptr_reg_param&r){}
   //  void Do(t_ptr_num_param&r){}
+  //  void Do(t_fptr_reg_soft_param&r){}
+  //  void Do(t_freg_param&r){}
+  //  void Do(t_fptr_raw_param&r){}
+  //  void Do(t_fmem_param&r){}
+  //  void Do(t_fraw_param&r){}
+  //  void Do(t_fptr_reg_param&r){}
+  //  void Do(t_fptr_num_param&r){}
   //  void Do(t_name_param&r){}
   //};
   #undef LIST
@@ -344,6 +358,13 @@ struct t_asmcpplike2016:public t_node_base{
         F(t_ptr_reg_offset_param);
         F(t_ptr_reg_param);
         F(t_ptr_num_param);
+        F(t_fptr_reg_soft_param);
+        F(t_freg_param);
+        F(t_fptr_raw_param);
+        F(t_fmem_param);
+        F(t_fraw_param);
+        F(t_fptr_reg_param);
+        F(t_fptr_num_param);
         F(t_name_param);
         (void)count;(void)first_id;(void)out_arr;(void)this;
         main();
@@ -1378,6 +1399,196 @@ struct t_asmcpplike2016:public t_node_base{
       return ok;
     }
   };
+  struct t_fptr_reg_soft_param:public i_param{
+  #define DEF_PRO_STRUCT_INFO(NAME,PARENT,OWNER)NAME(t_fptr_reg_soft_param)PARENT(i_param)OWNER(t_asmcpplike2016)
+  #define DEF_PRO_VARIABLE(ADDBEG,ADDVAR,ADDEND)\
+  ADDBEG()\
+  ADDVAR(string,arg,DEF,$,$)\
+  ADDEND()
+  //=====+>>>>>t_fptr_reg_soft_param
+  #include "QapGenStructNoTemplate.inl"
+  //<<<<<+=====t_fptr_reg_soft_param
+  public:
+    void Use(i_visitor&A){A.Do(*this);}
+    static SelfClass*UberCast(ParentClass*ptr){return i_visitor::UberCast<SelfClass>(ptr);}
+  public:
+    bool go(i_dev&dev){
+      t_fallback $(dev,"t_asmcpplike2016::t_fptr_reg_soft_param",nullptr,this,__LINE__);
+      auto&ok=$.ok;if(!ok)return ok;
+      ok=dev.go_const("fptr(");$(ok,",\"f\"");
+      if(!ok)return ok;
+      ok=dev.go_str<t_arg>(arg);$(ok,"t_arg,\"abds\"");
+      if(!ok)return ok;
+      ok=dev.go_const(")");$(ok,",\")\"");
+      if(!ok)return ok;
+      return ok;
+    }
+  };
+  /*
+  t_fptr_reg_raw_param:i_param{
+    "fptr[reg["
+    string reg=str<t_arg>();
+    "]+raw["
+    string raw=str<t_arg>();
+    "]]"
+  }*/
+  struct t_freg_param:public i_param{
+  #define DEF_PRO_STRUCT_INFO(NAME,PARENT,OWNER)NAME(t_freg_param)PARENT(i_param)OWNER(t_asmcpplike2016)
+  #define DEF_PRO_VARIABLE(ADDBEG,ADDVAR,ADDEND)\
+  ADDBEG()\
+  ADDVAR(string,arg,DEF,$,$)\
+  ADDEND()
+  //=====+>>>>>t_freg_param
+  #include "QapGenStructNoTemplate.inl"
+  //<<<<<+=====t_freg_param
+  public:
+    void Use(i_visitor&A){A.Do(*this);}
+    static SelfClass*UberCast(ParentClass*ptr){return i_visitor::UberCast<SelfClass>(ptr);}
+  public:
+    bool go(i_dev&dev){
+      t_fallback $(dev,"t_asmcpplike2016::t_freg_param",nullptr,this,__LINE__);
+      auto&ok=$.ok;if(!ok)return ok;
+      ok=dev.go_const("freg[");$(ok,",\"f\"");
+      if(!ok)return ok;
+      ok=dev.go_str<t_arg>(arg);$(ok,"t_arg,\"abds\"");
+      if(!ok)return ok;
+      ok=dev.go_const("]");$(ok,",\"]\"");
+      if(!ok)return ok;
+      return ok;
+    }
+  };
+  struct t_fptr_raw_param:public i_param{
+  #define DEF_PRO_STRUCT_INFO(NAME,PARENT,OWNER)NAME(t_fptr_raw_param)PARENT(i_param)OWNER(t_asmcpplike2016)
+  #define DEF_PRO_VARIABLE(ADDBEG,ADDVAR,ADDEND)\
+  ADDBEG()\
+  ADDVAR(string,arg,DEF,$,$)\
+  ADDEND()
+  //=====+>>>>>t_fptr_raw_param
+  #include "QapGenStructNoTemplate.inl"
+  //<<<<<+=====t_fptr_raw_param
+  public:
+    void Use(i_visitor&A){A.Do(*this);}
+    static SelfClass*UberCast(ParentClass*ptr){return i_visitor::UberCast<SelfClass>(ptr);}
+  public:
+    bool go(i_dev&dev){
+      t_fallback $(dev,"t_asmcpplike2016::t_fptr_raw_param",nullptr,this,__LINE__);
+      auto&ok=$.ok;if(!ok)return ok;
+      ok=dev.go_const("freg[raw[");$(ok,",\"f\"");
+      if(!ok)return ok;
+      ok=dev.go_str<t_arg>(arg);$(ok,"t_arg,\"abds\"");
+      if(!ok)return ok;
+      ok=dev.go_const("]]");$(ok,",\"]\"");
+      if(!ok)return ok;
+      return ok;
+    }
+  };
+  struct t_fmem_param:public i_param{
+  #define DEF_PRO_STRUCT_INFO(NAME,PARENT,OWNER)NAME(t_fmem_param)PARENT(i_param)OWNER(t_asmcpplike2016)
+  #define DEF_PRO_VARIABLE(ADDBEG,ADDVAR,ADDEND)\
+  ADDBEG()\
+  ADDVAR(string,arg,DEF,$,$)\
+  ADDEND()
+  //=====+>>>>>t_fmem_param
+  #include "QapGenStructNoTemplate.inl"
+  //<<<<<+=====t_fmem_param
+  public:
+    void Use(i_visitor&A){A.Do(*this);}
+    static SelfClass*UberCast(ParentClass*ptr){return i_visitor::UberCast<SelfClass>(ptr);}
+  public:
+    bool go(i_dev&dev){
+      t_fallback $(dev,"t_asmcpplike2016::t_fmem_param",nullptr,this,__LINE__);
+      auto&ok=$.ok;if(!ok)return ok;
+      ok=dev.go_const("fmem[");$(ok,",\"f\"");
+      if(!ok)return ok;
+      ok=dev.go_str<t_arg>(arg);$(ok,"t_arg,\"abds\"");
+      if(!ok)return ok;
+      ok=dev.go_const("]");$(ok,",\"]\"");
+      if(!ok)return ok;
+      return ok;
+    }
+  };
+  struct t_fraw_param:public i_param{
+  #define DEF_PRO_STRUCT_INFO(NAME,PARENT,OWNER)NAME(t_fraw_param)PARENT(i_param)OWNER(t_asmcpplike2016)
+  #define DEF_PRO_VARIABLE(ADDBEG,ADDVAR,ADDEND)\
+  ADDBEG()\
+  ADDVAR(string,arg,DEF,$,$)\
+  ADDEND()
+  //=====+>>>>>t_fraw_param
+  #include "QapGenStructNoTemplate.inl"
+  //<<<<<+=====t_fraw_param
+  public:
+    void Use(i_visitor&A){A.Do(*this);}
+    static SelfClass*UberCast(ParentClass*ptr){return i_visitor::UberCast<SelfClass>(ptr);}
+  public:
+    bool go(i_dev&dev){
+      t_fallback $(dev,"t_asmcpplike2016::t_fraw_param",nullptr,this,__LINE__);
+      auto&ok=$.ok;if(!ok)return ok;
+      ok=dev.go_const("fraw[");$(ok,",\"f\"");
+      if(!ok)return ok;
+      ok=dev.go_str<t_arg>(arg);$(ok,"t_arg,\"abds\"");
+      if(!ok)return ok;
+      ok=dev.go_const("]");$(ok,",\"]\"");
+      if(!ok)return ok;
+      return ok;
+    }
+  };
+  /*
+  t_fptr_reg_offset_param:i_param{
+    "fptr["
+    string reg=str<t_name>();
+    string offset=str<t_offset_impl>();
+    "]"
+  }*/
+  struct t_fptr_reg_param:public i_param{
+  #define DEF_PRO_STRUCT_INFO(NAME,PARENT,OWNER)NAME(t_fptr_reg_param)PARENT(i_param)OWNER(t_asmcpplike2016)
+  #define DEF_PRO_VARIABLE(ADDBEG,ADDVAR,ADDEND)\
+  ADDBEG()\
+  ADDVAR(string,reg,DEF,$,$)\
+  ADDEND()
+  //=====+>>>>>t_fptr_reg_param
+  #include "QapGenStructNoTemplate.inl"
+  //<<<<<+=====t_fptr_reg_param
+  public:
+    void Use(i_visitor&A){A.Do(*this);}
+    static SelfClass*UberCast(ParentClass*ptr){return i_visitor::UberCast<SelfClass>(ptr);}
+  public:
+    bool go(i_dev&dev){
+      t_fallback $(dev,"t_asmcpplike2016::t_fptr_reg_param",nullptr,this,__LINE__);
+      auto&ok=$.ok;if(!ok)return ok;
+      ok=dev.go_const("fptr[");$(ok,",\"f\"");
+      if(!ok)return ok;
+      ok=dev.go_str<t_name>(reg);$(ok,"t_name,gen_dips(\"@Zaz\")+\"$_\"");
+      if(!ok)return ok;
+      ok=dev.go_const("]");$(ok,",\"]\"");
+      if(!ok)return ok;
+      return ok;
+    }
+  };
+  struct t_fptr_num_param:public i_param{
+  #define DEF_PRO_STRUCT_INFO(NAME,PARENT,OWNER)NAME(t_fptr_num_param)PARENT(i_param)OWNER(t_asmcpplike2016)
+  #define DEF_PRO_VARIABLE(ADDBEG,ADDVAR,ADDEND)\
+  ADDBEG()\
+  ADDVAR(string,num,DEF,$,$)\
+  ADDEND()
+  //=====+>>>>>t_fptr_num_param
+  #include "QapGenStructNoTemplate.inl"
+  //<<<<<+=====t_fptr_num_param
+  public:
+    void Use(i_visitor&A){A.Do(*this);}
+    static SelfClass*UberCast(ParentClass*ptr){return i_visitor::UberCast<SelfClass>(ptr);}
+  public:
+    bool go(i_dev&dev){
+      t_fallback $(dev,"t_asmcpplike2016::t_fptr_num_param",nullptr,this,__LINE__);
+      auto&ok=$.ok;if(!ok)return ok;
+      ok=dev.go_const("fptr[");$(ok,",\"f\"");
+      if(!ok)return ok;
+      ok=dev.go_str<t_num>(num);$(ok,"t_num,\"+-0123456789\"");
+      if(!ok)return ok;
+      ok=dev.go_const("]");$(ok,",\"]\"");
+      if(!ok)return ok;
+      return ok;
+    }
+  };
   struct t_name_param:public i_param{
     struct t_ext:public t_node_base{
     #define DEF_PRO_STRUCT_INFO(NAME,PARENT,OWNER)NAME(t_ext)OWNER(t_name_param)
@@ -1648,6 +1859,13 @@ struct t_asmcpplike2016:public t_node_base{
   F(t_ptr_reg_offset_param)\
   F(t_ptr_reg_param       )\
   F(t_ptr_num_param       )\
+  F(t_fptr_reg_soft_param )\
+  F(t_freg_param          )\
+  F(t_fptr_raw_param      )\
+  F(t_fmem_param          )\
+  F(t_fraw_param          )\
+  F(t_fptr_reg_param      )\
+  F(t_fptr_num_param      )\
   F(t_name_param          )\
   F(t_cmd_stat            )\
   F(t_block_stat          )\
@@ -1723,7 +1941,7 @@ void t_asmcpplike2016::i_sep::t_poly_impl::load()
 void t_asmcpplike2016::i_param::t_poly_impl::load()
 {
   #define F(TYPE,MASK)t_lex{#TYPE,[](t_poly_impl*self){self->go_for<TYPE>();},CharMask::fromStr(MASK,true)}
-  static std::array<t_lex,13> lex={
+  static std::array<t_lex,20> lex={
     F(t_char_param,"'"),
     F(t_str_param,"\""),
     F(t_num_param,"+-0123456789"),
@@ -1736,6 +1954,13 @@ void t_asmcpplike2016::i_param::t_poly_impl::load()
     F(t_ptr_reg_offset_param,"p"),
     F(t_ptr_reg_param,"p"),
     F(t_ptr_num_param,"p"),
+    F(t_fptr_reg_soft_param,"f"),
+    F(t_freg_param,"f"),
+    F(t_fptr_raw_param,"f"),
+    F(t_fmem_param,"f"),
+    F(t_fraw_param,"f"),
+    F(t_fptr_reg_param,"f"),
+    F(t_fptr_num_param,"f"),
     F(t_name_param,gen_dips("@Zaz")+"$_")
   };
   #undef F
@@ -1853,30 +2078,51 @@ d%0a%20%20t%5fptr%5freg%5fparam%3ai%5fparam%7b%0a%20%20%20%20%22ptr%5b%22%0a%20%
 20%20%20string%20reg%3dstr%3ct%5fname%3e%28%29%3b%0a%20%20%20%20%22%5d%22%0a%20%
 20%7d%0a%20%20t%5fptr%5fnum%5fparam%3ai%5fparam%7b%0a%20%20%20%20%22ptr%5b%22%0a
 %20%20%20%20string%20num%3dstr%3ct%5fnum%3e%28%29%3b%0a%20%20%20%20%22%5d%22%0a%
-20%20%7d%0a%20%20t%5fname%5fparam%3ai%5fparam%7b%0a%20%20%20%20t%5fext%7b%0a%20%
-20%20%20%20%20%22%5b%5c%22%22%0a%20%20%20%20%20%20string%20field%3dstr%3ct%5fnam
-e%3e%28%29%3b%0a%20%20%20%20%20%20%22%5c%22%5d%22%0a%20%20%20%20%7d%0a%20%20%20%
-20t%5fname%20name%3b%0a%20%20%20%20vector%3ct%5fext%3e%20arr%3f%3b%0a%20%20%7d%0
-a%20%20t%5fcmd%5fstat%3ai%5fstat%7b%0a%20%20%20%20string%20cmd%3dstr%3ct%5fname%
-3e%28%29%3b%0a%20%20%20%20%22%28%22%0a%20%20%20%20vector%3cTAutoPtr%3ci%5fparam%
-3e%3e%20arr%3dvec%28%22%2c%22%29%3f%3b%0a%20%20%20%20%22%29%3b%22%0a%20%20%7d%0a
-%20%20t%5fblock%5fstat%3ai%5fstat%7b%0a%20%20%20%20%22%7b%22%0a%20%20%20%20vecto
-r%3cTAutoPtr%3ci%5fstat%3e%3e%20arr%3f%3b%0a%20%20%20%20%22%7d%22%0a%20%20%7d%0a
-%20%20t%5fsep%5fstat%3ai%5fstat%7b%0a%20%20%20%20string%20value%3dstr%3ct%5fsep%
-3e%28%29%3b%0a%20%20%7d%0a%20%20t%5fproc%5fitem%3ai%5fitem%7b%0a%20%20%20%20%22%
-7bproc%28%22%0a%20%20%20%20t%5fstr%5fitem%20name%3b%0a%20%20%20%20%22%29%7b%22%0
-a%20%20%20%20string%20sep%3dstr%3ct%5fsep%3e%28%29%3f%3b%0a%20%20%20%20vector%3c
-TAutoPtr%3ci%5fstat%3e%3e%20arr%3b%0a%20%20%20%20%22%7d%7d%22%0a%20%20%7d%0a%20%
-20t%5ffield%7b%0a%20%20%20%20%22FIELD%28%22%0a%20%20%20%20t%5fstr%5fitem%20type%
-3b%0a%20%20%20%20%22%2c%22%0a%20%20%20%20t%5fstr%5fitem%20name%3b%0a%20%20%20%20
-%22%29%3b%22%0a%20%20%20%20string%20sep%3dstr%3ct%5fsep%3e%28%29%3f%3b%0a%20%20%
-7d%0a%20%20t%5fsep%5fitem%3ai%5fitem%7b%0a%20%20%20%20string%20value%3dstr%3ct%5
-fsep%3e%28%29%3b%0a%20%20%7d%0a%20%20t%5fstruct%5fitem%3ai%5fitem%7b%0a%20%20%20
-%20%22%7bSTRUCT%28%22%0a%20%20%20%20t%5fstr%5fitem%20name%3b%0a%20%20%20%20%22%2
+20%20%7d%0a%20%20t%5ffptr%5freg%5fsoft%5fparam%3ai%5fparam%7b%0a%20%20%20%20%22f
+ptr%28%22%0a%20%20%20%20string%20arg%3dstr%3ct%5farg%3e%28%29%3b%0a%20%20%20%20%
+22%29%22%0a%20%20%7d%2f%2a%0a%20%20t%5ffptr%5freg%5fraw%5fparam%3ai%5fparam%7b%0
+a%20%20%20%20%22fptr%5breg%5b%22%0a%20%20%20%20string%20reg%3dstr%3ct%5farg%3e%2
+8%29%3b%0a%20%20%20%20%22%5d%2braw%5b%22%0a%20%20%20%20string%20raw%3dstr%3ct%5f
+arg%3e%28%29%3b%0a%20%20%20%20%22%5d%5d%22%0a%20%20%7d%2a%2f%0a%20%20t%5ffreg%5f
+param%3ai%5fparam%7b%0a%20%20%20%20%22freg%5b%22%0a%20%20%20%20string%20arg%3dst
+r%3ct%5farg%3e%28%29%3b%0a%20%20%20%20%22%5d%22%0a%20%20%7d%0a%20%20t%5ffptr%5fr
+aw%5fparam%3ai%5fparam%7b%0a%20%20%20%20%22freg%5braw%5b%22%0a%20%20%20%20string
+%20arg%3dstr%3ct%5farg%3e%28%29%3b%0a%20%20%20%20%22%5d%5d%22%0a%20%20%7d%0a%20%
+20t%5ffmem%5fparam%3ai%5fparam%7b%0a%20%20%20%20%22fmem%5b%22%0a%20%20%20%20stri
+ng%20arg%3dstr%3ct%5farg%3e%28%29%3b%0a%20%20%20%20%22%5d%22%0a%20%20%7d%0a%20%2
+0t%5ffraw%5fparam%3ai%5fparam%7b%0a%20%20%20%20%22fraw%5b%22%0a%20%20%20%20strin
+g%20arg%3dstr%3ct%5farg%3e%28%29%3b%0a%20%20%20%20%22%5d%22%0a%20%20%7d%2f%2a%0a
+%20%20t%5ffptr%5freg%5foffset%5fparam%3ai%5fparam%7b%0a%20%20%20%20%22fptr%5b%22
+%0a%20%20%20%20string%20reg%3dstr%3ct%5fname%3e%28%29%3b%0a%20%20%20%20string%20
+offset%3dstr%3ct%5foffset%5fimpl%3e%28%29%3b%0a%20%20%20%20%22%5d%22%0a%20%20%7d
+%2a%2f%0a%20%20t%5ffptr%5freg%5fparam%3ai%5fparam%7b%0a%20%20%20%20%22fptr%5b%22
+%0a%20%20%20%20string%20reg%3dstr%3ct%5fname%3e%28%29%3b%0a%20%20%20%20%22%5d%22
+%0a%20%20%7d%0a%20%20t%5ffptr%5fnum%5fparam%3ai%5fparam%7b%0a%20%20%20%20%22fptr
+%5b%22%0a%20%20%20%20string%20num%3dstr%3ct%5fnum%3e%28%29%3b%0a%20%20%20%20%22%
+5d%22%0a%20%20%7d%0a%20%20t%5fname%5fparam%3ai%5fparam%7b%0a%20%20%20%20t%5fext%
+7b%0a%20%20%20%20%20%20%22%5b%5c%22%22%0a%20%20%20%20%20%20string%20field%3dstr%
+3ct%5fname%3e%28%29%3b%0a%20%20%20%20%20%20%22%5c%22%5d%22%0a%20%20%20%20%7d%0a%
+20%20%20%20t%5fname%20name%3b%0a%20%20%20%20vector%3ct%5fext%3e%20arr%3f%3b%0a%2
+0%20%7d%0a%20%20t%5fcmd%5fstat%3ai%5fstat%7b%0a%20%20%20%20string%20cmd%3dstr%3c
+t%5fname%3e%28%29%3b%0a%20%20%20%20%22%28%22%0a%20%20%20%20vector%3cTAutoPtr%3ci
+%5fparam%3e%3e%20arr%3dvec%28%22%2c%22%29%3f%3b%0a%20%20%20%20%22%29%3b%22%0a%20
+%20%7d%0a%20%20t%5fblock%5fstat%3ai%5fstat%7b%0a%20%20%20%20%22%7b%22%0a%20%20%2
+0%20vector%3cTAutoPtr%3ci%5fstat%3e%3e%20arr%3f%3b%0a%20%20%20%20%22%7d%22%0a%20
+%20%7d%0a%20%20t%5fsep%5fstat%3ai%5fstat%7b%0a%20%20%20%20string%20value%3dstr%3
+ct%5fsep%3e%28%29%3b%0a%20%20%7d%0a%20%20t%5fproc%5fitem%3ai%5fitem%7b%0a%20%20%
+20%20%22%7bproc%28%22%0a%20%20%20%20t%5fstr%5fitem%20name%3b%0a%20%20%20%20%22%2
 9%7b%22%0a%20%20%20%20string%20sep%3dstr%3ct%5fsep%3e%28%29%3f%3b%0a%20%20%20%20
-vector%3ct%5ffield%3e%20arr%3b%0a%20%20%20%20%22%7d%7d%22%0a%20%20%7d%0a%20%20%2
-2%7b%22%0a%20%20vector%3cTAutoPtr%3ci%5fitem%3e%3e%20arr%3b%0a%20%20%22%7d%22%0a
-%7d
+vector%3cTAutoPtr%3ci%5fstat%3e%3e%20arr%3b%0a%20%20%20%20%22%7d%7d%22%0a%20%20%
+7d%0a%20%20t%5ffield%7b%0a%20%20%20%20%22FIELD%28%22%0a%20%20%20%20t%5fstr%5fite
+m%20type%3b%0a%20%20%20%20%22%2c%22%0a%20%20%20%20t%5fstr%5fitem%20name%3b%0a%20
+%20%20%20%22%29%3b%22%0a%20%20%20%20string%20sep%3dstr%3ct%5fsep%3e%28%29%3f%3b%
+0a%20%20%7d%0a%20%20t%5fsep%5fitem%3ai%5fitem%7b%0a%20%20%20%20string%20value%3d
+str%3ct%5fsep%3e%28%29%3b%0a%20%20%7d%0a%20%20t%5fstruct%5fitem%3ai%5fitem%7b%0a
+%20%20%20%20%22%7bSTRUCT%28%22%0a%20%20%20%20t%5fstr%5fitem%20name%3b%0a%20%20%2
+0%20%22%29%7b%22%0a%20%20%20%20string%20sep%3dstr%3ct%5fsep%3e%28%29%3f%3b%0a%20
+%20%20%20vector%3ct%5ffield%3e%20arr%3b%0a%20%20%20%20%22%7d%7d%22%0a%20%20%7d%0
+a%20%20%22%7b%22%0a%20%20vector%3cTAutoPtr%3ci%5fitem%3e%3e%20arr%3b%0a%20%20%22
+%7d%22%0a%7d
 */
 struct t_ast2json_conv:  t_asmcpplike2016::i_str_item::i_visitor,
   t_asmcpplike2016::i_char_item::i_visitor,
@@ -1922,6 +2168,13 @@ struct t_ast2json_conv:  t_asmcpplike2016::i_str_item::i_visitor,
   F(t_asmcpplike2016::t_ptr_reg_offset_param)
   F(t_asmcpplike2016::t_ptr_reg_param)
   F(t_asmcpplike2016::t_ptr_num_param)
+  F(t_asmcpplike2016::t_fptr_reg_soft_param)
+  F(t_asmcpplike2016::t_freg_param)
+  F(t_asmcpplike2016::t_fptr_raw_param)
+  F(t_asmcpplike2016::t_fmem_param)
+  F(t_asmcpplike2016::t_fraw_param)
+  F(t_asmcpplike2016::t_fptr_reg_param)
+  F(t_asmcpplike2016::t_fptr_num_param)
   F(t_asmcpplike2016::t_name_param::t_ext)
   F(t_asmcpplike2016::t_name_param)
   F(t_asmcpplike2016::t_cmd_stat)
@@ -2194,6 +2447,55 @@ public:DEF_PRO_VISITOR_IMPL();public:
     Do(r.num);
     out.end_object();
   }
+  void Do(t_asmcpplike2016::t_fptr_reg_soft_param&r){
+    out.begin_object();
+    if(poly){out.key("#");out.set_value("t_fptr_reg_soft_param");poly=false;}
+    out.key("arg");
+    Do(r.arg);
+    out.end_object();
+  }
+  void Do(t_asmcpplike2016::t_freg_param&r){
+    out.begin_object();
+    if(poly){out.key("#");out.set_value("t_freg_param");poly=false;}
+    out.key("arg");
+    Do(r.arg);
+    out.end_object();
+  }
+  void Do(t_asmcpplike2016::t_fptr_raw_param&r){
+    out.begin_object();
+    if(poly){out.key("#");out.set_value("t_fptr_raw_param");poly=false;}
+    out.key("arg");
+    Do(r.arg);
+    out.end_object();
+  }
+  void Do(t_asmcpplike2016::t_fmem_param&r){
+    out.begin_object();
+    if(poly){out.key("#");out.set_value("t_fmem_param");poly=false;}
+    out.key("arg");
+    Do(r.arg);
+    out.end_object();
+  }
+  void Do(t_asmcpplike2016::t_fraw_param&r){
+    out.begin_object();
+    if(poly){out.key("#");out.set_value("t_fraw_param");poly=false;}
+    out.key("arg");
+    Do(r.arg);
+    out.end_object();
+  }
+  void Do(t_asmcpplike2016::t_fptr_reg_param&r){
+    out.begin_object();
+    if(poly){out.key("#");out.set_value("t_fptr_reg_param");poly=false;}
+    out.key("reg");
+    Do(r.reg);
+    out.end_object();
+  }
+  void Do(t_asmcpplike2016::t_fptr_num_param&r){
+    out.begin_object();
+    if(poly){out.key("#");out.set_value("t_fptr_num_param");poly=false;}
+    out.key("num");
+    Do(r.num);
+    out.end_object();
+  }
   void Do(t_asmcpplike2016::t_name_param::t_ext&r){
     out.begin_object();
     out.key("field");
@@ -2322,6 +2624,13 @@ struct t_ast_vistor:  t_asmcpplike2016::i_str_item::i_visitor,
   F(t_asmcpplike2016::t_ptr_reg_offset_param)
   F(t_asmcpplike2016::t_ptr_reg_param)
   F(t_asmcpplike2016::t_ptr_num_param)
+  F(t_asmcpplike2016::t_fptr_reg_soft_param)
+  F(t_asmcpplike2016::t_freg_param)
+  F(t_asmcpplike2016::t_fptr_raw_param)
+  F(t_asmcpplike2016::t_fmem_param)
+  F(t_asmcpplike2016::t_fraw_param)
+  F(t_asmcpplike2016::t_fptr_reg_param)
+  F(t_asmcpplike2016::t_fptr_num_param)
   F(t_asmcpplike2016::t_name_param::t_ext)
   F(t_asmcpplike2016::t_name_param)
   F(t_asmcpplike2016::t_cmd_stat)
@@ -2408,6 +2717,20 @@ public:DEF_PRO_VISITOR_IMPL();public:
   void Do(t_asmcpplike2016::t_ptr_reg_param&r){
   }
   void Do(t_asmcpplike2016::t_ptr_num_param&r){
+  }
+  void Do(t_asmcpplike2016::t_fptr_reg_soft_param&r){
+  }
+  void Do(t_asmcpplike2016::t_freg_param&r){
+  }
+  void Do(t_asmcpplike2016::t_fptr_raw_param&r){
+  }
+  void Do(t_asmcpplike2016::t_fmem_param&r){
+  }
+  void Do(t_asmcpplike2016::t_fraw_param&r){
+  }
+  void Do(t_asmcpplike2016::t_fptr_reg_param&r){
+  }
+  void Do(t_asmcpplike2016::t_fptr_num_param&r){
   }
   void Do(t_asmcpplike2016::t_name_param::t_ext&r){
   }

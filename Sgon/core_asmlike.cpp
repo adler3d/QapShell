@@ -61,6 +61,13 @@ F(t_ptr_reg_offset_param)\
 F(t_ptr_reg_param)\
 F(t_ptr_num_param)\
 F(t_name_param)\
+F(t_freg_param)\
+F(t_fptr_reg_soft_param)\
+F(t_fptr_raw_param)\
+F(t_fmem_param)\
+F(t_fraw_param)\
+F(t_fptr_reg_param)\
+F(t_fptr_num_param)\
 // I_PARAM_LIST //
 
 #define I_STAT_LIST(F)\
@@ -333,7 +340,7 @@ struct t_asm_core:t_asmcpplike2016,t_asmcpplike2016::i_stat_visitor,t_asmcpplike
   //------------------------------------------------------------------------------
   t_ctti ctti;
   int pos_member;int pos_var;int pos_param;
-  vector<string> regs;
+  vector<string> regs,fregs;
   vector<string> cmds;
   t_frame top;
   vector<t_frame> frames;
@@ -375,11 +382,18 @@ struct t_asm_core:t_asmcpplike2016,t_asmcpplike2016::i_stat_visitor,t_asmcpplike
   void load_regs_and_cmds()
   {
     static const auto arr=split(file_get_contents("regs_and_cmds.txt"),"\n");
+    static const auto arr3f=split(file_get_contents("cmds_3f.txt"),"\n");
     cmds=arr;
     QapAssert(cmds.size()>1);
     regs=split(cmds[0],",");
+    fregs=split("xmm0,xmm1,xmm2,xmm3,xmm4,xmm5,xmm6,xmm7",",");
     {int i=0;for(auto&ex:regs)reg_ids[ex]=to_string(i++);}
+    {int i=0;for(auto&ex:fregs)reg_ids[ex]=to_string(i++);}
     QapPopFront(cmds);
+    for(int i=0;i<arr3f.size();i++){
+      if(i<cmds.size())QapAssert(arr3f[i]==cmds[i]);
+    }
+    cmds=arr3f;
   }
   //------------------------------------------------------------------------------ 
   //void use(i_param&ref){EstimateFuncIsNoImplForLexer(ref);}
@@ -406,6 +420,13 @@ struct t_asm_core:t_asmcpplike2016,t_asmcpplike2016::i_stat_visitor,t_asmcpplike
   void Do(t_ptr_reg_param&r)override{use(r);}
   void Do(t_ptr_num_param&r)override{use(r);}
   void Do(t_name_param&r)override{use(r);}
+  void Do(t_fptr_reg_soft_param&r)override{use(r);}
+  void Do(t_freg_param&r)override{use(r);}
+  void Do(t_fptr_raw_param&r)override{use(r);}
+  void Do(t_fmem_param&r)override{use(r);}
+  void Do(t_fraw_param&r)override{use(r);}
+  void Do(t_fptr_reg_param&r)override{use(r);}
+  void Do(t_fptr_num_param&r)override{use(r);}
   void use(t_char_param&ref){EstimateFuncIsNoImplForLexer(ref);qap_add_back(cmd_params).set("char","raw",lex2str(ref));}
   /*int debug_work(){
     static int counter=0;
@@ -434,16 +455,40 @@ struct t_asm_core:t_asmcpplike2016,t_asmcpplike2016::i_stat_visitor,t_asmcpplike
   void use(t_mem_param&ref){EstimateFuncIsNoImplForLexer(ref);}
   void use(t_raw_param&ref){EstimateFuncIsNoImplForLexer(ref);}
   void use(t_ptr_reg_offset_param&ref){
-    //debug_step();counter++;
     qap_add_back(cmd_params).set("int","ptr|reg|raw",lex2str(ref));
   }
   void use(t_ptr_reg_param&ref){
-    //debug_step();counter++;
     qap_add_back(cmd_params).set("int","ptr|reg",lex2str(ref));
   }
   void use(t_ptr_num_param&ref){
-    //debug_step();counter++;
     qap_add_back(cmd_params).set("int","ptr|raw",lex2str(ref));
+  }
+  /*void use(t_fptr_reg_soft_param&r){}
+  void use(t_freg_param&r){}
+  void use(t_fptr_raw_param&r){}
+  void use(t_fmem_param&r){}
+  void use(t_fraw_param&r){}
+  void use(t_fptr_reg_param&r){}
+  void use(t_fptr_num_param&r){}*/
+// Пока не реализованные в оценщике/эмиттере (как у int-собратьев)
+  void use(t_fptr_reg_soft_param& ref) { qap_add_back(cmd_params).set("float", "fptr|reg", lex2str(ref)); }
+  void use(t_fptr_raw_param&      ref) { EstimateFuncIsNoImplForLexer(ref); }
+
+  // Реально заводим в cmd_params (тип "float", категория как у int, но с f-префиксом)
+  void use(t_freg_param& ref) {
+    qap_add_back(cmd_params).set("float", "freg", lex2str(ref));
+  }
+  void use(t_fmem_param& ref) {
+    qap_add_back(cmd_params).set("float", "fmem", lex2str(ref));
+  }
+  void use(t_fraw_param& ref) {
+    qap_add_back(cmd_params).set("float", "fraw", lex2str(ref));
+  }
+  void use(t_fptr_reg_param& ref) {
+    qap_add_back(cmd_params).set("float", "fptr|reg", lex2str(ref));
+  }
+  void use(t_fptr_num_param& ref) {
+    qap_add_back(cmd_params).set("float", "fptr|raw", lex2str(ref));
   }
   template<class TYPE>void add_param_by_ptr(t_name_param&ref,TYPE*p)
   {
@@ -897,6 +942,15 @@ public:
           void Do(t_ptr_reg_param&r)override{}
           void Do(t_ptr_num_param&r)override{}
           void Do(t_name_param&r)override{}
+          void Do(t_fptr_reg_soft_param& ref) {ptype="fptr|reg";}
+          void Do(t_fptr_raw_param&      ref) {}
+
+          // Реально заводим в cmd_params (тип "float", категория как у int, но с f-префиксом)
+          void Do(t_freg_param& ref) {ptype="freg";}
+          void Do(t_fmem_param& ref){ptype="fmem";}
+          void Do(t_fraw_param& ref){ptype="fraw";}
+          void Do(t_fptr_reg_param& ref) {ptype="fptr|reg";}
+          void Do(t_fptr_num_param& ref) {ptype="fptr|raw";}
         };
         t_param2type v;
         ptr->Use(v);
@@ -948,6 +1002,13 @@ struct t_asm_core_stage2:t_asm_core{
       void Do(t_ptr_reg_param&r)override{core.use(r);}
       void Do(t_ptr_num_param&r)override{core.use(r);}
       void Do(t_name_param&r)override{core.use(r);}
+      void Do(t_fptr_reg_soft_param&r)override{core.use(r);}
+      void Do(t_freg_param&r)override{core.use(r);}
+      void Do(t_fptr_raw_param&r)override{core.use(r);}
+      void Do(t_fmem_param&r)override{core.use(r);}
+      void Do(t_fraw_param&r)override{core.use(r);}
+      void Do(t_fptr_reg_param&r)override{core.use(r);}
+      void Do(t_fptr_num_param&r)override{core.use(r);}
     } v(*this);
     ref.Use(v);
     //#define F(T)if(auto*ptr=T::UberCast(&ref))return use(*ptr);
@@ -975,8 +1036,26 @@ struct t_asm_core_stage2:t_asm_core{
   void use(t_ptr_reg_offset_param&ref){qap_add_back(cmd_params).set("int","ptr|reg|raw",reg2id(ref.reg)+","+ref.offset);}
   void use(t_ptr_reg_param&ref){qap_add_back(cmd_params).set("int","ptr|reg",reg2id(ref.reg));}
   void use(t_ptr_num_param&ref){qap_add_back(cmd_params).set("int","ptr|raw",ref.num);}
+  void use(t_fptr_reg_soft_param& ref) { qap_add_back(cmd_params).set("float", "fptr|reg", reg2id(ref.arg)); }
+  void use(t_fptr_raw_param&      ref) { EstimateFuncIsNoImplForLexer(ref); }
+  void use(t_freg_param& ref) {
+    qap_add_back(cmd_params).set("float", "freg", reg2id(ref.arg));
+  }
+  void use(t_fmem_param& ref) {
+    { EstimateFuncIsNoImplForLexer(ref); }//qap_add_back(cmd_params).set("float", "fmem", lex2str(ref));
+  }
+  void use(t_fraw_param& ref) {
+    { EstimateFuncIsNoImplForLexer(ref); }//qap_add_back(cmd_params).set("float", "fraw", ref.value.value);
+  }
+  void use(t_fptr_reg_param& ref) {
+    qap_add_back(cmd_params).set("float", "fptr|reg", reg2id(ref.reg));
+  }
+  void use(t_fptr_num_param& ref) {
+    qap_add_back(cmd_params).set("float", "fptr|raw", ref.num);
+  }
   void use(t_name_param&ref){
-    auto n=ref.name.value;
+    auto&n=ref.name.value;
+    //if(n[0]=='x'){qap_add_back(cmd_params).set("float","freg",reg2id(n));return;}
     qap_add_back(cmd_params).set("int","reg",reg2id(n));
   }
   void use(t_cmd_stat&ref)

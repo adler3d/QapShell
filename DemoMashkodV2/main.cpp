@@ -218,6 +218,260 @@ CMDS_ZERO(CMD,CMD_ZERO)\
 CMD(lea(reg[dest],ptr[reg[a]+raw[b]]))\
 CMD(pushlea(ptr[reg[dest]+raw[a]]))\
 /* CMDS */
+#if(0)
+#define FLOAT_CMDS(CMD) \
+  /* mov / load / store */ \
+  CMD(f_mov(freg[dest], freg[src])) \
+  CMD(f_mov(freg[dest], fmem[src])) \
+  CMD(f_mov(freg[dest], fraw[src])) \
+  CMD(f_mov(freg[dest], fptr(src))) \
+  CMD(f_mov(fmem[dest], freg[src])) \
+  CMD(f_mov(fmem[dest], fmem[src])) \
+  CMD(f_mov(fmem[dest], fraw[src])) \
+  CMD(f_mov(fptr(dest), freg[src])) \
+  \
+  /* add */ \
+  CMD(f_add(freg[dest], freg[a], freg[b])) \
+  CMD(f_add(freg[dest], freg[a], fmem[b])) \
+  CMD(f_add(freg[dest], freg[a], fraw[b])) \
+  CMD(f_add(freg[dest], fmem[a], freg[b])) \
+  CMD(f_add(freg[dest], fmem[a], fmem[b])) \
+  CMD(f_add(freg[dest], fmem[a], fraw[b])) \
+  CMD(f_add(fmem[dest], freg[a], freg[b])) \
+  CMD(f_add(fmem[dest], fmem[a], fmem[b])) \
+  \
+  /* sub */ \
+  CMD(f_sub(freg[dest], freg[a], freg[b])) \
+  CMD(f_sub(freg[dest], freg[a], fmem[b])) \
+  CMD(f_sub(freg[dest], freg[a], fraw[b])) \
+  CMD(f_sub(freg[dest], fmem[a], freg[b])) \
+  CMD(f_sub(freg[dest], fmem[a], fmem[b])) \
+  CMD(f_sub(freg[dest], fmem[a], fraw[b])) \
+  CMD(f_sub(fmem[dest], freg[a], freg[b])) \
+  CMD(f_sub(fmem[dest], fmem[a], fmem[b])) \
+  \
+  /* mul */ \
+  CMD(f_mul(freg[dest], freg[a], freg[b])) \
+  CMD(f_mul(freg[dest], freg[a], fmem[b])) \
+  CMD(f_mul(freg[dest], freg[a], fraw[b])) \
+  CMD(f_mul(freg[dest], fmem[a], freg[b])) \
+  CMD(f_mul(freg[dest], fmem[a], fmem[b])) \
+  CMD(f_mul(freg[dest], fmem[a], fraw[b])) \
+  CMD(f_mul(fmem[dest], freg[a], freg[b])) \
+  CMD(f_mul(fmem[dest], fmem[a], fmem[b])) \
+  \
+  /* div */ \
+  CMD(f_div(freg[dest], freg[a], freg[b])) \
+  CMD(f_div(freg[dest], freg[a], fmem[b])) \
+  CMD(f_div(freg[dest], freg[a], fraw[b])) \
+  CMD(f_div(freg[dest], fmem[a], freg[b])) \
+  CMD(f_div(freg[dest], fmem[a], fmem[b])) \
+  CMD(f_div(freg[dest], fmem[a], fraw[b])) \
+  CMD(f_div(fmem[dest], freg[a], freg[b])) \
+  CMD(f_div(fmem[dest], fmem[a], fmem[b])) \
+  \
+  /* unary math */ \
+  CMD(f_exp(freg[dest], freg[src])) \
+  CMD(f_exp(freg[dest], fmem[src])) \
+  CMD(f_exp(freg[dest], fraw[src])) \
+  CMD(f_exp(fmem[dest], fmem[src])) \
+  CMD(f_log(freg[dest], freg[src])) \
+  CMD(f_log(freg[dest], fmem[src])) \
+  CMD(f_log(freg[dest], fraw[src])) \
+  CMD(f_log(fmem[dest], fmem[src])) \
+  CMD(f_log2(freg[dest], freg[src])) \
+  CMD(f_log10(freg[dest], freg[src])) \
+  CMD(f_exp2(freg[dest], freg[src])) \
+  CMD(f_sin(freg[dest], freg[src])) \
+  CMD(f_sin(freg[dest], fmem[src])) \
+  CMD(f_cos(freg[dest], freg[src])) \
+  CMD(f_cos(freg[dest], fmem[src])) \
+  CMD(f_tan(freg[dest], freg[src])) \
+  CMD(f_asin(freg[dest], freg[src])) \
+  CMD(f_acos(freg[dest], freg[src])) \
+  CMD(f_atan(freg[dest], freg[src])) \
+  CMD(f_sqrt(freg[dest], freg[src])) \
+  CMD(f_sqrt(freg[dest], fmem[src])) \
+  CMD(f_sqrt(freg[dest], fraw[src])) \
+  CMD(f_cbrt(freg[dest], freg[src])) \
+  CMD(f_abs(freg[dest], freg[src])) \
+  CMD(f_abs(fmem[dest], fmem[src])) \
+  CMD(f_neg(freg[dest], freg[src])) \
+  CMD(f_neg(fmem[dest], fmem[src])) \
+  CMD(f_floor(freg[dest], freg[src])) \
+  CMD(f_ceil(freg[dest], freg[src])) \
+  CMD(f_round(freg[dest], freg[src])) \
+  CMD(f_trunc(freg[dest], freg[src])) \
+  \
+  /* binary math */ \
+  CMD(f_atan2(freg[dest], freg[a], freg[b])) \
+  CMD(f_atan2(freg[dest], freg[a], fmem[b])) \
+  CMD(f_atan2(freg[dest], fmem[a], freg[b])) \
+  CMD(f_atan2(freg[dest], fmem[a], fmem[b])) \
+  CMD(f_hypot(freg[dest], freg[a], freg[b])) \
+  CMD(f_hypot(freg[dest], freg[a], fmem[b])) \
+  CMD(f_hypot(freg[dest], fmem[a], fmem[b])) \
+  CMD(f_pow(freg[dest], freg[a], freg[b])) \
+  CMD(f_pow(freg[dest], freg[a], fraw[b])) \
+  CMD(f_pow(freg[dest], fmem[a], fmem[b])) \
+  CMD(f_min(freg[dest], freg[a], freg[b])) \
+  CMD(f_min(freg[dest], freg[a], fmem[b])) \
+  CMD(f_max(freg[dest], freg[a], freg[b])) \
+  CMD(f_max(freg[dest], freg[a], fmem[b])) \
+  \
+  /* comparisons -> int reg/mem */ \
+  CMD(f_cmpeq(reg[dest], freg[a], freg[b])) \
+  CMD(f_cmpeq(reg[dest], freg[a], fmem[b])) \
+  CMD(f_cmpeq(reg[dest], fmem[a], fmem[b])) \
+  CMD(f_cmpneq(reg[dest], freg[a], freg[b])) \
+  CMD(f_cmpneq(reg[dest], freg[a], fmem[b])) \
+  CMD(f_cmplt(reg[dest], freg[a], freg[b])) \
+  CMD(f_cmplt(reg[dest], freg[a], fmem[b])) \
+  CMD(f_cmplt(reg[dest], fmem[a], fmem[b])) \
+  CMD(f_cmpgt(reg[dest], freg[a], freg[b])) \
+  CMD(f_cmpgt(reg[dest], freg[a], fmem[b])) \
+  CMD(f_cmple(reg[dest], freg[a], freg[b])) \
+  CMD(f_cmpge(reg[dest], freg[a], freg[b])) \
+  CMD(f_cmpnlt(reg[dest], freg[a], freg[b])) \
+  CMD(f_cmpngt(reg[dest], freg[a], freg[b])) \
+  CMD(f_cmpunord(reg[dest], freg[a], freg[b])) \
+  \
+  /* conversions int <-> float */ \
+  CMD(f_i2f(freg[dest], reg[src])) \
+  CMD(f_i2f(freg[dest], mem[src])) \
+  CMD(f_i2f(fmem[dest], reg[src])) \
+  CMD(f_i2f(fmem[dest], mem[src])) \
+  CMD(f_f2i(reg[dest], freg[src])) \
+  CMD(f_f2i(reg[dest], fmem[src])) \
+  CMD(f_f2i(mem[dest], freg[src])) \
+  CMD(f_f2i(mem[dest], fmem[src]))
+/* FLOAT_CMDS */
+
+// 2. ≈диный список дл€ VM, дампа и свитча
+#define ALL_CMDS(CMD) \
+  CMDS(CMD) \
+  FLOAT_CMDS(CMD)
+/* ALL_CMDS */
+#endif
+enum t_fregister {
+  #define DEF_PRO_FREGISTERS(F) \
+  F(xmm0) \
+  F(xmm1) \
+  F(xmm2) \
+  F(xmm3) \
+  F(xmm4) \
+  F(xmm5) \
+  F(xmm6) \
+  F(xmm7) \
+  /* DEF_PRO_FREGISTERS */
+  #define F(NAME) NAME,
+  DEF_PRO_FREGISTERS(F)
+  #undef F
+  num_of_fregisters
+};
+
+float* pfmem = nullptr; // алиас на те же 32-битные слоты, что и pmem
+float* pfreg = nullptr; // массив из num_of_fregisters float (младший lane XMM0..7)
+float*xmm=pfreg; // TODO: sync this with pfreg or replace
+
+static __forceinline float  bits2f(int v)   { float r;  std::memcpy(&r, &v, 4); return r; }
+static __forceinline int    f2bits(float v) { int r;    std::memcpy(&r, &v, 4); return r; }
+
+#define FLOAT_CMD_LIST(F) \
+  F(f_add,   a + b) \
+  F(f_sub,   a - b) \
+  F(f_mul,   a * b) \
+  F(f_div,   b != 0.0f ? a / b : 0.0f) \
+  F(f_hypot, ::hypotf(a, b)) \
+  F(f_atan2, ::atan2f(a, b)) \
+  F(f_pow,   ::powf(a, b)) \
+  F(f_min,   a < b ? a : b) \
+  F(f_max,   a > b ? a : b) \
+  F(f_eq,    bits2f(f2bits(a == b))) /* лучше отдельный cmp/bool-хелпер */ \
+  F(f_neq,   float(a != b)) \
+  F(f_less,  float(a <  b)) \
+  F(f_more,  float(a >  b)) \
+  F(f_nless, float(!(a <  b))) \
+  F(f_nmore, float(!(a >  b)))
+/* FLOAT_CMD_LIST */
+
+#define FLOAT_UNARY_EXTRA(F) \
+  F(f_log2,  ::log2f ) \
+  F(f_log10, ::log10f) \
+  F(f_exp2,  ::exp2f ) \
+  F(f_tan,   ::tanf  ) \
+  F(f_asin,  ::asinf ) \
+  F(f_acos,  ::acosf ) \
+  F(f_atan,  ::atanf ) \
+  F(f_cbrt,  ::cbrtf ) \
+  F(f_floor, ::floorf) \
+  F(f_ceil,  ::ceilf ) \
+  F(f_round, ::roundf) \
+  F(f_trunc, ::truncf)
+/* FLOAT_UNARY_EXTRA */
+
+#define F(NAME, FN) \
+  __forceinline void NAME(float& dest, float a) { dest = FN(a); } \
+  __forceinline void NAME(const float&, float)   { QapNoWay(); }
+FLOAT_UNARY_EXTRA(F)
+#undef F
+#undef FLOAT_UNARY_EXTRA
+
+#define F(CMD, CODE) __forceinline void CMD(float& dest, float a, float b) { dest = (CODE); }
+FLOAT_CMD_LIST(F)
+#undef F
+#define F(CMD, CODE) __forceinline void CMD(float& a, float b) { a = (CODE); }
+FLOAT_CMD_LIST(F)
+#undef F
+#define F(CMD, CODE) __forceinline void CMD(const float&, float) { QapNoWay(); }
+FLOAT_CMD_LIST(F)
+#undef F
+#undef FLOAT_CMD_LIST
+
+float fneg(float x){return -x;}
+
+// ”нарные (в VM Ч как вызовы/хвост SSE2, без раздувани€ CMD_LIKE_ADD)
+#define FLOAT_UNARY_LIST(F) \
+  F(f_sqrt, ::sqrtf) \
+  F(f_exp,  ::expf) \
+  F(f_log,  ::logf) \
+  F(f_sin,  ::sinf) \
+  F(f_cos,  ::cosf) \
+  F(f_abs,  ::fabsf)\
+  F(f_neg,  fneg)
+/* FLOAT_UNARY_LIST */
+
+#define F(CMD, FN) __forceinline void CMD(float& dest, float a) { dest = FN(a); }
+FLOAT_UNARY_LIST(F)
+#undef F
+#define F(CMD, FN) __forceinline void CMD(const float&, float) { QapNoWay(); }
+FLOAT_UNARY_LIST(F)
+#undef F
+#undef FLOAT_UNARY_LIST
+
+// явные конверсии между int-слотами и float-слотами
+__forceinline void f_mov(float& dest, float src) { dest = src; }
+__forceinline void f_mov(const float&, float)    { QapNoWay(); }
+__forceinline void f_inv(float& dest)            { dest = -dest; }
+__forceinline void f_i2f(float& dest, int src)   { dest = static_cast<float>(src); }
+__forceinline void f_f2i(int&   dest, float src) { dest = static_cast<int>(src); } // аналог cvttss2si
+__forceinline void f_f2i(float&   dest, int src) { QapNoWay(); }
+
+struct t_fraw_const {
+  __forceinline float operator[](int bits) const { return bits2f(bits); }
+};
+struct t_fptr_proxy {
+  float* mem;
+  __forceinline float& operator[](int addr) const { return mem[addr]; }
+};
+
+static string freg2str(int id) {
+  int cur_id = 0;
+  #define F(REG) if (id == cur_id++) return #REG;
+  DEF_PRO_FREGISTERS(F)
+  #undef F
+  return "[... error in freg2str ...]";
+}
 
 enum t_register{
   #define DEF_PRO_REGISTERS(F)\
@@ -252,6 +506,45 @@ static void fuck_u_debugger()
 
 int*pmem=0;
 int*preg=0;
+int fmem=0;//TODO: sync with pmem;
+// ¬нутри области видимости t_machine / new_exec:
+//#define xmm(X)   freg[X]
+#define mem32 fmem
+#define reg32 reg
+
+namespace fcmp_detail {
+  __forceinline bool is_nan(float x) { return x != x; }
+
+  __forceinline int eq   (float a, float b) { return (!is_nan(a) && !is_nan(b) && (a == b)) ? 1 : 0; }
+  __forceinline int neq  (float a, float b) { return (is_nan(a) || is_nan(b) || (a != b))  ? 1 : 0; }
+  __forceinline int lt   (float a, float b) { return (!is_nan(a) && !is_nan(b) && (a < b))  ? 1 : 0; }
+  __forceinline int gt   (float a, float b) { return (!is_nan(a) && !is_nan(b) && (a > b))  ? 1 : 0; }
+  __forceinline int le   (float a, float b) { return (!is_nan(a) && !is_nan(b) && (a <= b)) ? 1 : 0; }
+  __forceinline int ge   (float a, float b) { return (!is_nan(a) && !is_nan(b) && (a >= b)) ? 1 : 0; }
+  __forceinline int nlt  (float a, float b) { return !lt(a, b) ? 1 : 0; }
+  __forceinline int ngt  (float a, float b) { return !gt(a, b) ? 1 : 0; }
+  __forceinline int unord(float a, float b) { return (is_nan(a) || is_nan(b)) ? 1 : 0; }
+}
+
+#define FLOAT_CMP_LIST(F) \
+  F(f_cmpeq,    fcmp_detail::eq   ) \
+  F(f_cmpneq,   fcmp_detail::neq  ) \
+  F(f_cmplt,    fcmp_detail::lt   ) \
+  F(f_cmpgt,    fcmp_detail::gt   ) \
+  F(f_cmple,    fcmp_detail::le   ) \
+  F(f_cmpge,    fcmp_detail::ge   ) \
+  F(f_cmpnlt,   fcmp_detail::nlt  ) \
+  F(f_cmpngt,   fcmp_detail::ngt  ) \
+  F(f_cmpunord, fcmp_detail::unord)
+/* FLOAT_CMP_LIST */
+
+// ¬ыход всегда int& (в reg[dest] или mem[dest]), входы Ч float
+#define F(NAME, FN) \
+  __forceinline void NAME(int& dest, float a, float b) { dest = FN(a, b); } \
+  __forceinline void NAME(const int&, float, float)    { QapNoWay(); }
+FLOAT_CMP_LIST(F)
+#undef F
+
 
 struct t_machine{
   #define DEF_PRO_CLASSNAME()t_machine
@@ -462,6 +755,316 @@ struct t_machine{
     int cur_id=0;
     #define F(BODY)if(id==cur_id++){return #BODY;};;
     CMDS(F);
+if (id == 1449) return "f_mov(freg[dest],freg[src])";
+if (id == 1450) return "f_mov(freg[dest],fmem[src])";
+if (id == 1451) return "f_mov(freg[dest],fraw[src])";
+if (id == 1452) return "f_mov(freg[dest],fptr(src))";
+if (id == 1453) return "f_mov(fmem[dest],freg[src])";
+if (id == 1454) return "f_mov(fmem[dest],fmem[src])";
+if (id == 1455) return "f_mov(fmem[dest],fraw[src])";
+if (id == 1456) return "f_mov(fptr(dest),freg[src])";
+if (id == 1457) return "f_add(freg[dest],freg[a],freg[b])";
+if (id == 1458) return "f_add(freg[dest],freg[a],fmem[b])";
+if (id == 1459) return "f_add(freg[dest],freg[a],fraw[b])";
+if (id == 1460) return "f_add(freg[dest],fmem[a],freg[b])";
+if (id == 1461) return "f_add(freg[dest],fmem[a],fmem[b])";
+if (id == 1462) return "f_add(freg[dest],fmem[a],fraw[b])";
+if (id == 1463) return "f_add(fmem[dest],freg[a],freg[b])";
+if (id == 1464) return "f_add(fmem[dest],freg[a],fmem[b])";
+if (id == 1465) return "f_add(fmem[dest],freg[a],fraw[b])";
+if (id == 1466) return "f_add(fmem[dest],fmem[a],freg[b])";
+if (id == 1467) return "f_add(fmem[dest],fmem[a],fmem[b])";
+if (id == 1468) return "f_add(fmem[dest],fmem[a],fraw[b])";
+if (id == 1469) return "f_sub(freg[dest],freg[a],freg[b])";
+if (id == 1470) return "f_sub(freg[dest],freg[a],fmem[b])";
+if (id == 1471) return "f_sub(freg[dest],freg[a],fraw[b])";
+if (id == 1472) return "f_sub(freg[dest],fmem[a],freg[b])";
+if (id == 1473) return "f_sub(freg[dest],fmem[a],fmem[b])";
+if (id == 1474) return "f_sub(freg[dest],fmem[a],fraw[b])";
+if (id == 1475) return "f_sub(fmem[dest],freg[a],freg[b])";
+if (id == 1476) return "f_sub(fmem[dest],freg[a],fmem[b])";
+if (id == 1477) return "f_sub(fmem[dest],freg[a],fraw[b])";
+if (id == 1478) return "f_sub(fmem[dest],fmem[a],freg[b])";
+if (id == 1479) return "f_sub(fmem[dest],fmem[a],fmem[b])";
+if (id == 1480) return "f_sub(fmem[dest],fmem[a],fraw[b])";
+if (id == 1481) return "f_mul(freg[dest],freg[a],freg[b])";
+if (id == 1482) return "f_mul(freg[dest],freg[a],fmem[b])";
+if (id == 1483) return "f_mul(freg[dest],freg[a],fraw[b])";
+if (id == 1484) return "f_mul(freg[dest],fmem[a],freg[b])";
+if (id == 1485) return "f_mul(freg[dest],fmem[a],fmem[b])";
+if (id == 1486) return "f_mul(freg[dest],fmem[a],fraw[b])";
+if (id == 1487) return "f_mul(fmem[dest],freg[a],freg[b])";
+if (id == 1488) return "f_mul(fmem[dest],freg[a],fmem[b])";
+if (id == 1489) return "f_mul(fmem[dest],freg[a],fraw[b])";
+if (id == 1490) return "f_mul(fmem[dest],fmem[a],freg[b])";
+if (id == 1491) return "f_mul(fmem[dest],fmem[a],fmem[b])";
+if (id == 1492) return "f_mul(fmem[dest],fmem[a],fraw[b])";
+if (id == 1493) return "f_div(freg[dest],freg[a],freg[b])";
+if (id == 1494) return "f_div(freg[dest],freg[a],fmem[b])";
+if (id == 1495) return "f_div(freg[dest],freg[a],fraw[b])";
+if (id == 1496) return "f_div(freg[dest],fmem[a],freg[b])";
+if (id == 1497) return "f_div(freg[dest],fmem[a],fmem[b])";
+if (id == 1498) return "f_div(freg[dest],fmem[a],fraw[b])";
+if (id == 1499) return "f_div(fmem[dest],freg[a],freg[b])";
+if (id == 1500) return "f_div(fmem[dest],freg[a],fmem[b])";
+if (id == 1501) return "f_div(fmem[dest],freg[a],fraw[b])";
+if (id == 1502) return "f_div(fmem[dest],fmem[a],freg[b])";
+if (id == 1503) return "f_div(fmem[dest],fmem[a],fmem[b])";
+if (id == 1504) return "f_div(fmem[dest],fmem[a],fraw[b])";
+if (id == 1505) return "f_hypot(freg[dest],freg[a],freg[b])";
+if (id == 1506) return "f_hypot(freg[dest],freg[a],fmem[b])";
+if (id == 1507) return "f_hypot(freg[dest],freg[a],fraw[b])";
+if (id == 1508) return "f_hypot(freg[dest],fmem[a],freg[b])";
+if (id == 1509) return "f_hypot(freg[dest],fmem[a],fmem[b])";
+if (id == 1510) return "f_hypot(freg[dest],fmem[a],fraw[b])";
+if (id == 1511) return "f_hypot(fmem[dest],freg[a],freg[b])";
+if (id == 1512) return "f_hypot(fmem[dest],freg[a],fmem[b])";
+if (id == 1513) return "f_hypot(fmem[dest],freg[a],fraw[b])";
+if (id == 1514) return "f_hypot(fmem[dest],fmem[a],freg[b])";
+if (id == 1515) return "f_hypot(fmem[dest],fmem[a],fmem[b])";
+if (id == 1516) return "f_hypot(fmem[dest],fmem[a],fraw[b])";
+if (id == 1517) return "f_atan2(freg[dest],freg[a],freg[b])";
+if (id == 1518) return "f_atan2(freg[dest],freg[a],fmem[b])";
+if (id == 1519) return "f_atan2(freg[dest],freg[a],fraw[b])";
+if (id == 1520) return "f_atan2(freg[dest],fmem[a],freg[b])";
+if (id == 1521) return "f_atan2(freg[dest],fmem[a],fmem[b])";
+if (id == 1522) return "f_atan2(freg[dest],fmem[a],fraw[b])";
+if (id == 1523) return "f_atan2(fmem[dest],freg[a],freg[b])";
+if (id == 1524) return "f_atan2(fmem[dest],freg[a],fmem[b])";
+if (id == 1525) return "f_atan2(fmem[dest],freg[a],fraw[b])";
+if (id == 1526) return "f_atan2(fmem[dest],fmem[a],freg[b])";
+if (id == 1527) return "f_atan2(fmem[dest],fmem[a],fmem[b])";
+if (id == 1528) return "f_atan2(fmem[dest],fmem[a],fraw[b])";
+if (id == 1529) return "f_pow(freg[dest],freg[a],freg[b])";
+if (id == 1530) return "f_pow(freg[dest],freg[a],fmem[b])";
+if (id == 1531) return "f_pow(freg[dest],freg[a],fraw[b])";
+if (id == 1532) return "f_pow(freg[dest],fmem[a],freg[b])";
+if (id == 1533) return "f_pow(freg[dest],fmem[a],fmem[b])";
+if (id == 1534) return "f_pow(freg[dest],fmem[a],fraw[b])";
+if (id == 1535) return "f_pow(fmem[dest],freg[a],freg[b])";
+if (id == 1536) return "f_pow(fmem[dest],freg[a],fmem[b])";
+if (id == 1537) return "f_pow(fmem[dest],freg[a],fraw[b])";
+if (id == 1538) return "f_pow(fmem[dest],fmem[a],freg[b])";
+if (id == 1539) return "f_pow(fmem[dest],fmem[a],fmem[b])";
+if (id == 1540) return "f_pow(fmem[dest],fmem[a],fraw[b])";
+if (id == 1541) return "f_min(freg[dest],freg[a],freg[b])";
+if (id == 1542) return "f_min(freg[dest],freg[a],fmem[b])";
+if (id == 1543) return "f_min(freg[dest],freg[a],fraw[b])";
+if (id == 1544) return "f_min(freg[dest],fmem[a],freg[b])";
+if (id == 1545) return "f_min(freg[dest],fmem[a],fmem[b])";
+if (id == 1546) return "f_min(freg[dest],fmem[a],fraw[b])";
+if (id == 1547) return "f_min(fmem[dest],freg[a],freg[b])";
+if (id == 1548) return "f_min(fmem[dest],freg[a],fmem[b])";
+if (id == 1549) return "f_min(fmem[dest],freg[a],fraw[b])";
+if (id == 1550) return "f_min(fmem[dest],fmem[a],freg[b])";
+if (id == 1551) return "f_min(fmem[dest],fmem[a],fmem[b])";
+if (id == 1552) return "f_min(fmem[dest],fmem[a],fraw[b])";
+if (id == 1553) return "f_max(freg[dest],freg[a],freg[b])";
+if (id == 1554) return "f_max(freg[dest],freg[a],fmem[b])";
+if (id == 1555) return "f_max(freg[dest],freg[a],fraw[b])";
+if (id == 1556) return "f_max(freg[dest],fmem[a],freg[b])";
+if (id == 1557) return "f_max(freg[dest],fmem[a],fmem[b])";
+if (id == 1558) return "f_max(freg[dest],fmem[a],fraw[b])";
+if (id == 1559) return "f_max(fmem[dest],freg[a],freg[b])";
+if (id == 1560) return "f_max(fmem[dest],freg[a],fmem[b])";
+if (id == 1561) return "f_max(fmem[dest],freg[a],fraw[b])";
+if (id == 1562) return "f_max(fmem[dest],fmem[a],freg[b])";
+if (id == 1563) return "f_max(fmem[dest],fmem[a],fmem[b])";
+if (id == 1564) return "f_max(fmem[dest],fmem[a],fraw[b])";
+if (id == 1565) return "f_exp(freg[dest],freg[src])";
+if (id == 1566) return "f_exp(freg[dest],fmem[src])";
+if (id == 1567) return "f_exp(freg[dest],fraw[src])";
+if (id == 1568) return "f_exp(fmem[dest],freg[src])";
+if (id == 1569) return "f_exp(fmem[dest],fmem[src])";
+if (id == 1570) return "f_exp(fmem[dest],fraw[src])";
+if (id == 1571) return "f_log(freg[dest],freg[src])";
+if (id == 1572) return "f_log(freg[dest],fmem[src])";
+if (id == 1573) return "f_log(freg[dest],fraw[src])";
+if (id == 1574) return "f_log(fmem[dest],freg[src])";
+if (id == 1575) return "f_log(fmem[dest],fmem[src])";
+if (id == 1576) return "f_log(fmem[dest],fraw[src])";
+if (id == 1577) return "f_log2(freg[dest],freg[src])";
+if (id == 1578) return "f_log2(freg[dest],fmem[src])";
+if (id == 1579) return "f_log2(freg[dest],fraw[src])";
+if (id == 1580) return "f_log2(fmem[dest],freg[src])";
+if (id == 1581) return "f_log2(fmem[dest],fmem[src])";
+if (id == 1582) return "f_log2(fmem[dest],fraw[src])";
+if (id == 1583) return "f_log10(freg[dest],freg[src])";
+if (id == 1584) return "f_log10(freg[dest],fmem[src])";
+if (id == 1585) return "f_log10(freg[dest],fraw[src])";
+if (id == 1586) return "f_log10(fmem[dest],freg[src])";
+if (id == 1587) return "f_log10(fmem[dest],fmem[src])";
+if (id == 1588) return "f_log10(fmem[dest],fraw[src])";
+if (id == 1589) return "f_exp2(freg[dest],freg[src])";
+if (id == 1590) return "f_exp2(freg[dest],fmem[src])";
+if (id == 1591) return "f_exp2(freg[dest],fraw[src])";
+if (id == 1592) return "f_exp2(fmem[dest],freg[src])";
+if (id == 1593) return "f_exp2(fmem[dest],fmem[src])";
+if (id == 1594) return "f_exp2(fmem[dest],fraw[src])";
+if (id == 1595) return "f_sin(freg[dest],freg[src])";
+if (id == 1596) return "f_sin(freg[dest],fmem[src])";
+if (id == 1597) return "f_sin(freg[dest],fraw[src])";
+if (id == 1598) return "f_sin(fmem[dest],freg[src])";
+if (id == 1599) return "f_sin(fmem[dest],fmem[src])";
+if (id == 1600) return "f_sin(fmem[dest],fraw[src])";
+if (id == 1601) return "f_cos(freg[dest],freg[src])";
+if (id == 1602) return "f_cos(freg[dest],fmem[src])";
+if (id == 1603) return "f_cos(freg[dest],fraw[src])";
+if (id == 1604) return "f_cos(fmem[dest],freg[src])";
+if (id == 1605) return "f_cos(fmem[dest],fmem[src])";
+if (id == 1606) return "f_cos(fmem[dest],fraw[src])";
+if (id == 1607) return "f_tan(freg[dest],freg[src])";
+if (id == 1608) return "f_tan(freg[dest],fmem[src])";
+if (id == 1609) return "f_tan(freg[dest],fraw[src])";
+if (id == 1610) return "f_tan(fmem[dest],freg[src])";
+if (id == 1611) return "f_tan(fmem[dest],fmem[src])";
+if (id == 1612) return "f_tan(fmem[dest],fraw[src])";
+if (id == 1613) return "f_asin(freg[dest],freg[src])";
+if (id == 1614) return "f_asin(freg[dest],fmem[src])";
+if (id == 1615) return "f_asin(freg[dest],fraw[src])";
+if (id == 1616) return "f_asin(fmem[dest],freg[src])";
+if (id == 1617) return "f_asin(fmem[dest],fmem[src])";
+if (id == 1618) return "f_asin(fmem[dest],fraw[src])";
+if (id == 1619) return "f_acos(freg[dest],freg[src])";
+if (id == 1620) return "f_acos(freg[dest],fmem[src])";
+if (id == 1621) return "f_acos(freg[dest],fraw[src])";
+if (id == 1622) return "f_acos(fmem[dest],freg[src])";
+if (id == 1623) return "f_acos(fmem[dest],fmem[src])";
+if (id == 1624) return "f_acos(fmem[dest],fraw[src])";
+if (id == 1625) return "f_atan(freg[dest],freg[src])";
+if (id == 1626) return "f_atan(freg[dest],fmem[src])";
+if (id == 1627) return "f_atan(freg[dest],fraw[src])";
+if (id == 1628) return "f_atan(fmem[dest],freg[src])";
+if (id == 1629) return "f_atan(fmem[dest],fmem[src])";
+if (id == 1630) return "f_atan(fmem[dest],fraw[src])";
+if (id == 1631) return "f_sqrt(freg[dest],freg[src])";
+if (id == 1632) return "f_sqrt(freg[dest],fmem[src])";
+if (id == 1633) return "f_sqrt(freg[dest],fraw[src])";
+if (id == 1634) return "f_sqrt(fmem[dest],freg[src])";
+if (id == 1635) return "f_sqrt(fmem[dest],fmem[src])";
+if (id == 1636) return "f_sqrt(fmem[dest],fraw[src])";
+if (id == 1637) return "f_cbrt(freg[dest],freg[src])";
+if (id == 1638) return "f_cbrt(freg[dest],fmem[src])";
+if (id == 1639) return "f_cbrt(freg[dest],fraw[src])";
+if (id == 1640) return "f_cbrt(fmem[dest],freg[src])";
+if (id == 1641) return "f_cbrt(fmem[dest],fmem[src])";
+if (id == 1642) return "f_cbrt(fmem[dest],fraw[src])";
+if (id == 1643) return "f_abs(freg[dest],freg[src])";
+if (id == 1644) return "f_abs(freg[dest],fmem[src])";
+if (id == 1645) return "f_abs(freg[dest],fraw[src])";
+if (id == 1646) return "f_abs(fmem[dest],freg[src])";
+if (id == 1647) return "f_abs(fmem[dest],fmem[src])";
+if (id == 1648) return "f_abs(fmem[dest],fraw[src])";
+if (id == 1649) return "f_neg(freg[dest],freg[src])";
+if (id == 1650) return "f_neg(freg[dest],fmem[src])";
+if (id == 1651) return "f_neg(freg[dest],fraw[src])";
+if (id == 1652) return "f_neg(fmem[dest],freg[src])";
+if (id == 1653) return "f_neg(fmem[dest],fmem[src])";
+if (id == 1654) return "f_neg(fmem[dest],fraw[src])";
+if (id == 1655) return "f_floor(freg[dest],freg[src])";
+if (id == 1656) return "f_floor(freg[dest],fmem[src])";
+if (id == 1657) return "f_floor(freg[dest],fraw[src])";
+if (id == 1658) return "f_floor(fmem[dest],freg[src])";
+if (id == 1659) return "f_floor(fmem[dest],fmem[src])";
+if (id == 1660) return "f_floor(fmem[dest],fraw[src])";
+if (id == 1661) return "f_ceil(freg[dest],freg[src])";
+if (id == 1662) return "f_ceil(freg[dest],fmem[src])";
+if (id == 1663) return "f_ceil(freg[dest],fraw[src])";
+if (id == 1664) return "f_ceil(fmem[dest],freg[src])";
+if (id == 1665) return "f_ceil(fmem[dest],fmem[src])";
+if (id == 1666) return "f_ceil(fmem[dest],fraw[src])";
+if (id == 1667) return "f_round(freg[dest],freg[src])";
+if (id == 1668) return "f_round(freg[dest],fmem[src])";
+if (id == 1669) return "f_round(freg[dest],fraw[src])";
+if (id == 1670) return "f_round(fmem[dest],freg[src])";
+if (id == 1671) return "f_round(fmem[dest],fmem[src])";
+if (id == 1672) return "f_round(fmem[dest],fraw[src])";
+if (id == 1673) return "f_trunc(freg[dest],freg[src])";
+if (id == 1674) return "f_trunc(freg[dest],fmem[src])";
+if (id == 1675) return "f_trunc(freg[dest],fraw[src])";
+if (id == 1676) return "f_trunc(fmem[dest],freg[src])";
+if (id == 1677) return "f_trunc(fmem[dest],fmem[src])";
+if (id == 1678) return "f_trunc(fmem[dest],fraw[src])";
+if (id == 1679) return "f_cmpeq(reg[dest],freg[a],freg[b])";
+if (id == 1680) return "f_cmpeq(reg[dest],freg[a],fmem[b])";
+if (id == 1681) return "f_cmpeq(reg[dest],fmem[a],freg[b])";
+if (id == 1682) return "f_cmpeq(reg[dest],fmem[a],fmem[b])";
+if (id == 1683) return "f_cmpeq(mem[dest],freg[a],freg[b])";
+if (id == 1684) return "f_cmpeq(mem[dest],freg[a],fmem[b])";
+if (id == 1685) return "f_cmpeq(mem[dest],fmem[a],freg[b])";
+if (id == 1686) return "f_cmpeq(mem[dest],fmem[a],fmem[b])";
+if (id == 1687) return "f_cmpneq(reg[dest],freg[a],freg[b])";
+if (id == 1688) return "f_cmpneq(reg[dest],freg[a],fmem[b])";
+if (id == 1689) return "f_cmpneq(reg[dest],fmem[a],freg[b])";
+if (id == 1690) return "f_cmpneq(reg[dest],fmem[a],fmem[b])";
+if (id == 1691) return "f_cmpneq(mem[dest],freg[a],freg[b])";
+if (id == 1692) return "f_cmpneq(mem[dest],freg[a],fmem[b])";
+if (id == 1693) return "f_cmpneq(mem[dest],fmem[a],freg[b])";
+if (id == 1694) return "f_cmpneq(mem[dest],fmem[a],fmem[b])";
+if (id == 1695) return "f_cmplt(reg[dest],freg[a],freg[b])";
+if (id == 1696) return "f_cmplt(reg[dest],freg[a],fmem[b])";
+if (id == 1697) return "f_cmplt(reg[dest],fmem[a],freg[b])";
+if (id == 1698) return "f_cmplt(reg[dest],fmem[a],fmem[b])";
+if (id == 1699) return "f_cmplt(mem[dest],freg[a],freg[b])";
+if (id == 1700) return "f_cmplt(mem[dest],freg[a],fmem[b])";
+if (id == 1701) return "f_cmplt(mem[dest],fmem[a],freg[b])";
+if (id == 1702) return "f_cmplt(mem[dest],fmem[a],fmem[b])";
+if (id == 1703) return "f_cmpgt(reg[dest],freg[a],freg[b])";
+if (id == 1704) return "f_cmpgt(reg[dest],freg[a],fmem[b])";
+if (id == 1705) return "f_cmpgt(reg[dest],fmem[a],freg[b])";
+if (id == 1706) return "f_cmpgt(reg[dest],fmem[a],fmem[b])";
+if (id == 1707) return "f_cmpgt(mem[dest],freg[a],freg[b])";
+if (id == 1708) return "f_cmpgt(mem[dest],freg[a],fmem[b])";
+if (id == 1709) return "f_cmpgt(mem[dest],fmem[a],freg[b])";
+if (id == 1710) return "f_cmpgt(mem[dest],fmem[a],fmem[b])";
+if (id == 1711) return "f_cmple(reg[dest],freg[a],freg[b])";
+if (id == 1712) return "f_cmple(reg[dest],freg[a],fmem[b])";
+if (id == 1713) return "f_cmple(reg[dest],fmem[a],freg[b])";
+if (id == 1714) return "f_cmple(reg[dest],fmem[a],fmem[b])";
+if (id == 1715) return "f_cmple(mem[dest],freg[a],freg[b])";
+if (id == 1716) return "f_cmple(mem[dest],freg[a],fmem[b])";
+if (id == 1717) return "f_cmple(mem[dest],fmem[a],freg[b])";
+if (id == 1718) return "f_cmple(mem[dest],fmem[a],fmem[b])";
+if (id == 1719) return "f_cmpge(reg[dest],freg[a],freg[b])";
+if (id == 1720) return "f_cmpge(reg[dest],freg[a],fmem[b])";
+if (id == 1721) return "f_cmpge(reg[dest],fmem[a],freg[b])";
+if (id == 1722) return "f_cmpge(reg[dest],fmem[a],fmem[b])";
+if (id == 1723) return "f_cmpge(mem[dest],freg[a],freg[b])";
+if (id == 1724) return "f_cmpge(mem[dest],freg[a],fmem[b])";
+if (id == 1725) return "f_cmpge(mem[dest],fmem[a],freg[b])";
+if (id == 1726) return "f_cmpge(mem[dest],fmem[a],fmem[b])";
+if (id == 1727) return "f_cmpnlt(reg[dest],freg[a],freg[b])";
+if (id == 1728) return "f_cmpnlt(reg[dest],freg[a],fmem[b])";
+if (id == 1729) return "f_cmpnlt(reg[dest],fmem[a],freg[b])";
+if (id == 1730) return "f_cmpnlt(reg[dest],fmem[a],fmem[b])";
+if (id == 1731) return "f_cmpnlt(mem[dest],freg[a],freg[b])";
+if (id == 1732) return "f_cmpnlt(mem[dest],freg[a],fmem[b])";
+if (id == 1733) return "f_cmpnlt(mem[dest],fmem[a],freg[b])";
+if (id == 1734) return "f_cmpnlt(mem[dest],fmem[a],fmem[b])";
+if (id == 1735) return "f_cmpngt(reg[dest],freg[a],freg[b])";
+if (id == 1736) return "f_cmpngt(reg[dest],freg[a],fmem[b])";
+if (id == 1737) return "f_cmpngt(reg[dest],fmem[a],freg[b])";
+if (id == 1738) return "f_cmpngt(reg[dest],fmem[a],fmem[b])";
+if (id == 1739) return "f_cmpngt(mem[dest],freg[a],freg[b])";
+if (id == 1740) return "f_cmpngt(mem[dest],freg[a],fmem[b])";
+if (id == 1741) return "f_cmpngt(mem[dest],fmem[a],freg[b])";
+if (id == 1742) return "f_cmpngt(mem[dest],fmem[a],fmem[b])";
+if (id == 1743) return "f_cmpunord(reg[dest],freg[a],freg[b])";
+if (id == 1744) return "f_cmpunord(reg[dest],freg[a],fmem[b])";
+if (id == 1745) return "f_cmpunord(reg[dest],fmem[a],freg[b])";
+if (id == 1746) return "f_cmpunord(reg[dest],fmem[a],fmem[b])";
+if (id == 1747) return "f_cmpunord(mem[dest],freg[a],freg[b])";
+if (id == 1748) return "f_cmpunord(mem[dest],freg[a],fmem[b])";
+if (id == 1749) return "f_cmpunord(mem[dest],fmem[a],freg[b])";
+if (id == 1750) return "f_cmpunord(mem[dest],fmem[a],fmem[b])";
+if (id == 1751) return "f_i2f(freg[dest],reg[src])";
+if (id == 1752) return "f_i2f(fmem[dest],reg[src])";
+if (id == 1753) return "f_i2f(freg[dest],mem[src])";
+if (id == 1754) return "f_i2f(fmem[dest],mem[src])";
+if (id == 1755) return "f_f2i(reg[dest],freg[src])";
+if (id == 1756) return "f_f2i(mem[dest],freg[src])";
+if (id == 1757) return "f_f2i(reg[dest],fmem[src])";
+if (id == 1758) return "f_f2i(mem[dest],fmem[src])";
     #undef F
     return "";
   }
@@ -486,12 +1089,22 @@ struct t_machine{
     auto sxreg=[](string s,string b){return s+"["+b+"]";};
     auto sxptr=[](string s,string b){return s+"("+b+")";};
     auto sxmem=[](string s,string b){return s+"["+b+"]";};
+    auto sxfraw  = [](string s, string b) { return s + "[" + b + "]"; };
+    auto sxreg32 = [](string s, string b) { return s + "[" + b + "]"; };
+    auto sxxmm   = [](string s, string b) { return s + "[" + b + "]"; };
+    auto sxmem32 = [](string s, string b) { return s + "[" + b + "]"; };
+    auto sxfmem  = [](string s, string b) { return s + "[" + b + "]"; };
     #define PRO_F(CMD,CONV,dest)s=join(split(s,sx##CMD(#CMD,#dest)),CONV(__if_not_exists(t_cmd::dest){cmd.a}__if_exists(t_cmd::dest){cmd.dest}));
     #define LIST(CMD,CONV,F)F(CMD,CONV,dest)F(CMD,CONV,src)F(CMD,CONV,a)F(CMD,CONV,b)
     LIST(raw,IToS,PRO_F);
     LIST(reg,reg2str,PRO_F);
     LIST(ptr,ptrreg2str,PRO_F);
     LIST(mem,mem2str,PRO_F);
+    LIST(fraw,  IToS,     PRO_F);
+    LIST(reg32, reg2str,  PRO_F);
+    LIST(xmm,   freg2str, PRO_F);
+    LIST(mem32, mem2str,  PRO_F);
+    LIST(fmem,  mem2str,  PRO_F);
     #undef LIST
     #undef PRO_F
     s=join(split(s,"+-"),"-");
@@ -502,9 +1115,12 @@ struct t_machine{
   void new_exec(const t_cmd&cmd)
   {
     static const t_raw_const raw;static const t_ptr_proxy ptr={mem};
+    static const t_fraw_const fraw;
     #define reg preg
     #define mem pmem
-    auto&dest=cmd.dest;
+    #define freg pfreg
+    #define fmem pfmem
+    auto&dest=cmd.dest;auto&dst=cmd.dest;
     auto&src=cmd.a;
     auto&a=cmd.a;
     auto&b=cmd.b;
@@ -513,11 +1129,323 @@ struct t_machine{
     switch(cmd.id)
     {
       #define ptr(REG)pmem[reg[REG]]
+      #define fptr(REG) pfmem[reg[REG]]
       #define F(BODY)case __COUNTER__-base_counter:{BODY;break;};;
       CMDS(F);
+case 1449: { f_mov(freg[dest],freg[src]); break; }
+case 1450: { f_mov(freg[dest],fmem[src]); break; }
+case 1451: { f_mov(freg[dest],fraw[src]); break; }
+case 1452: { f_mov(freg[dest],fptr(src)); break; }
+case 1453: { f_mov(fmem[dest],freg[src]); break; }
+case 1454: { f_mov(fmem[dest],fmem[src]); break; }
+case 1455: { f_mov(fmem[dest],fraw[src]); break; }
+case 1456: { f_mov(fptr(dest),freg[src]); break; }
+case 1457: { f_add(freg[dest],freg[a],freg[b]); break; }
+case 1458: { f_add(freg[dest],freg[a],fmem[b]); break; }
+case 1459: { f_add(freg[dest],freg[a],fraw[b]); break; }
+case 1460: { f_add(freg[dest],fmem[a],freg[b]); break; }
+case 1461: { f_add(freg[dest],fmem[a],fmem[b]); break; }
+case 1462: { f_add(freg[dest],fmem[a],fraw[b]); break; }
+case 1463: { f_add(fmem[dest],freg[a],freg[b]); break; }
+case 1464: { f_add(fmem[dest],freg[a],fmem[b]); break; }
+case 1465: { f_add(fmem[dest],freg[a],fraw[b]); break; }
+case 1466: { f_add(fmem[dest],fmem[a],freg[b]); break; }
+case 1467: { f_add(fmem[dest],fmem[a],fmem[b]); break; }
+case 1468: { f_add(fmem[dest],fmem[a],fraw[b]); break; }
+case 1469: { f_sub(freg[dest],freg[a],freg[b]); break; }
+case 1470: { f_sub(freg[dest],freg[a],fmem[b]); break; }
+case 1471: { f_sub(freg[dest],freg[a],fraw[b]); break; }
+case 1472: { f_sub(freg[dest],fmem[a],freg[b]); break; }
+case 1473: { f_sub(freg[dest],fmem[a],fmem[b]); break; }
+case 1474: { f_sub(freg[dest],fmem[a],fraw[b]); break; }
+case 1475: { f_sub(fmem[dest],freg[a],freg[b]); break; }
+case 1476: { f_sub(fmem[dest],freg[a],fmem[b]); break; }
+case 1477: { f_sub(fmem[dest],freg[a],fraw[b]); break; }
+case 1478: { f_sub(fmem[dest],fmem[a],freg[b]); break; }
+case 1479: { f_sub(fmem[dest],fmem[a],fmem[b]); break; }
+case 1480: { f_sub(fmem[dest],fmem[a],fraw[b]); break; }
+case 1481: { f_mul(freg[dest],freg[a],freg[b]); break; }
+case 1482: { f_mul(freg[dest],freg[a],fmem[b]); break; }
+case 1483: { f_mul(freg[dest],freg[a],fraw[b]); break; }
+case 1484: { f_mul(freg[dest],fmem[a],freg[b]); break; }
+case 1485: { f_mul(freg[dest],fmem[a],fmem[b]); break; }
+case 1486: { f_mul(freg[dest],fmem[a],fraw[b]); break; }
+case 1487: { f_mul(fmem[dest],freg[a],freg[b]); break; }
+case 1488: { f_mul(fmem[dest],freg[a],fmem[b]); break; }
+case 1489: { f_mul(fmem[dest],freg[a],fraw[b]); break; }
+case 1490: { f_mul(fmem[dest],fmem[a],freg[b]); break; }
+case 1491: { f_mul(fmem[dest],fmem[a],fmem[b]); break; }
+case 1492: { f_mul(fmem[dest],fmem[a],fraw[b]); break; }
+case 1493: { f_div(freg[dest],freg[a],freg[b]); break; }
+case 1494: { f_div(freg[dest],freg[a],fmem[b]); break; }
+case 1495: { f_div(freg[dest],freg[a],fraw[b]); break; }
+case 1496: { f_div(freg[dest],fmem[a],freg[b]); break; }
+case 1497: { f_div(freg[dest],fmem[a],fmem[b]); break; }
+case 1498: { f_div(freg[dest],fmem[a],fraw[b]); break; }
+case 1499: { f_div(fmem[dest],freg[a],freg[b]); break; }
+case 1500: { f_div(fmem[dest],freg[a],fmem[b]); break; }
+case 1501: { f_div(fmem[dest],freg[a],fraw[b]); break; }
+case 1502: { f_div(fmem[dest],fmem[a],freg[b]); break; }
+case 1503: { f_div(fmem[dest],fmem[a],fmem[b]); break; }
+case 1504: { f_div(fmem[dest],fmem[a],fraw[b]); break; }
+case 1505: { f_hypot(freg[dest],freg[a],freg[b]); break; }
+case 1506: { f_hypot(freg[dest],freg[a],fmem[b]); break; }
+case 1507: { f_hypot(freg[dest],freg[a],fraw[b]); break; }
+case 1508: { f_hypot(freg[dest],fmem[a],freg[b]); break; }
+case 1509: { f_hypot(freg[dest],fmem[a],fmem[b]); break; }
+case 1510: { f_hypot(freg[dest],fmem[a],fraw[b]); break; }
+case 1511: { f_hypot(fmem[dest],freg[a],freg[b]); break; }
+case 1512: { f_hypot(fmem[dest],freg[a],fmem[b]); break; }
+case 1513: { f_hypot(fmem[dest],freg[a],fraw[b]); break; }
+case 1514: { f_hypot(fmem[dest],fmem[a],freg[b]); break; }
+case 1515: { f_hypot(fmem[dest],fmem[a],fmem[b]); break; }
+case 1516: { f_hypot(fmem[dest],fmem[a],fraw[b]); break; }
+case 1517: { f_atan2(freg[dest],freg[a],freg[b]); break; }
+case 1518: { f_atan2(freg[dest],freg[a],fmem[b]); break; }
+case 1519: { f_atan2(freg[dest],freg[a],fraw[b]); break; }
+case 1520: { f_atan2(freg[dest],fmem[a],freg[b]); break; }
+case 1521: { f_atan2(freg[dest],fmem[a],fmem[b]); break; }
+case 1522: { f_atan2(freg[dest],fmem[a],fraw[b]); break; }
+case 1523: { f_atan2(fmem[dest],freg[a],freg[b]); break; }
+case 1524: { f_atan2(fmem[dest],freg[a],fmem[b]); break; }
+case 1525: { f_atan2(fmem[dest],freg[a],fraw[b]); break; }
+case 1526: { f_atan2(fmem[dest],fmem[a],freg[b]); break; }
+case 1527: { f_atan2(fmem[dest],fmem[a],fmem[b]); break; }
+case 1528: { f_atan2(fmem[dest],fmem[a],fraw[b]); break; }
+case 1529: { f_pow(freg[dest],freg[a],freg[b]); break; }
+case 1530: { f_pow(freg[dest],freg[a],fmem[b]); break; }
+case 1531: { f_pow(freg[dest],freg[a],fraw[b]); break; }
+case 1532: { f_pow(freg[dest],fmem[a],freg[b]); break; }
+case 1533: { f_pow(freg[dest],fmem[a],fmem[b]); break; }
+case 1534: { f_pow(freg[dest],fmem[a],fraw[b]); break; }
+case 1535: { f_pow(fmem[dest],freg[a],freg[b]); break; }
+case 1536: { f_pow(fmem[dest],freg[a],fmem[b]); break; }
+case 1537: { f_pow(fmem[dest],freg[a],fraw[b]); break; }
+case 1538: { f_pow(fmem[dest],fmem[a],freg[b]); break; }
+case 1539: { f_pow(fmem[dest],fmem[a],fmem[b]); break; }
+case 1540: { f_pow(fmem[dest],fmem[a],fraw[b]); break; }
+case 1541: { f_min(freg[dest],freg[a],freg[b]); break; }
+case 1542: { f_min(freg[dest],freg[a],fmem[b]); break; }
+case 1543: { f_min(freg[dest],freg[a],fraw[b]); break; }
+case 1544: { f_min(freg[dest],fmem[a],freg[b]); break; }
+case 1545: { f_min(freg[dest],fmem[a],fmem[b]); break; }
+case 1546: { f_min(freg[dest],fmem[a],fraw[b]); break; }
+case 1547: { f_min(fmem[dest],freg[a],freg[b]); break; }
+case 1548: { f_min(fmem[dest],freg[a],fmem[b]); break; }
+case 1549: { f_min(fmem[dest],freg[a],fraw[b]); break; }
+case 1550: { f_min(fmem[dest],fmem[a],freg[b]); break; }
+case 1551: { f_min(fmem[dest],fmem[a],fmem[b]); break; }
+case 1552: { f_min(fmem[dest],fmem[a],fraw[b]); break; }
+case 1553: { f_max(freg[dest],freg[a],freg[b]); break; }
+case 1554: { f_max(freg[dest],freg[a],fmem[b]); break; }
+case 1555: { f_max(freg[dest],freg[a],fraw[b]); break; }
+case 1556: { f_max(freg[dest],fmem[a],freg[b]); break; }
+case 1557: { f_max(freg[dest],fmem[a],fmem[b]); break; }
+case 1558: { f_max(freg[dest],fmem[a],fraw[b]); break; }
+case 1559: { f_max(fmem[dest],freg[a],freg[b]); break; }
+case 1560: { f_max(fmem[dest],freg[a],fmem[b]); break; }
+case 1561: { f_max(fmem[dest],freg[a],fraw[b]); break; }
+case 1562: { f_max(fmem[dest],fmem[a],freg[b]); break; }
+case 1563: { f_max(fmem[dest],fmem[a],fmem[b]); break; }
+case 1564: { f_max(fmem[dest],fmem[a],fraw[b]); break; }
+case 1565: { f_exp(freg[dest],freg[src]); break; }
+case 1566: { f_exp(freg[dest],fmem[src]); break; }
+case 1567: { f_exp(freg[dest],fraw[src]); break; }
+case 1568: { f_exp(fmem[dest],freg[src]); break; }
+case 1569: { f_exp(fmem[dest],fmem[src]); break; }
+case 1570: { f_exp(fmem[dest],fraw[src]); break; }
+case 1571: { f_log(freg[dest],freg[src]); break; }
+case 1572: { f_log(freg[dest],fmem[src]); break; }
+case 1573: { f_log(freg[dest],fraw[src]); break; }
+case 1574: { f_log(fmem[dest],freg[src]); break; }
+case 1575: { f_log(fmem[dest],fmem[src]); break; }
+case 1576: { f_log(fmem[dest],fraw[src]); break; }
+case 1577: { f_log2(freg[dest],freg[src]); break; }
+case 1578: { f_log2(freg[dest],fmem[src]); break; }
+case 1579: { f_log2(freg[dest],fraw[src]); break; }
+case 1580: { f_log2(fmem[dest],freg[src]); break; }
+case 1581: { f_log2(fmem[dest],fmem[src]); break; }
+case 1582: { f_log2(fmem[dest],fraw[src]); break; }
+case 1583: { f_log10(freg[dest],freg[src]); break; }
+case 1584: { f_log10(freg[dest],fmem[src]); break; }
+case 1585: { f_log10(freg[dest],fraw[src]); break; }
+case 1586: { f_log10(fmem[dest],freg[src]); break; }
+case 1587: { f_log10(fmem[dest],fmem[src]); break; }
+case 1588: { f_log10(fmem[dest],fraw[src]); break; }
+case 1589: { f_exp2(freg[dest],freg[src]); break; }
+case 1590: { f_exp2(freg[dest],fmem[src]); break; }
+case 1591: { f_exp2(freg[dest],fraw[src]); break; }
+case 1592: { f_exp2(fmem[dest],freg[src]); break; }
+case 1593: { f_exp2(fmem[dest],fmem[src]); break; }
+case 1594: { f_exp2(fmem[dest],fraw[src]); break; }
+case 1595: { f_sin(freg[dest],freg[src]); break; }
+case 1596: { f_sin(freg[dest],fmem[src]); break; }
+case 1597: { f_sin(freg[dest],fraw[src]); break; }
+case 1598: { f_sin(fmem[dest],freg[src]); break; }
+case 1599: { f_sin(fmem[dest],fmem[src]); break; }
+case 1600: { f_sin(fmem[dest],fraw[src]); break; }
+case 1601: { f_cos(freg[dest],freg[src]); break; }
+case 1602: { f_cos(freg[dest],fmem[src]); break; }
+case 1603: { f_cos(freg[dest],fraw[src]); break; }
+case 1604: { f_cos(fmem[dest],freg[src]); break; }
+case 1605: { f_cos(fmem[dest],fmem[src]); break; }
+case 1606: { f_cos(fmem[dest],fraw[src]); break; }
+case 1607: { f_tan(freg[dest],freg[src]); break; }
+case 1608: { f_tan(freg[dest],fmem[src]); break; }
+case 1609: { f_tan(freg[dest],fraw[src]); break; }
+case 1610: { f_tan(fmem[dest],freg[src]); break; }
+case 1611: { f_tan(fmem[dest],fmem[src]); break; }
+case 1612: { f_tan(fmem[dest],fraw[src]); break; }
+case 1613: { f_asin(freg[dest],freg[src]); break; }
+case 1614: { f_asin(freg[dest],fmem[src]); break; }
+case 1615: { f_asin(freg[dest],fraw[src]); break; }
+case 1616: { f_asin(fmem[dest],freg[src]); break; }
+case 1617: { f_asin(fmem[dest],fmem[src]); break; }
+case 1618: { f_asin(fmem[dest],fraw[src]); break; }
+case 1619: { f_acos(freg[dest],freg[src]); break; }
+case 1620: { f_acos(freg[dest],fmem[src]); break; }
+case 1621: { f_acos(freg[dest],fraw[src]); break; }
+case 1622: { f_acos(fmem[dest],freg[src]); break; }
+case 1623: { f_acos(fmem[dest],fmem[src]); break; }
+case 1624: { f_acos(fmem[dest],fraw[src]); break; }
+case 1625: { f_atan(freg[dest],freg[src]); break; }
+case 1626: { f_atan(freg[dest],fmem[src]); break; }
+case 1627: { f_atan(freg[dest],fraw[src]); break; }
+case 1628: { f_atan(fmem[dest],freg[src]); break; }
+case 1629: { f_atan(fmem[dest],fmem[src]); break; }
+case 1630: { f_atan(fmem[dest],fraw[src]); break; }
+case 1631: { f_sqrt(freg[dest],freg[src]); break; }
+case 1632: { f_sqrt(freg[dest],fmem[src]); break; }
+case 1633: { f_sqrt(freg[dest],fraw[src]); break; }
+case 1634: { f_sqrt(fmem[dest],freg[src]); break; }
+case 1635: { f_sqrt(fmem[dest],fmem[src]); break; }
+case 1636: { f_sqrt(fmem[dest],fraw[src]); break; }
+case 1637: { f_cbrt(freg[dest],freg[src]); break; }
+case 1638: { f_cbrt(freg[dest],fmem[src]); break; }
+case 1639: { f_cbrt(freg[dest],fraw[src]); break; }
+case 1640: { f_cbrt(fmem[dest],freg[src]); break; }
+case 1641: { f_cbrt(fmem[dest],fmem[src]); break; }
+case 1642: { f_cbrt(fmem[dest],fraw[src]); break; }
+case 1643: { f_abs(freg[dest],freg[src]); break; }
+case 1644: { f_abs(freg[dest],fmem[src]); break; }
+case 1645: { f_abs(freg[dest],fraw[src]); break; }
+case 1646: { f_abs(fmem[dest],freg[src]); break; }
+case 1647: { f_abs(fmem[dest],fmem[src]); break; }
+case 1648: { f_abs(fmem[dest],fraw[src]); break; }
+case 1649: { f_neg(freg[dest],freg[src]); break; }
+case 1650: { f_neg(freg[dest],fmem[src]); break; }
+case 1651: { f_neg(freg[dest],fraw[src]); break; }
+case 1652: { f_neg(fmem[dest],freg[src]); break; }
+case 1653: { f_neg(fmem[dest],fmem[src]); break; }
+case 1654: { f_neg(fmem[dest],fraw[src]); break; }
+case 1655: { f_floor(freg[dest],freg[src]); break; }
+case 1656: { f_floor(freg[dest],fmem[src]); break; }
+case 1657: { f_floor(freg[dest],fraw[src]); break; }
+case 1658: { f_floor(fmem[dest],freg[src]); break; }
+case 1659: { f_floor(fmem[dest],fmem[src]); break; }
+case 1660: { f_floor(fmem[dest],fraw[src]); break; }
+case 1661: { f_ceil(freg[dest],freg[src]); break; }
+case 1662: { f_ceil(freg[dest],fmem[src]); break; }
+case 1663: { f_ceil(freg[dest],fraw[src]); break; }
+case 1664: { f_ceil(fmem[dest],freg[src]); break; }
+case 1665: { f_ceil(fmem[dest],fmem[src]); break; }
+case 1666: { f_ceil(fmem[dest],fraw[src]); break; }
+case 1667: { f_round(freg[dest],freg[src]); break; }
+case 1668: { f_round(freg[dest],fmem[src]); break; }
+case 1669: { f_round(freg[dest],fraw[src]); break; }
+case 1670: { f_round(fmem[dest],freg[src]); break; }
+case 1671: { f_round(fmem[dest],fmem[src]); break; }
+case 1672: { f_round(fmem[dest],fraw[src]); break; }
+case 1673: { f_trunc(freg[dest],freg[src]); break; }
+case 1674: { f_trunc(freg[dest],fmem[src]); break; }
+case 1675: { f_trunc(freg[dest],fraw[src]); break; }
+case 1676: { f_trunc(fmem[dest],freg[src]); break; }
+case 1677: { f_trunc(fmem[dest],fmem[src]); break; }
+case 1678: { f_trunc(fmem[dest],fraw[src]); break; }
+case 1679: { f_cmpeq(reg[dest],freg[a],freg[b]); break; }
+case 1680: { f_cmpeq(reg[dest],freg[a],fmem[b]); break; }
+case 1681: { f_cmpeq(reg[dest],fmem[a],freg[b]); break; }
+case 1682: { f_cmpeq(reg[dest],fmem[a],fmem[b]); break; }
+case 1683: { f_cmpeq(mem[dest],freg[a],freg[b]); break; }
+case 1684: { f_cmpeq(mem[dest],freg[a],fmem[b]); break; }
+case 1685: { f_cmpeq(mem[dest],fmem[a],freg[b]); break; }
+case 1686: { f_cmpeq(mem[dest],fmem[a],fmem[b]); break; }
+case 1687: { f_cmpneq(reg[dest],freg[a],freg[b]); break; }
+case 1688: { f_cmpneq(reg[dest],freg[a],fmem[b]); break; }
+case 1689: { f_cmpneq(reg[dest],fmem[a],freg[b]); break; }
+case 1690: { f_cmpneq(reg[dest],fmem[a],fmem[b]); break; }
+case 1691: { f_cmpneq(mem[dest],freg[a],freg[b]); break; }
+case 1692: { f_cmpneq(mem[dest],freg[a],fmem[b]); break; }
+case 1693: { f_cmpneq(mem[dest],fmem[a],freg[b]); break; }
+case 1694: { f_cmpneq(mem[dest],fmem[a],fmem[b]); break; }
+case 1695: { f_cmplt(reg[dest],freg[a],freg[b]); break; }
+case 1696: { f_cmplt(reg[dest],freg[a],fmem[b]); break; }
+case 1697: { f_cmplt(reg[dest],fmem[a],freg[b]); break; }
+case 1698: { f_cmplt(reg[dest],fmem[a],fmem[b]); break; }
+case 1699: { f_cmplt(mem[dest],freg[a],freg[b]); break; }
+case 1700: { f_cmplt(mem[dest],freg[a],fmem[b]); break; }
+case 1701: { f_cmplt(mem[dest],fmem[a],freg[b]); break; }
+case 1702: { f_cmplt(mem[dest],fmem[a],fmem[b]); break; }
+case 1703: { f_cmpgt(reg[dest],freg[a],freg[b]); break; }
+case 1704: { f_cmpgt(reg[dest],freg[a],fmem[b]); break; }
+case 1705: { f_cmpgt(reg[dest],fmem[a],freg[b]); break; }
+case 1706: { f_cmpgt(reg[dest],fmem[a],fmem[b]); break; }
+case 1707: { f_cmpgt(mem[dest],freg[a],freg[b]); break; }
+case 1708: { f_cmpgt(mem[dest],freg[a],fmem[b]); break; }
+case 1709: { f_cmpgt(mem[dest],fmem[a],freg[b]); break; }
+case 1710: { f_cmpgt(mem[dest],fmem[a],fmem[b]); break; }
+case 1711: { f_cmple(reg[dest],freg[a],freg[b]); break; }
+case 1712: { f_cmple(reg[dest],freg[a],fmem[b]); break; }
+case 1713: { f_cmple(reg[dest],fmem[a],freg[b]); break; }
+case 1714: { f_cmple(reg[dest],fmem[a],fmem[b]); break; }
+case 1715: { f_cmple(mem[dest],freg[a],freg[b]); break; }
+case 1716: { f_cmple(mem[dest],freg[a],fmem[b]); break; }
+case 1717: { f_cmple(mem[dest],fmem[a],freg[b]); break; }
+case 1718: { f_cmple(mem[dest],fmem[a],fmem[b]); break; }
+case 1719: { f_cmpge(reg[dest],freg[a],freg[b]); break; }
+case 1720: { f_cmpge(reg[dest],freg[a],fmem[b]); break; }
+case 1721: { f_cmpge(reg[dest],fmem[a],freg[b]); break; }
+case 1722: { f_cmpge(reg[dest],fmem[a],fmem[b]); break; }
+case 1723: { f_cmpge(mem[dest],freg[a],freg[b]); break; }
+case 1724: { f_cmpge(mem[dest],freg[a],fmem[b]); break; }
+case 1725: { f_cmpge(mem[dest],fmem[a],freg[b]); break; }
+case 1726: { f_cmpge(mem[dest],fmem[a],fmem[b]); break; }
+case 1727: { f_cmpnlt(reg[dest],freg[a],freg[b]); break; }
+case 1728: { f_cmpnlt(reg[dest],freg[a],fmem[b]); break; }
+case 1729: { f_cmpnlt(reg[dest],fmem[a],freg[b]); break; }
+case 1730: { f_cmpnlt(reg[dest],fmem[a],fmem[b]); break; }
+case 1731: { f_cmpnlt(mem[dest],freg[a],freg[b]); break; }
+case 1732: { f_cmpnlt(mem[dest],freg[a],fmem[b]); break; }
+case 1733: { f_cmpnlt(mem[dest],fmem[a],freg[b]); break; }
+case 1734: { f_cmpnlt(mem[dest],fmem[a],fmem[b]); break; }
+case 1735: { f_cmpngt(reg[dest],freg[a],freg[b]); break; }
+case 1736: { f_cmpngt(reg[dest],freg[a],fmem[b]); break; }
+case 1737: { f_cmpngt(reg[dest],fmem[a],freg[b]); break; }
+case 1738: { f_cmpngt(reg[dest],fmem[a],fmem[b]); break; }
+case 1739: { f_cmpngt(mem[dest],freg[a],freg[b]); break; }
+case 1740: { f_cmpngt(mem[dest],freg[a],fmem[b]); break; }
+case 1741: { f_cmpngt(mem[dest],fmem[a],freg[b]); break; }
+case 1742: { f_cmpngt(mem[dest],fmem[a],fmem[b]); break; }
+case 1743: { f_cmpunord(reg[dest],freg[a],freg[b]); break; }
+case 1744: { f_cmpunord(reg[dest],freg[a],fmem[b]); break; }
+case 1745: { f_cmpunord(reg[dest],fmem[a],freg[b]); break; }
+case 1746: { f_cmpunord(reg[dest],fmem[a],fmem[b]); break; }
+case 1747: { f_cmpunord(mem[dest],freg[a],freg[b]); break; }
+case 1748: { f_cmpunord(mem[dest],freg[a],fmem[b]); break; }
+case 1749: { f_cmpunord(mem[dest],fmem[a],freg[b]); break; }
+case 1750: { f_cmpunord(mem[dest],fmem[a],fmem[b]); break; }
+case 1751: { f_i2f(freg[dest],reg[src]); break; }
+case 1752: { f_i2f(fmem[dest],reg[src]); break; }
+case 1753: { f_i2f(freg[dest],mem[src]); break; }
+case 1754: { f_i2f(fmem[dest],mem[src]); break; }
+case 1755: { f_f2i(reg[dest],freg[src]); break; }
+case 1756: { f_f2i(mem[dest],freg[src]); break; }
+case 1757: { f_f2i(reg[dest],fmem[src]); break; }
+case 1758: { f_f2i(mem[dest],fmem[src]); break; }
       #undef F
       #undef ptr
     }
+    #undef fptr
   }
   string ip2str(int ip)
   {
@@ -1028,6 +1956,24 @@ struct t_machine{
     return out;
   }
 };
+
+struct t_on_init{
+  t_on_init(){
+    return;
+    t_machine m;
+    vector<string> out;
+    for(int i=0;i<100000;i++){
+      qap_add_back(out)=m.cmd2body(i);
+      if(out.back().empty()){
+        out.pop_back();
+        break;
+      }
+    }
+    string s=join(out,"\n");
+    file_put_contents("cmds_3f.txt",s);
+  }
+} on_init;
+
 struct qap_vertex{
   #define DEF_PRO_CLASSNAME()qap_vertex
   #define DEF_PRO_VARIABLE(ADD)\
@@ -1191,6 +2137,10 @@ public:
       vm=t_machine();
       #undef reg
       #undef mem
+      #undef fmem
+      #undef freg
+      #undef fptr
+      #undef xmm
       vm.mem.resize(1024*1024*4);
       vm.reg.resize(num_of_registers);
       pmem=vm.mem.data();

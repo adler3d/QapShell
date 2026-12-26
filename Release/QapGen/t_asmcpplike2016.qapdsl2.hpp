@@ -151,6 +151,54 @@ t_asmcpplike2016{
     string num=str<t_num>();
     "]"
   }
+  t_fptr_reg_soft_param:i_param{
+    "fptr("
+    string arg=str<t_arg>();
+    ")"
+  }/*
+  t_fptr_reg_raw_param:i_param{
+    "fptr[reg["
+    string reg=str<t_arg>();
+    "]+raw["
+    string raw=str<t_arg>();
+    "]]"
+  }*/
+  t_freg_param:i_param{
+    "freg["
+    string arg=str<t_arg>();
+    "]"
+  }
+  t_fptr_raw_param:i_param{
+    "freg[raw["
+    string arg=str<t_arg>();
+    "]]"
+  }
+  t_fmem_param:i_param{
+    "fmem["
+    string arg=str<t_arg>();
+    "]"
+  }
+  t_fraw_param:i_param{
+    "fraw["
+    string arg=str<t_arg>();
+    "]"
+  }/*
+  t_fptr_reg_offset_param:i_param{
+    "fptr["
+    string reg=str<t_name>();
+    string offset=str<t_offset_impl>();
+    "]"
+  }*/
+  t_fptr_reg_param:i_param{
+    "fptr["
+    string reg=str<t_name>();
+    "]"
+  }
+  t_fptr_num_param:i_param{
+    "fptr["
+    string num=str<t_num>();
+    "]"
+  }
   t_name_param:i_param{
     t_ext{
       "[\""
