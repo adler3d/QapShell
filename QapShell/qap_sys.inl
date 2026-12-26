@@ -94,7 +94,7 @@ struct Sys$$<QapKeyboard::TKeyState>{
     }\
   };
 //---
-#define LIST(F)F(QapColor)F(vec2i)F(vec2f)F(vec2d)F(t_quad)
+#define LIST(F)F(QapColor)F(vec2i)F(vec2f)F(vec2d)F(t_quad)F(QapMat4)F(vec3f)
 LIST(SYS_RAW_POD_TYPE)
 #undef LIST
 //---

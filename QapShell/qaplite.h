@@ -2412,6 +2412,10 @@ public:
   {
     pDev->Clear(0,NULL,D3DCLEAR_TARGET,Color,1.0f,0);
   }
+  void Clear3D(const QapColor&Color)
+  {
+    pDev->Clear(0,NULL,D3DCLEAR_TARGET|D3DCLEAR_ZBUFFER,Color,std::numeric_limits<float>::max(),0);//std::numeric_limits<float>::max(),0);
+  }
 };
 
 #pragma once
@@ -2685,6 +2689,18 @@ public:
     BlendMode=BlendType::BT_SUB;
     AlphaMode=AlphaType::AM_NONE;
   };
+public:
+  void ResetStates()
+  {
+    pDev->SetRenderState(D3DRS_LIGHTING,false);
+    pDev->SetRenderState(D3DRS_ZENABLE,true);
+    pDev->SetRenderState(D3DRS_CULLMODE,D3DCULL_CW);
+    pDev->SetSamplerState(0,D3DSAMP_MAGFILTER,D3DTEXF_LINEAR);
+    pDev->SetSamplerState(0,D3DSAMP_MINFILTER,D3DTEXF_LINEAR);
+    pDev->SetSamplerState(0,D3DSAMP_ADDRESSU,D3DTADDRESS_WRAP);
+    pDev->SetSamplerState(0,D3DSAMP_ADDRESSV,D3DTADDRESS_WRAP);
+    pDev->SetSamplerState(0,D3DSAMP_MIPFILTER,D3DTEXF_LINEAR);
+  }
 public:
   bool DrawPass(){return this->DynRes.pDev->DrawPass;}
   void QapDev::BeginBatch()

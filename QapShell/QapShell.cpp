@@ -41,6 +41,10 @@ string g_qap_poly_tool_config_path;
 string g_qap_poly_tool_config_path2;
 size_t g_unique_pool_ptr_counter=0;
 
+QapFont NormFont;QapTexMem NormMem;
+QapFont BlurFont;//QapTexMem BlurMem;
+QapTex BlurFontTex;QapTex NormFontTex;
+
 #include <vector>
 #include <string>
 #include <algorithm>
@@ -420,9 +424,6 @@ struct t_app{
 public:
 };
 
-QapFont NormFont;QapTexMem NormMem;
-QapFont BlurFont;//QapTexMem BlurMem;
-QapTex BlurFontTex;QapTex NormFontTex;
 void InitFonts(HWND Sys_HWND,QapDev&qDev,QapD3DDev9&Dev){
   CreateFontMem(Sys_HWND,NormMem,NormFont.Info,"Consolas",16,false,512,true);
   QapTexMem BlurMem=NormMem.Clone();

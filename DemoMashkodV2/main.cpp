@@ -1028,9 +1028,6 @@ struct t_machine{
     return out;
   }
 };
-
-//static int doit=t_machine::main();
-
 struct qap_vertex{
   #define DEF_PRO_CLASSNAME()qap_vertex
   #define DEF_PRO_VARIABLE(ADD)\
@@ -1040,12 +1037,55 @@ struct qap_vertex{
   #include "defprovar.inl"
   //===
 };
-
 struct qap_mesh{
   #define DEF_PRO_CLASSNAME()qap_mesh
   #define DEF_PRO_VARIABLE(ADD)\
   ADD(vector<qap_vertex>,VA,$)\
   ADD(vector<int>,IA,$)\
+  //===
+  #include "defprovar.inl"
+  //===
+};
+//static int doit=t_machine::main();
+struct qap_vertex3f{
+  #define DEF_PRO_CLASSNAME()qap_vertex3f
+  #define DEF_PRO_VARIABLE(ADD)\
+  ADD(vec3f,pos,$)\
+  ADD(QapColor,color,$)\
+  //===
+  #include "defprovar.inl"
+  //===
+};
+struct TOurMatrics{
+  #define DEF_PRO_CLASSNAME()TOurMatrics
+  #define DEF_PRO_VARIABLE(ADD)\
+  ADD(QapMat4,proj,$)\
+  ADD(QapMat4,world,$)\
+  ADD(QapMat4,view,$)\
+  //===
+  #include "defprovar.inl"
+  //===
+};
+struct qap_msg{
+  #define DEF_PRO_CLASSNAME()qap_msg
+  #define DEF_PRO_VARIABLE(ADD)\
+  ADD(QapColor,color,QapColor(0xff000000))\
+  ADD(vec2i,pos,$)\
+  ADD(string,text,$)\
+  //===
+  #include "defprovar.inl"
+  //===
+};
+struct qap_geom3f{
+  #define DEF_PRO_CLASSNAME()qap_geom3f
+  #define DEF_PRO_VARIABLE(ADD)\
+  ADD(int,version,52)\
+  ADD(QapColor,ClearColor,QapColor(0xffc8c8c8))\
+  ADD(TOurMatrics,OurMatrics,$)\
+  ADD(vector<qap_vertex3f>,VA,$)\
+  ADD(vector<int>,IA,$)\
+  ADD(vector<qap_msg>,msgs,$)\
+  ADD(qap_mesh,geom2i,$)\
   //===
   #include "defprovar.inl"
   //===
@@ -1070,423 +1110,7 @@ struct t_vm_input{
   }
 };
 #ifndef CL_ASM_APP
-#if(0)
-class TGame:public TQapGameV2{
-public:
-  #include "cam_code.inl"
-public:
-  #define DEF_PRO_CLASSNAME()TGame
-  #define DEF_PRO_VARIABLE(ADD)\
-  ADD(bool,need_init,true)\
-  ADD(t_cam,cam,$)\
-  ADD(t_machine,vm,$)\
-  ADD(int,zPos,0)\
-  ADD(int,text_size,16)\
-  ADD(real,time_inp,$)\
-  ADD(real,time_sim,$)\
-  ADD(real,time_out,$)\
-  ADD(bool,vm_debbuger,true)\
-  ADD(bool,pause,true)\
-  ADD(bool,show_last_output,true)\
-  ADD(bool,view_at_eip,true)\
-  ADD(bool,cam_kb_enabled,false)\
-  ADD(string,last_output,$)\
-  ADD(char,mode,'O')\
-  ADD(string,fn,"mashkod.txt")\
-  //===
-  #include "defprovar.inl"
-  //===
-public:
-public:
-  ~TGame(){on_free();}
-  void sys_load(){QapLoadFromStrWithSizeOfType(*this,file_get_contents("game.bin"));}
-  void sys_save(){file_put_contents("game.bin",QapSaveToStrWithSizeOfType(*this));}
-  void on_init(){need_init=false;set_to_def();sys_load();need_init=false;}
-  void on_free(){if(false)sys_save();}
-  void try_set_to_def(){if(need_init){need_init=false;set_to_def();}}
-  void set_to_def()
-  {
-    srand(0*time(0));
-    //cam.pos=vec2d(1,1)*360;
-    cam.pos=vec2d_zero;
-    cam.scale=1.0/4.0;
-    if(true)
-    {
-      vm=t_machine();
-      #undef reg
-      #undef mem
-      vm.mem.resize(1024*1024*4);
-      vm.reg.resize(num_of_registers);
-      pmem=vm.mem.data();
-      preg=vm.reg.data();
-      vm.reg[err]=1;
-      vm.dno=1024*16;
-      vm.reg[esp]=vm.dno;
-      vm.reg[ebp]=vm.dno;
-      
-      #ifndef CL_WITHOUT_ASM_APP
-        vm.def_app();
-      #else
-        vm.load_mashkod(fn);
-        vm_debbuger=false;
-        pause=false;
-      #endif
-        mode='S';pause=true;vm_debbuger=true;
-      //
-    }
-    srand(0*time(0));
-    int gg=1;
-  }
-public:
-  //#include "special_cd_func.inl"
-public:
-  void inv(bool&flag){flag=!flag;}
-  void DoPreMove()
-  {
-    try_set_to_def();
-    if(kb.Down[VK_ESCAPE])win.Close();
-    if(kb.OnDown(VK_F4)&&kb.Down(VK_CONTROL))need_init=true;
-    if(kb.OnDown(VK_F1)&&kb.Down(VK_CONTROL))inv(cam_kb_enabled);
-    if(kb.OnDown(VK_F5)&&kb.Down(VK_SHIFT))inv(vm_debbuger);
-    if(kb.OnDown(VK_F1)&&kb.Down(VK_SHIFT))inv(show_last_output);
-    if(kb.OnDown(VK_F2)&&kb.Down(VK_SHIFT))inv(view_at_eip);
-    if(kb.OnUp(VK_PAUSE))inv(pause);
-    if(cam_kb_enabled)cam_kb_move();
-    //do_cd();
-    //for(int i=0;i<arr.size();i++)arr[i].move();
-    if(vm_debbuger)move_debugger();
-  }
-  void DoPreDraw()
-  {
-    qDev.BindTex(0,nullptr);
-    QapDev::BatchScope Scope(qDev);
-    qDev.SetColor(0xff000000);
-    //
-    //{
-    //  OFFCENTRIC_SCOPE_IMPL();
-    //  for(int i=0;i<arr.size();i++){
-    //    qDev.SetColor(arr[i].vm.reg[encolor]);
-    //    qDev.DrawSolidCircle(arr[i].pos,r,8,0);
-    //  }
-    //  for(int i=0;i<foods.size();i++)qDev.DrawQuad(foods[i].pos,4,4);
-    //}
-    {
-      draw_vm(qDev);
-    }
-    if(vm_debbuger)draw_debugger();
-    //
-    qDev.SetColor(0xff000000);
-    DrawDownedKeys();
-  }
-  void move_debugger()
-  {
-    auto&gas=vm.arr2str;
-    zPos-=Sign(win.zDelta)*64;
-    if(kb.OnDown(VK_HOME))zPos=0;
-    if(!cam_kb_enabled){
-      if(kb.OnDown(VK_UP))zPos-=viewport.size.y/16;
-      if(kb.OnDown(VK_DOWN))zPos+=viewport.size.y/16;
-    }
-    if(kb.OnDown(VK_NEXT))zPos+=viewport.size.y-32;
-    if(kb.OnDown(VK_PRIOR))zPos-=viewport.size.y-32;
-    if(kb.OnDown(VK_HOME))zPos=0;
-    if(kb.OnDown(VK_END))zPos=(gas.size())*16-viewport.size.y/2;
-    //
-    if(kb.OnDown(VK_F10))vm_step('S');
-    if(kb.OnDown(VK_F11)&&!kb.Down(VK_SHIFT))vm_step('I');
-    if(kb.OnDown(VK_F11)&&kb.Down(VK_SHIFT))vm_step('O');
-  }
-  void vm_inp()
-  {
-    QapClock clock;clock.Start();
-    auto p=/*cam.pos+*/mpos;
-    vm.reg[err]=0;
-    vm.reg[eip]=0;
-    vm.reg[eax]=p.x;
-    vm.reg[ebx]=p.y;
-    vm.reg[edx]=0;
-    vm.reg[esp]=vm.dno;
-    vm.reg[ebp]=vm.dno;
-    vm.reg[cmd_counter]=0;
-    t_vm_input vm_input;
-    vm_input.load(kb);
-    vm_input.mpos=vec2i(p.x,p.y);
-    vm_input.zDelta=win.zDelta;
-    auto str_inp=QapSaveToStr(vm_input);
-    const int inp_addr=1024*64;
-    vm.reg[ecx]=inp_addr;
-    vm.write_to(inp_addr,vm.str2arr(str_inp));
-    time_inp=clock.MS();
-    time_sim=0;
-  }
-  void vm_before_step()
-  {
-    if(vm.reg[err]==1)vm_inp();
-  }
-  void vm_after_step()
-  {
-    if(vm.reg[err]==-1)
-    {
-      auto csstr=join(get_vm_callstack(),"\n");
-      int gg=csstr.size();
-      QapDebugMsg("callstack:\n"+csstr);
-      vm.reg[err]=0;
-    }
-    if(vm.reg[err]==1)
-    {
-      int gg=1;
-      vm_out();
-    }
-    if(view_at_eip)
-    {
-      //x=zPos+i*k+750/2; top=+wh.y/2; low=-wh.y/2;
-      int dy=-16;
-      int y=750/2+dy*10;
-      zPos=-(vm.reg[eip]*dy+y);
-    }
-  }
-  string mk256(){string s;for(int i=0;i<256;i++)s.push_back('0'+i%10);return s;}
-  string vm_stdinp="<packet id=\"0\">\nbbb\n</packet>\n";//mk256();
-  int vm_stdin_pos=0;
-  string vm_stdout="";bool stdin_eof = false;
-  void vm_step(char mode='S')// 'O' = out; 'S' = step; 'I' = into;
-  {
-    if(vm.arr.empty())return;
-    this->mode=mode;
-    vm_before_step();
-    auto&depth=vm.reg[debug_depth];
-    auto cur_depth=depth-(mode=='O'?1:0);
-    QapClock clock;clock.Start();
 
-    auto mem_get_int = [&](int addr)->int{
-        //if(addr < 0 || addr + 4 > (int)vm.mem.size()) return 0;
-        //int v = 0;
-        //memcpy(&v, pmem + addr, 4);
-        return pmem[addr];
-    };
-    auto mem_set_int = [&](int addr, int v){
-        //if(addr < 0 || addr + 4 > (int)vm.mem.size()) return;
-        //memcpy(pmem + addr, &v, 4);
-      pmem[addr]=v;
-    };
-
-    // „итает до n байт, каждый байт -> int (0..255) в пам€ть VM.
-    // ¬озвращает фактически прочитанное количество (0 = EOF).
-    auto do_sys_read = [&](int start, int n)->int{
-        if(n <= 0) return 0;
-        if(stdin_eof) return 0;
-        int written = 0;
-        while(written < n){
-            int ch = std::cin.get();
-            if(ch == EOF){
-                stdin_eof = true;
-                break;
-            }
-            // ch уже 0..255 (std::cin.get() возвращает unsigned char как int)
-            mem_set_int(start + written, ch & 0xFF);
-            written++;
-        }
-        return written;
-    };
-
-    // ѕишет до n байт, каждый int берЄтс€ как (v & 0xFF) -> байт.
-    // ¬озвращает фактически записанное количество.
-    auto do_sys_write = [&](int start, int n)->int{
-        if(n <= 0) return 0;
-        if(!std::cout.good()) return 0;
-        for(int i = 0; i < n; ++i){
-            int v = mem_get_int(start + i);
-            std::cout.put((char)(v & 0xFF));
-        }
-        return n;
-    };
-
-    for(;;){
-      vm.sim_n(1);
-
-      //vm.sim_till_err();
-      if(vm.reg[err] == 31456){
-          int start = vm.reg[eax];
-          int n     = vm.reg[ebx];
-          vm.reg[eax] = do_sys_read(start, n);
-          vm.reg[err] = 0;
-      }
-      if(vm.reg[err] == 31457){
-          int start = vm.reg[eax];
-          int n     = vm.reg[ebx];
-          vm.reg[eax] = do_sys_write(start, n);
-          vm.reg[err] = 0;
-      }
-      if(mode=='I'||vm.reg[err]||cur_depth>=depth)break;
-    }
-    time_sim+=clock.MS();
-    vm_after_step();
-  }
-  int draw_debugger(int offset=10)
-  {
-    auto&gas=vm.arr2str;int first=-1;int last=-1;
-    for(int i=0;i<gas.size();i++){
-      auto&ex=gas[i];
-      auto pos=vec2d(-600,zPos+750/2-offset*16);offset++;
-      auto this_is_eip=i==vm.reg[eip];
-      if(viewport.clamp(pos)!=pos)continue;
-      if(first<0)first=i;last=i;
-      string prefix=this_is_eip?"->  ":"";
-      auto s=pad_bef(IToS(i),6)+"   "+pad(prefix,4)+ex;
-      bool deaded=false;
-      qDev.color=deaded?0xff808080:0xff000000;
-      qap_text::draw(qDev,pos,s,text_size);
-    }
-    auto draw_scrollbar=[&](int ip,int ys_mode)->void
-    {
-      if(gas.empty())return;
-      auto wh=viewport.size;
-      real ap=real(ip)/gas.size();
-      real ys=first-last?real(first-last)*wh.y/gas.size():15;
-      if(ys_mode>0)ys=ys_mode;
-      qDev.DrawQuad(vec2i(-wh.x/2+9,wh.y/2-ap*wh.y),5,ys);
-      qDev.color=QapColor::HalfMix(qDev.color,0xff808080);
-      qDev.DrawQuad(vec2i(-wh.x/2+9,wh.y/2-ap*wh.y),3,ys-2);
-    };
-    qDev.color=0xff000000;
-    if(gas.size())draw_scrollbar((first+last)/2,-1);
-    qDev.color=0xffaa0000;
-    draw_scrollbar(vm.reg[eip],8);
-    return offset;
-  }
-  void vm_out()
-  {
-    if(vm.reg[err]!=1)return;
-    if(1==total_iters){
-      fuck_u_debugger();
-    }
-      //t_vm_native&vmn=get_vmn(&vm);vm.reg[eax]=vmn.main(p.x,p.y);  
-    auto head=vm.reg[eax];
-    auto size=vm.reg[ebx];
-    last_output=vm.read_str(head,size);
-    if(bool need_debug=false)if(!last_output.empty()){
-      qap_mesh m;
-      QapLoadFromStr(m,last_output);
-      int gg=1;
-    }
-  }
-  void draw_vm(QapDev&qDev)
-  {
-    total_iters=-1;
-    if(!pause)
-    {
-      vm_step(mode);
-    }
-    QapClock clock;clock.Start();
-    if(!last_output.empty()&&show_last_output)
-    {
-      OFFCENTRIC_SCOPE_IMPL();
-      qap_mesh m;
-      QapLoadFromStr(m,last_output);
-      QapDev::BatchScope Scope(qDev);
-      {
-        auto&VA=m.VA;auto&IA=m.IA;
-        int base=qDev.VPos;
-        for(int i=0;i<VA.size();i++)
-        {
-          auto&p=VA[i];
-          qDev.AddVertex(p.pos,p.color,0,0);
-        }
-        for(int i=0;i<IA.size();i+=3)qDev.AddTris(base+IA[i+0],base+IA[i+1],base+IA[i+2]);
-      }
-    }
-    auto time_out=clock.MS();clock.Stop();clock.Start();
-    int vm_ins=vm.reg[cmd_counter];
-    int y=viewport.size.y/2-16;int dy=-16;
-    qap_text::draw(qDev,vec2d(+viewport.size.x/2-160,y),"vm_ins = "+IToS(vm_ins),text_size);y+=dy;
-    qap_text::draw(qDev,vec2d(+viewport.size.x/2-160,y),"time_inp = "+FToS(time_inp)+" ms",text_size);y+=dy;
-    qap_text::draw(qDev,vec2d(+viewport.size.x/2-160,y),"time_sim = "+FToS(time_sim)+" ms",text_size);y+=dy;
-    qap_text::draw(qDev,vec2d(+viewport.size.x/2-160,y),"time_out = "+FToS(time_out)+" ms",text_size);y+=dy;
-    if(false){
-      qap_text::draw(qDev,vec2d(+viewport.size.x/2-160,y),"in = "+vm_stdinp,text_size);y+=dy;
-      qap_text::draw(qDev,vec2d(+viewport.size.x/2-160,y),"in.pos = "+IToS(vm_stdin_pos),text_size);y+=dy;
-      qap_text::draw(qDev,vec2d(+viewport.size.x/2-160,y),"out = "+(vm_stdout.size()<=256?"vm_stdout":vm_stdout.substr(256)),text_size);y+=dy;
-    }
-    if(this->vm_debbuger)
-    {
-      auto arr=get_vm_callstack();
-      y=viewport.size.y/2-16;
-      for(int i=0;i<arr.size();i++){qap_text::draw(qDev,vec2d(+viewport.size.x/2-720,y),arr[i],text_size);y+=dy;}
-    }
-    if(this->vm_debbuger)
-    {
-      auto arr=get_vm_regs_values();reverse(arr);
-      y=-viewport.size.y/2+32;1;
-      for(int i=0;i<arr.size();i++){qap_text::draw(qDev,vec2d(+viewport.size.x/2-520,y),arr[i],text_size);y-=dy;}
-    }
-    if(this->vm_debbuger)
-    {
-      auto arr=get_vm_stack_values();//reverse(arr);
-      y=-viewport.size.y/2+32;
-      for(int i=0;i<arr.size();i++){qap_text::draw(qDev,vec2d(+viewport.size.x/2-210,y),arr[i],text_size);y-=dy;}
-    }
-  }
-
-
-
-  vector<string> get_vm_callstack()
-  {
-    auto&reg=vm.reg;auto&mem=vm.mem;
-    vector<string> callstack;
-    int ebp_value=reg[ebp];
-    int eip_value=reg[eip];
-    for(int i=0;i<1000;i++)
-    {
-      qap_add_back(callstack)=pad_bef(IToS(eip_value),6)+" ;  "+(ebp_value==vm.dno?"dno":vm.ip2str(mem[ebp_value+1]-1));
-      if(ebp_value==vm.dno)break;
-      eip_value=mem[ebp_value+1];
-      ebp_value=mem[ebp_value];
-    }
-    return callstack;
-  }
-  vector<string> get_vm_regs_values()
-  {
-    vector<string> out;
-    for(int i=0;i<vm.reg.size();i++){
-      qap_add_back(out)=vm.reg2str(i)+" = "+IToS(vm.reg[i]);
-    }
-    return out;
-  }
-  vector<string> get_vm_stack_values()
-  {
-    vector<string> out;
-    int ebp_value=vm.reg[ebp];
-    int esp_value=vm.reg[esp];
-    int offset=0;
-    for(int i=5;i;i--)
-    {
-      qap_add_back(out)="ptr[ebp+"+IToS(i)+"] = "+IToS(vm.mem[ebp_value+i]);
-    }
-    for(int i=esp_value;i<=ebp_value;i++)
-    {
-      qap_add_back(out)="ptr[ebp-"+IToS(offset)+"] = "+IToS(vm.mem[ebp_value-offset]);
-      offset++;
-    }
-    return out;
-  }
-};
-
-
-
-int console_main3(int argc,const char*argv[]);
-int main(int argc,const char*argv[]){
-  GlobalEnv global_env(GetModuleHandle(NULL),0,"",SW_SHOW);
-  //return console_main3(argc,argv);
-  TGame builder;builder.fn=argc==2?argv[1]:"mashkod.txt";
-  builder.DoNice();
-  return 0;
-}
-#endif
-/*
-как мне быть...
-€ наследуюсь от окна...
-самое простое - создать второе окно, но это трэшь.
-*/
 class TGameVM{
 public:
   //#include "cam_code.inl"
@@ -1854,6 +1478,8 @@ public:
     if(bool need_debug=false)if(!last_output.empty()){
       qap_mesh m;
       QapLoadFromStr(m,last_output);
+      qap_geom3f g3f;
+      QapLoadFromStr(g3f,last_output);
       int gg=1;
     }
   }
@@ -1870,21 +1496,63 @@ public:
       return;
     }
     QapClock clock;clock.Start();
-    if(!last_output.empty()&&show_last_output)
-    {
-      OFFCENTRIC_SCOPE_IMPL();
-      qap_mesh m;
-      QapLoadFromStr(m,last_output);
-      QapDev::BatchScope Scope(qDev);
+    if(!last_output.empty()&&show_last_output){
+      if(g_vm_mode=="geom2i")
       {
-        auto&VA=m.VA;auto&IA=m.IA;
-        int base=qDev.VPos;
-        for(int i=0;i<VA.size();i++)
+        OFFCENTRIC_SCOPE_IMPL();
+        qap_mesh m;
+        QapLoadFromStr(m,last_output);
+        QapDev::BatchScope Scope(qDev);
         {
-          auto&p=VA[i];
-          qDev.AddVertex(p.pos,p.color,0,0);
+          auto&VA=m.VA;auto&IA=m.IA;
+          int base=qDev.VPos;
+          for(int i=0;i<VA.size();i++)
+          {
+            auto&p=VA[i];
+            qDev.AddVertex(p.pos,p.color,0,0);
+          }
+          for(int i=0;i<IA.size();i+=3)qDev.AddTris(base+IA[i+0],base+IA[i+1],base+IA[i+2]);
         }
-        for(int i=0;i<IA.size();i+=3)qDev.AddTris(base+IA[i+0],base+IA[i+1],base+IA[i+2]);
+      }else if(g_vm_mode=="geom3f")
+      {
+        qap_geom3f m;
+        QapLoadFromStr(m,last_output);
+        qDev.DynRes.pDev->Clear3D(m.ClearColor);
+        SetMatrix(qDev,m.OurMatrics);
+        QapDev::BatchScope Scope(qDev);
+        {
+          auto&VA=m.VA;auto&IA=m.IA;
+          int base=qDev.VPos;
+          for(int i=0;i<VA.size();i++)
+          {
+            auto&p=VA[i];
+            auto&v=qDev.AddVertexRaw();
+            v.x=p.pos.x;
+            v.y=p.pos.y;
+            v.z=p.pos.z;
+            v.color=p.color;
+            v.tu=0;v.tv=0;
+          }
+          for(int i=0;i<IA.size();i+=3)qDev.AddTris(base+IA[i+0],base+IA[i+1],base+IA[i+2]);
+        }
+        qDev.DynRes.pDev->Set2D();
+        qDev.pDev->SetRenderState(D3DRS_LIGHTING,false);
+        qDev.pDev->SetRenderState(D3DRS_ZENABLE,false);
+        qDev.pDev->SetRenderState(D3DRS_CULLMODE,D3DCULL_NONE);
+        {
+          auto&VA=m.geom2i.VA;auto&IA=m.geom2i.IA;
+          int base=qDev.VPos;
+          for(int i=0;i<VA.size();i++)
+          {
+            auto&p=VA[i];
+            qDev.AddVertex(p.pos,p.color,0,0);
+          }
+          for(int i=0;i<IA.size();i+=3)qDev.AddTris(base+IA[i+0],base+IA[i+1],base+IA[i+2]);
+        }
+        for(auto&msg:m.msgs){
+          qDev.color=msg.color;
+          DrawNormalText(qDev,NormFont,msg.pos.x,msg.pos.y,msg.text);
+        }
       }
     }
     if(!show_text)return;
@@ -1919,9 +1587,13 @@ public:
       for(int i=0;i<arr.size();i++){TQapGameV2::qap_text::draw(qDev,vec2d(+viewport.size.x/2-210,y),arr[i],text_size);y-=dy;}
     }
   }
-
-
-
+  void SetMatrix(QapDev&qDev,const TOurMatrics&our)
+  {
+    auto*pDev=qDev.pDev;
+    pDev->SetTransform(D3DTS_PROJECTION,&our.proj);
+    pDev->SetTransform(D3DTS_VIEW,&our.view);
+    pDev->SetTransform(D3DTS_WORLD,&our.world);
+  }
   vector<string> get_vm_callstack()
   {
     auto&reg=vm.reg;auto&mem=vm.mem;

@@ -172,9 +172,9 @@ struct t_qap_run_v3_visitor:t_qap_run_v3,t_qap_run_v3::i_qap_param_visitor{
     }*/
 
     // --- 4. app_mode: только "log" или "geom2i" ---
-    if (app_mode != "log" && app_mode != "geom2i") {
+    if (app_mode != "log" && app_mode != "geom2i" && app_mode != "geom3f") {
       err += "app_mode: unknown value '" + app_mode +
-          "' (expected 'log' or 'geom2i')\n";
+          "' (expected 'log' or 'geom2i' or 'geom3f')\n";
     }
 
     // --- 5. epilogue_from_tab_name: если задан, но cpplike пуст — предупреждение? ---
