@@ -66,7 +66,7 @@ public:
   {
     const auto next_pos=pos+1;
     auto&kw=keywords[keyword_id];
-    const auto c=kw[pos];
+    const auto c=(uchar)kw[pos];
     int next_line=lines[line_id].cmds[c].next_line;
     bool eow=(next_pos==kw.size());
     bool need_new_line=(next_line==-1)&&!eow;
@@ -85,14 +85,14 @@ public:
     if(eow)
     {
       QapAssert(ex.last_pos!=next_pos);
-      ex.last_pos=next_pos;
-      QapAssert(last_pos!=next_pos);
-      last_pos=next_pos;
+      if(ex.last_pos<next_pos)ex.last_pos=next_pos;
+      if(last_pos<next_pos)last_pos=next_pos;
+      //ex.last_pos=next_pos
+      //QapAssert(last_pos!=next_pos);
+      //last_pos=next_pos;
     }
-    if(last_pos!=-1)
-    {
-      ex.last_pos=last_pos;
-    }
+    //if(last_pos!=-1){ex.last_pos=last_pos;}
+    if(ex.last_pos!=-1&&last_pos<ex.last_pos)last_pos=ex.last_pos;
     if(ex.last_pos!=-1)last_pos=ex.last_pos;
     return ex.next_line;
   }

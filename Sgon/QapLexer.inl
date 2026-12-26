@@ -529,8 +529,8 @@ public:
     auto&body=ref; auto&tool=arr; auto&lines=tool.lines;
     auto n=mem.size();
     if(pos>=n)return false;
-    const auto*p=&mem[pos];
-    auto e=p+n;
+    const auto*p=(uchar*)&mem[pos];
+    auto e=(uchar*)mem.data()+n;
     int state=0;
     int last_pos=-1;
     for(;p<e;p++)

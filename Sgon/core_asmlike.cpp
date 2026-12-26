@@ -932,10 +932,28 @@ public:
 
 struct t_asm_core_stage2:t_asm_core{
   void use(i_param&ref){
-    #define F(T)if(auto*ptr=T::UberCast(&ref))return use(*ptr);
-    I_PARAM_LIST(F);
-    #undef F
-  }
+    struct t_vis:i_param::i_visitor{
+      t_asm_core_stage2&core;
+      t_vis(t_asm_core_stage2&core):core(core){}
+      void Do(t_char_param&r)override{core.use(r);}
+      void Do(t_str_param&r)override{core.use(r);}
+      void Do(t_num_param&r)override{core.use(r);}
+      void Do(t_ptr_reg_soft_param&r){core.use(r);}
+      void Do(t_ptr_reg_raw_param&r)override{core.use(r);}
+      void Do(t_reg_param&r)override{core.use(r);}
+      void Do(t_ptr_raw_param&r)override{core.use(r);}
+      void Do(t_mem_param&r)override{core.use(r);}
+      void Do(t_raw_param&r)override{core.use(r);}
+      void Do(t_ptr_reg_offset_param&r)override{core.use(r);}
+      void Do(t_ptr_reg_param&r)override{core.use(r);}
+      void Do(t_ptr_num_param&r)override{core.use(r);}
+      void Do(t_name_param&r)override{core.use(r);}
+    } v(*this);
+    ref.Use(v);
+    //#define F(T)if(auto*ptr=T::UberCast(&ref))return use(*ptr);
+    //I_PARAM_LIST(F);
+    //#undef F
+  };
   void use(t_char_param&ref){EstimateFuncIsNoImplForLexer(ref);}
   void use(t_str_param&ref){
     auto lex=this->src_line.substr(ref.beg,ref.end-ref.beg);//lex2str(ref);
