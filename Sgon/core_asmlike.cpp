@@ -155,17 +155,27 @@ struct t_ctti{
 bool is_ok(string s);
 static string IntToStrWithSign(int i){return (i<0?"-":"+")+IToS(abs(i));}
 
-struct t_asm_core:t_asmcpplike2016{
+struct t_asm_core:t_asmcpplike2016,t_asmcpplike2016::i_stat_visitor,t_asmcpplike2016::i_param::i_visitor,t_asmcpplike2016::i_item::i_visitor{
+  typedef t_asmcpplike2016::i_param i_param;
+  typedef t_asmcpplike2016::i_item i_item;
   static const int int_size=1;
   static const int phs=int_size+int_size;
-  template<class TYPE>string lex2str(TYPE&ref){string out;save_obj(ref,out);return out;}
+  template<class TYPE>std::string_view lex2str(TYPE&ref){
+    return cl_code.substr(ref.beg,ref.end-ref.beg);
+    string out;
+    save_obj(ref,out);
+    return out;
+  }
+  template<class TYPE>std::string_view lex2str(TAutoPtr<TYPE>&ref){
+    return lex2str(*ref.get());
+  }
   template<class TYPE>void EstimateFuncIsNoImplForLexer(TAutoPtr<TYPE>&ref){
-    string out=lex2str(ref);
+    string out=string(lex2str(ref));
     //QapDebugMsg("no impl. TYPE = \""+Sys$$<TYPE>::GetRTTI(Env)->GetFullName()+"\"\nContent:\n"+out);
     QapDebugMsg("no impl. TYPE = \""+TYPE::ProxySys$$::GetFullName()+"\"\nContent:\n"+out);
   }
   template<class TYPE>void EstimateFuncIsNoImplForLexer(TYPE&ref){
-    string out=lex2str(ref);
+    string out=string(lex2str(ref));
     //QapDebugMsg("no impl. TYPE = \""+Sys$$<TYPE>::GetRTTI(Env)->GetFullName()+"\"\nContent:\n"+out);
     QapDebugMsg("no impl. TYPE = \""+TYPE::ProxySys$$::GetFullName()+"\"\nContent:\n"+out);
   }
@@ -189,9 +199,10 @@ struct t_asm_core:t_asmcpplike2016{
   struct t_type_and_name{string type;string name;void set(const string&t,const string&n){type=t;name=n;}};
   struct t_cmd_param{
     string type;
-    string ast;//ast=expr.toAST();
+    string_view ast;//ast=expr.toAST();
     string expr;
-    void set(const string&t,const string&a,const string&e){type=t;ast=a;expr=e;}
+    void set(const string&t,const string_view&a,const string&e){type=t;ast=a;expr=e;}
+    void set(const string&t,const string_view&a,const string_view&e){type=t;ast=a;expr=e;}
   };
   struct t_param{
     t_type_and_name tn;
@@ -373,13 +384,30 @@ struct t_asm_core:t_asmcpplike2016{
   //------------------------------------------------------------------------------ 
   //void use(i_param&ref){EstimateFuncIsNoImplForLexer(ref);}
   // === I_PARAM === //
-  void use(i_param&ref){
-    #define F(T)if(auto*ptr=T::UberCast(&ref))return use(*ptr);
-    I_PARAM_LIST(F);
-    #undef F
+  void use(t_asmcpplike2016::i_param&ref){
+    ref.Use(*this);
+    //#define F(T)if(auto*ptr=T::UberCast(&ref))return use(*ptr);
+    //I_PARAM_LIST(F);
+    //#undef F
   }
+  #define F(TYPE)typedef t_asmcpplike2016::TYPE TYPE;
+  I_PARAM_LIST(F)
+  #undef F
+  void Do(t_char_param&r)override{use(r);}
+  void Do(t_str_param&r)override{use(r);}
+  void Do(t_num_param&r)override{use(r);}
+  void Do(t_ptr_reg_soft_param&r){use(r);}
+  void Do(t_ptr_reg_raw_param&r)override{use(r);}
+  void Do(t_reg_param&r)override{use(r);}
+  void Do(t_ptr_raw_param&r)override{use(r);}
+  void Do(t_mem_param&r)override{use(r);}
+  void Do(t_raw_param&r)override{use(r);}
+  void Do(t_ptr_reg_offset_param&r)override{use(r);}
+  void Do(t_ptr_reg_param&r)override{use(r);}
+  void Do(t_ptr_num_param&r)override{use(r);}
+  void Do(t_name_param&r)override{use(r);}
   void use(t_char_param&ref){EstimateFuncIsNoImplForLexer(ref);qap_add_back(cmd_params).set("char","raw",lex2str(ref));}
-  int debug_work(){
+  /*int debug_work(){
     static int counter=0;
     return counter++;
   }
@@ -389,13 +417,13 @@ struct t_asm_core:t_asmcpplike2016{
       debug_point=debug_work();
       int gg=1;
     }
-  }
+  }*/
   void use(t_str_param&ref){
-    debug_step();counter++;
+    //debug_step();counter++;
     qap_add_back(cmd_params).set("string","raw",lex2str(ref));
   }
   void use(t_num_param&ref){
-    debug_step();counter++;
+    //debug_step();counter++;
     qap_add_back(cmd_params).set("int","raw",lex2str(ref));
   }
   int counter=0;
@@ -406,15 +434,15 @@ struct t_asm_core:t_asmcpplike2016{
   void use(t_mem_param&ref){EstimateFuncIsNoImplForLexer(ref);}
   void use(t_raw_param&ref){EstimateFuncIsNoImplForLexer(ref);}
   void use(t_ptr_reg_offset_param&ref){
-    debug_step();counter++;
+    //debug_step();counter++;
     qap_add_back(cmd_params).set("int","ptr|reg|raw",lex2str(ref));
   }
   void use(t_ptr_reg_param&ref){
-    debug_step();counter++;
+    //debug_step();counter++;
     qap_add_back(cmd_params).set("int","ptr|reg",lex2str(ref));
   }
   void use(t_ptr_num_param&ref){
-    debug_step();counter++;
+    //debug_step();counter++;
     qap_add_back(cmd_params).set("int","ptr|raw",lex2str(ref));
   }
   template<class TYPE>void add_param_by_ptr(t_name_param&ref,TYPE*p)
@@ -443,18 +471,25 @@ struct t_asm_core:t_asmcpplike2016{
       F(VK_LEFT);F(VK_RIGHT);F(VK_UP);F(VK_DOWN);F(VK_SHIFT);F(VK_CONTROL);F(VK_MENU);
       #undef F
       auto lex=lex2str(ref);
-      QapDebugMsg("unknow param: '"+lex+"'.\ncur cmds:\n"+join(this->out,"\n")+"\n\nunknow param: "+lex);
+      QapDebugMsg("unknow param: '"+string(lex)+"'.\ncur cmds:\n"+join(this->out,"\n")+"\n\nunknow param: "+string(lex));
       EstimateFuncIsNoImplForLexer(ref);
     }
     qap_add_back(cmd_params).set("int","reg",lex2str(ref));
   }
   // I_PARAM //
   // === I_STAT === //
-  void use(i_stat&ref){
-    #define F(T)if(auto*ptr=T::UberCast(&ref))return use(*ptr);
-    I_STAT_LIST(F);
-    #undef F
+  void use(t_asmcpplike2016::i_stat&ref){
+    ref.Use(*this);
+    //#define F(T)if(auto*ptr=T::UberCast(&ref))return use(*ptr);
+    //I_STAT_LIST(F);
+    //#undef F
   }
+  #define F(TYPE)typedef t_asmcpplike2016::TYPE TYPE;
+  I_STAT_LIST(F)
+  #undef F
+  void Do(t_asmcpplike2016::t_cmd_stat&r)override{use(r);}
+  void Do(t_asmcpplike2016::t_block_stat&r)override{use(r);}
+  void Do(t_asmcpplike2016::t_sep_stat&r)override{use(r);}
   static t_type_and_name get_type_and_name(vector<TAutoPtr<i_param>>&arr){
     t_type_and_name out;
     QapAssert(arr.size()==2);
@@ -538,8 +573,8 @@ struct t_asm_core:t_asmcpplike2016{
       {
         auto n=ctti.type2size(dest.type);
         TAutoPtr<t_ptr_reg_offset_param> obj;
-        string result=load_obj_ex(obj,dest.expr);
-        if(!is_ok(result)){QapDebugMsg(result);TerminateProcess(GetCurrentProcess(),2);}
+        auto r=load_obj_full_v2(obj,dest.expr);
+        if(!r.ok){QapDebugMsg(r.msg);TerminateProcess(GetCurrentProcess(),2);}
         int offset=SToI(obj->offset)+n;
         for(int i=0;i<n;i++)
         {
@@ -581,14 +616,20 @@ struct t_asm_core:t_asmcpplike2016{
       for(;;)
       {
         #define F(T)
-        if(dest.ast=="ptr|reg|raw")if(qap_is_unique_str_from("raw|reg","|",src.ast))if(is_same_str(dest.type,src.type,"int")){
-          cmd="mov";break;
+        if(dest.ast=="ptr|reg|raw"){
+          //if(qap_is_unique_str_from("raw|reg","|",src.ast))
+          if("raw"==src.ast||src.ast=="reg")
+          {
+            if(is_same_str(dest.type,src.type,"int")){
+              cmd="mov";break;
+            }
+          }
         }
         if(dest.ast=="result"){qap_add_back(out)="mov(edx,"+dest.expr+");";dest.ast="ptr|reg|raw";dest.expr="ptr[edx+0]";continue;}
         if(dest.ast=="ptr|reg|raw"&&dest.ast==src.ast){
           auto dest=lex2str(ref.arr[0]);
           auto src=lex2str(ref.arr[1]);
-          emit("push("+src+");pop("+dest+");");
+          emit("push("+string(src)+");pop("+string(dest)+");");
           return;
         }
         #undef F
@@ -750,10 +791,17 @@ struct t_asm_core:t_asmcpplike2016{
   // I_STAT //
   // === I_ITEM === //
   void use(i_item&ref){
-    #define F(T)if(auto*ptr=T::UberCast(&ref))return use(*ptr);
-    I_ITEM_LIST(F);
-    #undef F
+    ref.Use(*this);
+    //#define F(T)if(auto*ptr=T::UberCast(&ref))return use(*ptr);
+    //I_ITEM_LIST(F);
+    //#undef F
   }
+  #define F(T)typedef t_asmcpplike2016::T T;
+  I_ITEM_LIST(F);
+  #undef F
+  void Do(t_proc_item&r)override{use(r);}
+  void Do(t_sep_item&r)override{use(r);}
+  void Do(t_struct_item&r)override{use(r);}
   void use(t_proc_item&ref){
     pos_to_zeros();
     auto name=get(ref.name);
@@ -796,11 +844,18 @@ struct t_asm_core:t_asmcpplike2016{
     use_arr(ref.arr);
   }
 public:
+  typedef t_asmcpplike2016::i_stat i_stat;
   void emit(const string&code)
   {
     vector<TAutoPtr<i_stat>> arr;
-    string result=load_obj_ex(arr,code);
-    if(!is_ok(result)){QapDebugMsg(result);TerminateProcess(GetCurrentProcess(),2);}
+    auto r=load_obj_full_v2(arr,code);
+    if(!r.ok){QapDebugMsg(r.msg);TerminateProcess(GetCurrentProcess(),2);}
+    struct t_string_holder{
+      std::string_view&var;
+      std::string_view old;
+      t_string_holder(std::string_view&cl_code,const std::string&nc):var(cl_code),old(cl_code){var=nc;}
+     ~t_string_holder(){var=old;}
+    } string_holder(cl_code,code);
     use_arr(arr);
     int gg=1;
   }
@@ -809,7 +864,7 @@ public:
   vector<string> lines;
   unordered_map<string,string> cmds_types;
   unordered_map<string,string> reg_ids;
-  std::string_view src_line;
+  std::string_view src_line;std::string_view cl_code;
   void update_cmds()
   {
     for(int i=0;i<cmds.size();i++)
@@ -827,16 +882,35 @@ public:
       {
         auto*ptr=arr[i].get();
         string t;
-        #define F(S,T)if(auto*p=T::UberCast(ptr)){t=S;}
-        F("ptr|reg"    ,t_ptr_reg_soft_param);
-        F("ptr|reg|raw",t_ptr_reg_raw_param);
-        F("reg"        ,t_reg_param);
-        F("ptr|raw",    t_ptr_raw_param);
-        F("ptr|raw",    t_mem_param);
-        F("raw",        t_raw_param);
-        if(t.empty())EstimateFuncIsNoImplForLexer(arr[i]);
-        qap_add_back(params)=t;
-        #undef F
+        struct t_param2type:i_param::i_visitor{
+          const char*ptype=nullptr;
+          void Do(t_char_param&r)override{}
+          void Do(t_str_param&r)override{}
+          void Do(t_num_param&r)override{}
+          void Do(t_ptr_reg_soft_param&r){ptype="ptr|reg";}
+          void Do(t_ptr_reg_raw_param&r)override{ptype="ptr|reg|raw";}
+          void Do(t_reg_param&r)override{ptype="reg";}
+          void Do(t_ptr_raw_param&r)override{ptype="ptr|raw";}
+          void Do(t_mem_param&r)override{ptype="ptr|raw";}
+          void Do(t_raw_param&r)override{ptype="raw";}
+          void Do(t_ptr_reg_offset_param&r)override{}
+          void Do(t_ptr_reg_param&r)override{}
+          void Do(t_ptr_num_param&r)override{}
+          void Do(t_name_param&r)override{}
+        };
+        t_param2type v;
+        ptr->Use(v);
+        //#define F(S,T)if(auto*p=T::UberCast(ptr)){t=S;}
+        //F("ptr|reg"    ,t_ptr_reg_soft_param);
+        //F("ptr|reg|raw",t_ptr_reg_raw_param);
+        //F("reg"        ,t_reg_param);
+        //F("ptr|raw",    t_ptr_raw_param);
+        //F("ptr|raw",    t_mem_param);
+        //F("raw",        t_raw_param);
+        //#undef F
+        //if(t.empty())EstimateFuncIsNoImplForLexer(arr[i]);
+        if(!v.ptype)EstimateFuncIsNoImplForLexer(arr[i]);
+        qap_add_back(params)=v.ptype;
       }
       //qap_add_back(cmds_types)=join(params,",");
       cmds_types[join(params,",")]=to_string(i);

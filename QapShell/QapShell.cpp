@@ -49,6 +49,7 @@ size_t g_unique_pool_ptr_counter=0;
 using std::map;
 using std::pair;
 using std::unordered_map;
+using std::string_view;
 
 //#define QAP_LOAD_DEV_WITH_STACK
 #define QAP_USE_UNIQUE_POOL_PTR
@@ -1473,8 +1474,8 @@ public:
       {
         if(kb.OnDown(VK_ESCAPE))win.Close();
         if(kb.OnDown(VK_F1))w.set_tab_name("ed");
-        if(kb.OnDown(VK_F7))ShowWindow(GetConsoleWindow(),SW_HIDE);
-        if(kb.OnDown(VK_F8))ShowWindow(GetConsoleWindow(),SW_SHOW);
+        //if(kb.OnDown(VK_F7))ShowWindow(GetConsoleWindow(),SW_HIDE);
+        //if(kb.OnDown(VK_F8))ShowWindow(GetConsoleWindow(),SW_SHOW);
         if(kb.OnDown(VK_F12)){
           w.set_tab_name("tabs");
           auto&ed=get_ed();
@@ -1512,12 +1513,13 @@ public:
       if(!ctrl&&kb.OnDown(VK_F6)){
          if(!g_vm_done)gvm.enabled=true;
       }
-
-      if(!ctrl&&kb.OnDown(VK_F5))do{
-        if(w.tab_name=="system"){
+      auto on_f5=kb.OnDown(VK_F5);
+      auto on_f7=kb.OnDown(VK_F7);
+      if(!ctrl&&(on_f5||on_f7))do{
+        if(w.tab_name=="system"&&on_f5){
           auto*psrc=w.get_tab(w.tab_name);
-          auto&s=psrc->editor.text;
-          auto m=get_last_message(s);
+          auto&s=psrc->editor.text;auto ed_pos=psrc->editor.get_pos(s,psrc->editor.caret);
+          auto m=get_last_message(ed_pos>=0&&ed_pos<s.size()?s.substr(ed_pos):s);
           if(m.body.size()&&m.body[0]=='>'&&m.body.find('\n')==string::npos){
             s+="\n---\n"+local_cur_date_str_v4()+" // system\n";
             auto cmd=m.body.substr(1);
@@ -1555,8 +1557,8 @@ public:
         t_qap_run_v3_visitor qrv;
         auto*pcur=w.get_tab(w.tab_name);
         if(w.tab_name.substr(0,3)=="qap"){
-          auto&s=pcur->editor.text;
-          auto m=get_last_message(s);
+          auto&s=pcur->editor.text;auto ed_pos=pcur->editor.get_pos(s,pcur->editor.caret);
+          auto m=get_last_message(ed_pos>=0&&ed_pos<s.size()?s.substr(0,ed_pos):s);
           if(m.body.empty())break;
           TAutoPtr<t_qap_run_v3> qr;
           auto r=load_obj_full_v2(qr,m.body);
@@ -1673,6 +1675,7 @@ public:
               t_asm_core core;
               #define F(CODE)core.emit(#CODE)
               F(jmp("begin"););
+              core.cl_code=text;
               core.use(tree);
               F(label("begin");{VAR("int",var_eax);pushlea(var_eax);push(ecx);call("func_main(int)");add(esp,2);mov(eax,var_eax);}mov(err,1););
               #undef F
@@ -1707,7 +1710,7 @@ public:
           }
           end:
           pout->editor.text=text;
-          if(!fail){
+          if(!fail&&on_f5){
             gvm={};
             gvm.vm_stdout.clear();gvm.vm_stdin_pos=0;g_vm_mode="geom2i";
             gvm.enabled=true;g_vm_done=false;
@@ -1736,7 +1739,9 @@ public:
               g_vm_mode=qrv.app_mode;
               if(pot)pot->editor.text+="\n---\n"+local_cur_date_str_v4()+" // qap_run_v3\n";
             }
-          }else w.set_tab_name("out0");
+          }else if(on_f5){w.set_tab_name("out0");}else if(on_f7){
+            if(pcur)pcur->editor.text+="\n---\n"+local_cur_date_str_v4()+" // qap_run_v3::cl "+FToS(f5_clock.MS())+" ms\n";
+          }
         }
       }while(false);
 
