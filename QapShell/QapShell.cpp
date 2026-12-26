@@ -34,43 +34,13 @@
 #include "QapLite.h"
 #include "TQapGameV2.inl"
 #include "QapFont.inl"
-//int g_rem_zdelta=0;
+
 bool g_vm_done;
 string g_vm_mode;
 string g_qap_poly_tool_config_path;
 string g_qap_poly_tool_config_path2;
 size_t g_unique_pool_ptr_counter=0;
-#if(0)
-struct t_cc{
-  /*double target_scale = 0.0;
-  vec2d  target_pos   = {0.0, 0.0};
-  bool   initialized  = false;
 
-  // Настройки плавности (чем больше, тем быстрее догон)
-  double zoom_speed   = 14.0;
-  double scroll_speed = 14.0;
-  double zK           = 1.5;    // шаг зума на один клик колеса
-  double scroll_mul   = 1.0;    // множитель скролла (если zDelta в 120, ставь ~0.35-0.5)
-  double min_scale    = 0.05;
-  double max_scale    = 100.0;*/
-  double target_scale = 0.0;
-  vec2d  target_pos   = {0.0, 0.0};
-  vec2d  drag_wp      = {0.0, 0.0};
-  bool   initialized  = false;
-  bool   dragging     = false;
-
-  double zoom_speed   = 14.0;
-  double scroll_speed = 14.0;
-  double zK           = 1.5;
-  double scroll_mul   = 1.0;
-  double page_step_y  = 400.0; // шаг для PageUp/PageDown (в мировых единицах или как у тебя pos.y)
-  double home_scale   = 1.0;
-  vec2d  home_pos     = {0.0, 0.0};
-  double min_scale    = 0.05;
-  double max_scale    = 100.0;
-  double cam_pos_y = 0;
-} g_cc;
-#endif
 #include <vector>
 #include <string>
 #include <algorithm>
@@ -1377,123 +1347,6 @@ public:
 
   void scale_and_drag_algo(t_cam&cam,const QapKeyboard&kb){
     auto&mpos=kb.mpos;
-    /*
-    if (!g_scw.initialized) {
-      g_scw.target_scale = cam.scale;
-      g_scw.target_pos   = cam.pos;
-      g_scw.initialized  = true;
-    }
-
-    // Если пользователь тащит камеру сам извне — можно синхронизировать цель
-    // (опционально, если есть флаг ручного сдвига)
-
-    if (kb.zDelta != 0) {
-      const double steps = static_cast<double>(kb.zDelta) / 120.0; // если zDelta уже +-1, замени на kb.zDelta
-      const double k = (steps != 0.0) ? steps : (kb.zDelta > 0 ? 1.0 : -1.0);
-
-      if (kb.Down(VK_CONTROL)) {
-        // Фиксируем мировую точку под курсором относительно текущей цели
-        auto aim_cam = cam;
-        aim_cam.scale = g_scw.target_scale;
-        aim_cam.pos   = g_scw.target_pos;
-
-        const auto wp = s2w(aim_cam, mpos);
-        const double factor = std::pow(g_scw.zK, k);
-        g_scw.target_scale = std::clamp(g_scw.target_scale * factor, g_scw.min_scale, g_scw.max_scale);
-
-        aim_cam.scale = g_scw.target_scale;
-        g_scw.target_pos += (-s2w(aim_cam, mpos) + wp);
-      } else {
-        g_scw.target_pos.y += static_cast<double>(kb.zDelta) * g_scw.scroll_mul;
-      }
-    }
-    auto dt=1.0/64.0;
-    // Экспоненциальный демпфинг (не зависит от FPS)
-    const double t_zoom   = 1.0 - std::exp(-g_scw.zoom_speed * dt);
-    const double t_scroll = 1.0 - std::exp(-g_scw.scroll_speed * dt);
-
-    cam.scale += (g_scw.target_scale - cam.scale) * t_zoom;
-    cam.pos.x += (g_scw.target_pos.x - cam.pos.x) * t_scroll;
-    cam.pos.y += (g_scw.target_pos.y - cam.pos.y) * t_scroll;
-
-    // Дощёлкиваем микрохвост, чтобы не гонять лишние субпиксельные кадры
-    if (std::abs(g_scw.target_scale - cam.scale) < 1e-6) cam.scale = g_scw.target_scale;
-    if (std::abs(g_scw.target_pos.x - cam.pos.x) < 1e-4) cam.pos.x = g_scw.target_pos.x;
-    if (std::abs(g_scw.target_pos.y - cam.pos.y) < 1e-4) cam.pos.y = g_scw.target_pos.y;*/
-    //
-    /*
-    auto sync_targets=[&](const auto&cam){
-      g_cc.target_scale = cam.scale;
-      g_cc.target_pos   = cam.pos;
-    };
-    if (!g_cc.initialized) {
-      sync_targets(cam);
-      g_cc.initialized = true;
-    }
-
-    // 1. Жёсткий драг правой кнопкой (приоритет над плавным сглаживанием)
-    if (kb.OnDown(mbRight)) {
-      g_cc.dragging = true;
-      g_cc.drag_wp = s2w(cam, mpos);
-      sync_targets(cam);
-    }
-    if (g_cc.dragging && kb.Down(mbRight)) {
-      cam.pos += (-s2w(cam, mpos) + g_cc.drag_wp);
-      g_cc.target_pos = cam.pos; // не даём колесу откатить камеру после отпускания
-    } else {
-      g_cc.dragging = false;
-    }
-
-    // 2. Колесо мыши -> цели
-    if (kb.zDelta != 0) {
-      const double steps = static_cast<double>(kb.zDelta) / 120.0;
-      const double k = (steps != 0.0) ? steps : (kb.zDelta > 0 ? 1.0 : -1.0);
-
-      if (kb.Down(VK_CONTROL)) {
-        auto aim = cam;
-        aim.scale = g_cc.target_scale;
-        aim.pos   = g_cc.target_pos;
-
-        const auto wp = s2w(aim, mpos);
-        g_cc.target_scale = std::clamp(g_cc.target_scale * std::pow(g_cc.zK, k), g_cc.min_scale, g_cc.max_scale);
-        aim.scale = g_cc.target_scale;
-        g_cc.target_pos += (-s2w(aim, mpos) + wp);
-      } else {
-        g_cc.target_pos.y += static_cast<double>(kb.zDelta) * g_cc.scroll_mul;
-      }
-    }
-    
-    // 3. PageUp / PageDown / Home / End -> тоже в target_*
-    if(!kb.OnDown(VK_CONTROL)){
-      if (kb.OnDown(VK_PRIOR)) { // PageUp
-        g_cc.target_pos.y -= g_cc.page_step_y;
-      }
-      if (kb.OnDown(VK_NEXT)) {  // PageDown
-        g_cc.target_pos.y += g_cc.page_step_y;
-      }
-      if (kb.OnDown(VK_HOME)) {
-        g_cc.target_pos = g_cc.home_pos;
-        if (kb.Down(VK_CONTROL)) g_cc.target_scale = g_cc.home_scale;
-      }
-      if (kb.OnDown(VK_END)) {
-        // Подставь свою границу документа/кода, если она есть (например, end_pos)
-        g_cc.target_pos.y = g_cc.cam_pos_y;//+= g_cc.page_step_y * 4.0;
-      }
-    }
-    // 4. Плавный догон (только когда не тащим рукой)
-    if (!g_cc.dragging) {
-      auto dt=1.0/64.0;
-      const double t_zoom   = 1.0 - std::exp(-g_cc.zoom_speed * dt);
-      const double t_scroll = 1.0 - std::exp(-g_cc.scroll_speed * dt);
-
-      cam.scale += (g_cc.target_scale - cam.scale) * t_zoom;
-      cam.pos.x += (g_cc.target_pos.x - cam.pos.x) * t_scroll;
-      cam.pos.y += (g_cc.target_pos.y - cam.pos.y) * t_scroll;
-
-      if (std::abs(g_cc.target_scale - cam.scale) < 1e-6) cam.scale = g_cc.target_scale;
-      if (std::abs(g_cc.target_pos.x - cam.pos.x) < 1e-4) cam.pos.x = g_cc.target_pos.x;
-      if (std::abs(g_cc.target_pos.y - cam.pos.y) < 1e-4) cam.pos.y = g_cc.target_pos.y;
-    }*/
     auto zK=1.5;
     if(kb.Down(VK_CONTROL)){
       if(kb.zDelta>0){auto wp=s2w(cam,mpos);cam.scale*=zK;cam.pos+=(-s2w(cam,mpos)+wp);}
@@ -1912,9 +1765,6 @@ public:
       };
       auto&ed=get_ed();
       auto&cam=ed.cam;
-      /*auto cam_pos_y=cam.pos.y;
-      w.upd(w.buffer,kb,ed,s2w(cam,mpos),cam_pos_y);
-      if(cam_pos_y!=cam.pos.y)g_cc.cam_pos_y=cam_pos_y;*/
       w.upd(w.buffer,kb,ed,s2w(cam,mpos),cam.pos.y);
       if(ctrl){
         if(kb.Down(VK_ADD)){cam.scale*=1.01;}
