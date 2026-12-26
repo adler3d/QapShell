@@ -369,10 +369,10 @@ enum t_fregister {
   #undef F
   num_of_fregisters
 };
-
+static array<float,8> freg;
 float* pfmem = nullptr; // алиас на те же 32-битные слоты, что и pmem
-float* pfreg = nullptr; // массив из num_of_fregisters float (младший lane XMM0..7)
-float*xmm=pfreg; // TODO: sync this with pfreg or replace
+float* pfreg = &freg[0]; // массив из num_of_fregisters float (младший lane XMM0..7)
+//float*xmm=pfreg; // TODO: sync this with pfreg or replace
 
 static __forceinline float  bits2f(int v)   { float r;  std::memcpy(&r, &v, 4); return r; }
 static __forceinline int    f2bits(float v) { int r;    std::memcpy(&r, &v, 4); return r; }
@@ -2145,6 +2145,8 @@ public:
       vm.reg.resize(num_of_registers);
       pmem=vm.mem.data();
       preg=vm.reg.data();
+      //pfreg=freg;
+      pfmem=(float*)pmem;
       vm.reg[err]=1;
       vm.dno=1024*16;
       vm.reg[esp]=vm.dno;
@@ -2188,7 +2190,7 @@ public:
   void DoPreDraw(const vec2d&mpos,int zDelta,QapKeyboard&kb,QapDev&qDev)
   {
     qDev.BindTex(0,nullptr);
-    QapDev::BatchScope Scope(qDev);
+    //QapDev::BatchScope Scope(qDev);
     qDev.SetColor(0xff000000);
     //
     //{
@@ -2441,6 +2443,7 @@ public:
       vm_step(mpos,zDelta,kb,mode);
     }
     if(!vm.reg.size()){
+      QapDev::BatchScope Scope(qDev);
       int y=viewport.size.y/2-16;int dy=-16;
       TQapGameV2::qap_text::draw(qDev,vec2d(+viewport.size.x/2-160,y),"vm.reg is empty",text_size);y+=dy;
       return;
@@ -2469,43 +2472,56 @@ public:
         QapLoadFromStr(m,last_output);
         qDev.DynRes.pDev->Clear3D(m.ClearColor);
         SetMatrix(qDev,m.OurMatrics);
-        QapDev::BatchScope Scope(qDev);
         {
-          auto&VA=m.VA;auto&IA=m.IA;
-          int base=qDev.VPos;
-          for(int i=0;i<VA.size();i++)
+          QapDev::BatchScope Scope(qDev);
           {
-            auto&p=VA[i];
-            auto&v=qDev.AddVertexRaw();
-            v.x=p.pos.x;
-            v.y=p.pos.y;
-            v.z=p.pos.z;
-            v.color=p.color;
-            v.tu=0;v.tv=0;
+            auto&VA=m.VA;auto&IA=m.IA;
+            int base=qDev.VPos;
+            for(int i=0;i<VA.size();i++)
+            {
+              auto&p=VA[i];
+              auto&v=qDev.AddVertexRaw();
+              v.x=p.pos.x;
+              v.y=p.pos.y;
+              v.z=p.pos.z;
+              v.color=p.color;
+              v.tu=0;v.tv=0;
+            }
+            for(int i=0;i<IA.size();i+=3)qDev.AddTris(base+IA[i+0],base+IA[i+1],base+IA[i+2]);
           }
-          for(int i=0;i<IA.size();i+=3)qDev.AddTris(base+IA[i+0],base+IA[i+1],base+IA[i+2]);
         }
-        qDev.DynRes.pDev->Set2D();
-        qDev.pDev->SetRenderState(D3DRS_LIGHTING,false);
-        qDev.pDev->SetRenderState(D3DRS_ZENABLE,false);
-        qDev.pDev->SetRenderState(D3DRS_CULLMODE,D3DCULL_NONE);
         {
-          auto&VA=m.geom2i.VA;auto&IA=m.geom2i.IA;
-          int base=qDev.VPos;
-          for(int i=0;i<VA.size();i++)
+          QapDev::BatchScope Scope(qDev);
+          qDev.DynRes.pDev->Set2D();
+          qDev.pDev->SetRenderState(D3DRS_LIGHTING,false);
+          qDev.pDev->SetRenderState(D3DRS_ZENABLE,false);
+          qDev.pDev->SetRenderState(D3DRS_CULLMODE,D3DCULL_NONE);
           {
-            auto&p=VA[i];
-            qDev.AddVertex(p.pos,p.color,0,0);
+            auto&VA=m.geom2i.VA;auto&IA=m.geom2i.IA;
+            int base=qDev.VPos;
+            for(int i=0;i<VA.size();i++)
+            {
+              auto&p=VA[i];
+              qDev.AddVertex(p.pos,p.color,0,0);
+            }
+            for(int i=0;i<IA.size();i+=3)qDev.AddTris(base+IA[i+0],base+IA[i+1],base+IA[i+2]);
           }
-          for(int i=0;i<IA.size();i+=3)qDev.AddTris(base+IA[i+0],base+IA[i+1],base+IA[i+2]);
         }
-        for(auto&msg:m.msgs){
-          qDev.color=msg.color;
-          DrawNormalText(qDev,NormFont,msg.pos.x,msg.pos.y,msg.text);
+        {
+          QapDev::BatchScope Scope(qDev);
+          NormFontTex.Bind(0);
+          qDev.SetBlendMode(qDev.BlendMode);
+          qDev.SetAlphaMode(qDev.AlphaMode);
+          for(auto&msg:m.msgs){
+            qDev.color=msg.color;
+            DrawNormalText(qDev,NormFont,msg.pos.x,msg.pos.y,msg.text);
+          }
         }
+        qDev.BindTex(0,0);
       }
     }
     if(!show_text)return;
+    QapDev::BatchScope Scope(qDev);
     auto time_out=clock.MS();clock.Stop();clock.Start();
     int vm_ins=vm.reg[cmd_counter];
     int y=viewport.size.y/2-16;int dy=-16;int x=+viewport.size.x/2-220;

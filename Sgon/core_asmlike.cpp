@@ -510,6 +510,7 @@ struct t_asm_core:t_asmcpplike2016,t_asmcpplike2016::i_stat_visitor,t_asmcpplike
     if(auto*p=get_member_by_name(n)){add_param_by_ptr(ref,p);return;}
     if(n=="result"){qap_add_back(cmd_params).set(result.type,"result",result.get_presult());return;}
     bool is_reg=qap_find_str(regs,n).size()==1;
+    if(!is_reg)if(qap_find_str(fregs,n).size()==1){qap_add_back(cmd_params).set("float","freg",lex2str(ref));return;}
     if(!is_reg)
     {
       #define F(C)if(#C==n){qap_add_back(cmd_params).set("int","raw",IToS(C));return;}
@@ -1055,14 +1056,16 @@ struct t_asm_core_stage2:t_asm_core{
   }
   void use(t_name_param&ref){
     auto&n=ref.name.value;
-    //if(n[0]=='x'){qap_add_back(cmd_params).set("float","freg",reg2id(n));return;}
+    if(n[0]=='x'){qap_add_back(cmd_params).set("float","freg",reg2id(n));return;}
     qap_add_back(cmd_params).set("int","reg",reg2id(n));
   }
   void use(t_cmd_stat&ref)
   {
     auto&arr=ref.arr;
     cmd_params.clear();
-    qap_add_back(cmd_params).set("int",ref.cmd,ref.cmd);
+    if(ref.cmd=="f_i2f"){
+      qap_add_back(cmd_params).set("float",ref.cmd,ref.cmd);
+    }else qap_add_back(cmd_params).set("int",ref.cmd,ref.cmd);
     
     if(ref.cmd!="label")
     {

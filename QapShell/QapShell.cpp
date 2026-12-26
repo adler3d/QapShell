@@ -1739,7 +1739,7 @@ public:
               if(!qrv.out_to_file_system.empty()){
                 file_put_contents(qrv.out_to_file_system,gvm.vm_stdout);
               }
-            }else if(qrv.app_mode=="geom2i"){
+            }else if(qrv.app_mode=="geom2i"||qrv.app_mode=="geom3f"){
               g_vm_mode=qrv.app_mode;
               if(pot)pot->editor.text+="\n---\n"+local_cur_date_str_v4()+" // qap_run_v3\n";
             }
