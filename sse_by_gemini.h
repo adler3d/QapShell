@@ -248,3 +248,83 @@ void new_exec(const t_cmd& cmd) {
 }
 ---
 2026.12.26 17:18:06.839
+// ¬нутри области видимости t_machine / new_exec:
+#define xmm(X)   freg[X]
+#define mem32(X) fmem[X]
+#define reg32(X) reg[X]
+
+#define movss_ld(DST, SRC)        f_mov(DST, SRC)
+#define movss_st(DST, SRC)        f_mov(DST, SRC)
+#define f3_0f_58(DST, SRC)        f_add(DST, SRC)
+#define f3_0f_5c(DST, SRC)        f_sub(DST, SRC)
+#define f3_0f_59(DST, SRC)        f_mul(DST, SRC)
+#define f3_0f_5e(DST, SRC)        f_div(DST, SRC)
+#define f3_0f_51(DST, SRC)        f_sqrt(DST, SRC)
+#define f3_0f_5d(DST, SRC)        f_min(DST, SRC)
+#define f3_0f_5f(DST, SRC)        f_max(DST, SRC)
+#define f3_0f_2a(DST, SRC)        f_i2f(DST, SRC)
+#define f3_0f_2c(DST, SRC)        f_f2i(DST, SRC)
+#define f3_0f_2d(DST, SRC)        f_f2i(DST, SRC) // если нужно округление Ч отдельный f_f2i_round
+#define ucomiss(A, B)             f_cmp_flags(A, B)
+---
+2026.12.26 17:38:38.378
+---
+2026.12.26 17:53:02.786
+namespace fcmp_detail {
+  __forceinline bool is_nan(float x) { return x != x; }
+
+  __forceinline int eq   (float a, float b) { return (!is_nan(a) && !is_nan(b) && (a == b)) ? 1 : 0; }
+  __forceinline int neq  (float a, float b) { return (is_nan(a) || is_nan(b) || (a != b))  ? 1 : 0; }
+  __forceinline int lt   (float a, float b) { return (!is_nan(a) && !is_nan(b) && (a < b))  ? 1 : 0; }
+  __forceinline int gt   (float a, float b) { return (!is_nan(a) && !is_nan(b) && (a > b))  ? 1 : 0; }
+  __forceinline int le   (float a, float b) { return (!is_nan(a) && !is_nan(b) && (a <= b)) ? 1 : 0; }
+  __forceinline int ge   (float a, float b) { return (!is_nan(a) && !is_nan(b) && (a >= b)) ? 1 : 0; }
+  __forceinline int nlt  (float a, float b) { return !lt(a, b) ? 1 : 0; }
+  __forceinline int ngt  (float a, float b) { return !gt(a, b) ? 1 : 0; }
+  __forceinline int unord(float a, float b) { return (is_nan(a) || is_nan(b)) ? 1 : 0; }
+}
+
+#define FLOAT_CMP_LIST(F) \
+  F(f_cmpeq,    fcmp_detail::eq   ) \
+  F(f_cmpneq,   fcmp_detail::neq  ) \
+  F(f_cmplt,    fcmp_detail::lt   ) \
+  F(f_cmpgt,    fcmp_detail::gt   ) \
+  F(f_cmple,    fcmp_detail::le   ) \
+  F(f_cmpge,    fcmp_detail::ge   ) \
+  F(f_cmpnlt,   fcmp_detail::nlt  ) \
+  F(f_cmpngt,   fcmp_detail::ngt  ) \
+  F(f_cmpunord, fcmp_detail::unord)
+/* FLOAT_CMP_LIST */
+
+// ¬ыход всегда int& (в reg[dest] или mem[dest]), входы Ч float
+#define F(NAME, FN) \
+  __forceinline void NAME(int& dest, float a, float b) { dest = FN(a, b); } \
+  __forceinline void NAME(const int&, float, float)    { QapNoWay(); }
+FLOAT_CMP_LIST(F)
+#undef F
+---
+2026.12.26 17:53:04.386
+#define CMD_FCMP(CMD, func) \
+  CMD(func(reg[dest], freg[a], freg[b])) \
+  CMD(func(reg[dest], freg[a], fmem[b])) \
+  CMD(func(reg[dest], fmem[a], freg[b])) \
+  CMD(func(reg[dest], fmem[a], fmem[b])) \
+  CMD(func(mem[dest], freg[a], freg[b])) \
+  CMD(func(mem[dest], freg[a], fmem[b])) \
+  CMD(func(mem[dest], fmem[a], freg[b])) \
+  CMD(func(mem[dest], fmem[a], fmem[b]))
+/* CMD_FCMP */
+
+#define FLOAT_CMP_CMDS(CMD) \
+  CMD_FCMP(CMD, f_cmpeq)    \
+  CMD_FCMP(CMD, f_cmpneq)   \
+  CMD_FCMP(CMD, f_cmplt)    \
+  CMD_FCMP(CMD, f_cmpgt)    \
+  CMD_FCMP(CMD, f_cmple)    \
+  CMD_FCMP(CMD, f_cmpge)    \
+  CMD_FCMP(CMD, f_cmpnlt)   \
+  CMD_FCMP(CMD, f_cmpngt)   \
+  CMD_FCMP(CMD, f_cmpunord)
+/* FLOAT_CMP_CMDS */
+---
+2026.12.26 17:53:10.834

@@ -2012,6 +2012,8 @@ public:
     pp.BackBufferHeight=SM.H;
     pp.BackBufferFormat=D3DFMT_X8R8G8B8;
     pp.BackBufferCount=1;
+    pp.EnableAutoDepthStencil=1;
+    pp.AutoDepthStencilFormat=D3DFMT_D24X8;
     pp.SwapEffect=D3DSWAPEFFECT_COPY;
     pp.PresentationInterval=VSync?D3DPRESENT_INTERVAL_ONE:D3DPRESENT_INTERVAL_IMMEDIATE;
     pp.hDeviceWindow=hWnd;

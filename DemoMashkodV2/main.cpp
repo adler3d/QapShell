@@ -451,6 +451,8 @@ FLOAT_UNARY_LIST(F)
 
 // явные конверсии между int-слотами и float-слотами
 __forceinline void f_mov(float& dest, float src) { dest = src; }
+__forceinline void f_mov(float& dest, int src) { dest = (float&)src; }
+__forceinline void f_mov(int&dest, float src) { dest = (int&)src; }
 __forceinline void f_mov(const float&, float)    { QapNoWay(); }
 __forceinline void f_inv(float& dest)            { dest = -dest; }
 __forceinline void f_i2f(float& dest, int src)   { dest = static_cast<float>(src); }
@@ -1065,6 +1067,9 @@ if (id == 1755) return "f_f2i(reg[dest],freg[src])";
 if (id == 1756) return "f_f2i(mem[dest],freg[src])";
 if (id == 1757) return "f_f2i(reg[dest],fmem[src])";
 if (id == 1758) return "f_f2i(mem[dest],fmem[src])";
+if (id == 1759) return "f_mov(freg[dest],reg[src])";
+if (id == 1760) return "f_mov(reg[dest],freg[src])";
+if (id == 1761) return "f_mov(freg[dest],freg[src])";
     #undef F
     return "";
   }
@@ -1442,6 +1447,9 @@ case 1755: { f_f2i(reg[dest],freg[src]); break; }
 case 1756: { f_f2i(mem[dest],freg[src]); break; }
 case 1757: { f_f2i(reg[dest],fmem[src]); break; }
 case 1758: { f_f2i(mem[dest],fmem[src]); break; }
+case 1759: { f_mov(freg[dest],reg[src]); break; }
+case 1760: { f_mov(reg[dest],freg[src]); break; }
+case 1761: { f_mov(freg[dest],freg[src]); break; }
       #undef F
       #undef ptr
     }
@@ -2464,12 +2472,16 @@ public:
             auto&p=VA[i];
             qDev.AddVertex(p.pos,p.color,0,0);
           }
-          for(int i=0;i<IA.size();i+=3)qDev.AddTris(base+IA[i+0],base+IA[i+1],base+IA[i+2]);
+          for(int i=0;i+2<IA.size();i+=3)qDev.AddTris(base+IA[i+0],base+IA[i+1],base+IA[i+2]);
         }
       }else if(g_vm_mode=="geom3f")
       {
         qap_geom3f m;
         QapLoadFromStr(m,last_output);
+        auto*pDev=qDev.pDev;
+        pDev->SetRenderState(D3DRS_LIGHTING,false);
+        pDev->SetRenderState(D3DRS_ZENABLE,true);
+        pDev->SetRenderState(D3DRS_CULLMODE,D3DCULL_CW);
         qDev.DynRes.pDev->Clear3D(m.ClearColor);
         SetMatrix(qDev,m.OurMatrics);
         {
@@ -2487,7 +2499,7 @@ public:
               v.color=p.color;
               v.tu=0;v.tv=0;
             }
-            for(int i=0;i<IA.size();i+=3)qDev.AddTris(base+IA[i+0],base+IA[i+1],base+IA[i+2]);
+            for(int i=0;i+2<IA.size();i+=3)qDev.AddTris(base+IA[i+0],base+IA[i+1],base+IA[i+2]);
           }
         }
         {
@@ -2504,7 +2516,7 @@ public:
               auto&p=VA[i];
               qDev.AddVertex(p.pos,p.color,0,0);
             }
-            for(int i=0;i<IA.size();i+=3)qDev.AddTris(base+IA[i+0],base+IA[i+1],base+IA[i+2]);
+            for(int i=0;i+2<IA.size();i+=3)qDev.AddTris(base+IA[i+0],base+IA[i+1],base+IA[i+2]);
           }
         }
         {
