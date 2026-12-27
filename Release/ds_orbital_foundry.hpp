@@ -693,11 +693,12 @@ struct vector_qap_geom3f_sobj{
   // Добавляет ссылки на VA/IA (сами данные уже лежат в куче, слот хранит только заголовки)
   int sys_add(int sobj_id,vector_qap_vertex3f VA,vector_int IA,int shared){
     QapAssert(n<cap);
-    int a=p+(n-cap)*8; // как в vector_int: p+(id-n)*1 - слот от конца
+    int a=p; // как в vector_int: p+(id-n)*1 - слот от конца
     set_int(a+0,sobj_id);
     set_int(a+1,VA.p); set_int(a+2,VA.n); set_int(a+3,VA.cap);
     set_int(a+4,IA.p); set_int(a+5,IA.n); set_int(a+6,IA.cap);
     set_int(a+7,shared);
+    p+=8;
     return a;
   }
 
@@ -781,7 +782,7 @@ struct vector_qap_geom3f_dobj{
 
   int sys_add(int dobj_id,vector_qap_vertex3f VA,vector_int IA,int keep,mat4 m){
     QapAssert(n<cap);
-    int a=p+(n-cap)*24;
+    int a=p;
     set_int(a+0,dobj_id);
     set_int(a+1,VA.p); set_int(a+2,VA.n); set_int(a+3,VA.cap);
     set_int(a+4,IA.p); set_int(a+5,IA.n); set_int(a+6,IA.cap);
@@ -791,6 +792,7 @@ struct vector_qap_geom3f_dobj{
     set_int(a+8+4, m.m10); set_int(a+8+5, m.m11); set_int(a+8+6, m.m12); set_int(a+8+7, m.m13);
     set_int(a+8+8, m.m20); set_int(a+8+9, m.m21); set_int(a+8+10,m.m22); set_int(a+8+11,m.m23);
     set_int(a+8+12,m.m30); set_int(a+8+13,m.m31); set_int(a+8+14,m.m32); set_int(a+8+15,m.m33);
+    p+=24;
     return a;
   }
 
@@ -884,7 +886,7 @@ struct vector_qap_geom3f_sobjm{
 
   int sys_add(int sobjm_id,int sobj_id,int color,int nuc,int nk,mat4 m){
     QapAssert(n<cap);
-    int a=p+(n-cap)*21;
+    int a=p;
     set_int(a+0,sobjm_id);
     set_int(a+1,sobj_id);
     set_int(a+2,color);
@@ -894,6 +896,7 @@ struct vector_qap_geom3f_sobjm{
     set_int(a+5+4, m.m10); set_int(a+5+5, m.m11); set_int(a+5+6, m.m12); set_int(a+5+7, m.m13);
     set_int(a+5+8, m.m20); set_int(a+5+9, m.m21); set_int(a+5+10,m.m22); set_int(a+5+11,m.m23);
     set_int(a+5+12,m.m30); set_int(a+5+13,m.m31); set_int(a+5+14,m.m32); set_int(a+5+15,m.m33);
+    p+=21;
     return a;
   }
 
