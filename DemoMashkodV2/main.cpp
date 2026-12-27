@@ -2018,6 +2018,7 @@ struct qap_mesh{
 };
 //static int doit=t_machine::main();
 struct qap_vertex3f{
+  #define DEF_PRO_COPY_OPER()
   #define DEF_PRO_CLASSNAME()qap_vertex3f
   #define DEF_PRO_VARIABLE(ADD)\
   ADD(vec3f,pos,$)\
@@ -2058,6 +2059,7 @@ struct qap_cursor{
   //===
 };
 struct qap_light3f{
+  #define DEF_PRO_COPY_OPER()
   #define DEF_PRO_CLASSNAME()qap_light3f
   #define DEF_PRO_VARIABLE(ADD)\
   ADD(vec3f,pos,$)\
@@ -2159,11 +2161,6 @@ struct t_vm_input{
     for(int i=0;i<n;i++)kb_down[i]=kb.Down[i];
     for(int i=0;i<n;i++)kb_changed[i]=kb.Changed[i];
   }
-};
-
-struct qap_vertex3f {
-    vec3f pos;
-    QapColor color;
 };
 
 // --- пулы хоста ---
@@ -2271,11 +2268,10 @@ inline vec3f xform_point(const vec3f& p, const QapMat4& m) {
     // предполагаем row-vector конвенцию:
     // p' = (p.x, p.y, p.z, 1) * m
     auto&g=m;
-    auto&m=g.m;
     return vec3f{
-        p.x*m._11 + p.y*m._21 + p.z*m._31 + m._41,
-        p.x*m._12 + p.y*m._22 + p.z*m._32 + m._42,
-        p.x*m._13 + p.y*m._23 + p.z*m._33 + m._43
+        p.x*g._11 + p.y*g._21 + p.z*g._31 + g._41,
+        p.x*g._12 + p.y*g._22 + p.z*g._32 + g._42,
+        p.x*g._13 + p.y*g._23 + p.z*g._33 + g._43
     };
 }
 void apply_vertex_lighting(std::vector<qap_vertex3f>& VA,
@@ -2613,7 +2609,7 @@ public:
       #undef freg
       #undef fptr
       #undef xmm
-      vm.mem.resize(1024*1024*4);
+      vm.mem.resize(1024*1024*(256/4));
       vm.reg.resize(num_of_registers);
       pmem=vm.mem.data();
       preg=vm.reg.data();

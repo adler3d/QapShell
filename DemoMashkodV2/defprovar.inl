@@ -10,6 +10,21 @@ void DoReset()
   #undef ADD
 }
 #ifdef DEF_PRO_CLASSNAME
+  #ifdef DEF_PRO_COPY_OPER
+    DEF_PRO_CLASSNAME()&operator=(const DEF_PRO_CLASSNAME()&ref){
+      if(this==&ref)return *this;
+      #define F(TYPE,NAME,DEFAULT)this->NAME=ref.NAME;
+      DEF_PRO_VARIABLE(F)
+      #undef F
+      return *this;
+    }
+    DEF_PRO_CLASSNAME()(const DEF_PRO_CLASSNAME()&ref){
+      #define F(TYPE,NAME,DEFAULT)this->NAME=ref.NAME;
+      DEF_PRO_VARIABLE(F)
+      #undef F
+    }
+    #undef DEF_PRO_COPY_OPER
+  #endif //DEF_PRO_COPY_OPER
   #ifndef DEF_PRO_UNSAVEABLE
     struct ProxySys$${
       #ifdef DEF_PRO_TEMPLATE_DATAIO
