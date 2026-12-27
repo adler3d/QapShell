@@ -35,6 +35,7 @@
 #include "TQapGameV2.inl"
 #include "QapFont.inl"
 
+//POINT g_cursor_point;bool g_need_delta=false;
 bool g_vm_done;
 string g_vm_mode;
 string g_qap_poly_tool_config_path;
@@ -45,6 +46,11 @@ QapFont NormFont;QapTexMem NormMem;
 QapFont BlurFont;//QapTexMem BlurMem;
 QapTex BlurFontTex;QapTex NormFontTex;
 
+bool is_cursor_shown(){
+  CURSORINFO ci;ci.cbSize=sizeof(CURSORINFO);
+  if(GetCursorInfo(&ci)){return ci.flags&CURSOR_SHOWING;}
+  return true;
+}
 #include <vector>
 #include <string>
 #include <algorithm>
@@ -103,6 +109,7 @@ typedef double real;
 #undef Sys$$
 #include "../DemoMashkodV2/main.cpp"
 #include "ds_code.h"
+#include "pi_code.h"
 using std::vector;
 using std::string;
 /*
@@ -1390,11 +1397,17 @@ public:
       win.kb_log.clear();
       if(!exit&&gvm.enabled){
         gvm.viewport=viewport;
-        return gvm.DoPreMove(mpos,win.zDelta,gvm_kb);
+        //auto&pp=qDev.DynRes.pDev->PresParams.pp;
+        //auto mpos_v2=g_need_delta?vec2i(mpos.x-pp.BackBufferWidth/2,mpos.y-pp.BackBufferHeight/2):mpos;
+        return gpMouseVM->DoPreMove(gvm,win.zDelta,gvm_kb);
+        //return gvm.DoPreMove(mpos_v2,win.zDelta,gvm_kb);
       }
       DevClear2DColor=BACK_COLOR;
     }else DevClear2DColor=BACK_COLOR;
-
+    gpMouseVM->Shutdown();
+    if(!is_cursor_shown()){
+      ShowCursor(TRUE);
+    }
     size_t INS_PER_FRAME=(40*1000*1000)/64;
     auto read_tab_name_from_tab=[&](const str_v&str,auto&&cb){
       auto&e=w.ed(str);

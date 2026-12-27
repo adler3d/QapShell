@@ -175,10 +175,7 @@ string filetime_to_localstr(const FILETIME&ft){return systime_to_str(filetime_to
 string local_cur_date_str_v4(){auto lt=get_percise_localtime();return systime_to_str(lt);}
 template<class TYPE>static bool qap_check_id(const vector<TYPE>&arr,int id){return id>=0&&id<arr.size();}
 template<class TYPE>static bool qap_check_id(const vector<TYPE>&arr,int64 id){return id>=0&&id<arr.size();}
-struct TScreenMode
-{
-  int W,H,BPP,Freq;
-};
+struct TScreenMode{int W,H,BPP,Freq;};
 template<class TYPE>
 inline static TYPE max(const TYPE&a,const TYPE&b)
 {
@@ -4122,8 +4119,32 @@ public:
     setAtCenter(getFullScreen());
   }
 };
-class TD3DGameBox
-{
+// --- интерфейс: кладём рядом с WndProc, реализации не требует ---
+struct IGameVM{
+  virtual void DoPreMove(const vec2d&mpos,int zDelta,QapKeyboard&kb)=0;
+};
+struct IMouseVMInput{
+  virtual void MountToWindow(HWND hwnd)=0;
+  // for windows looop:
+  virtual void OnInput(WPARAM wParam,LPARAM lParam)=0; // вызывать из case WM_INPUT
+  virtual void OnMouseWheel(WPARAM wParam)=0; // опционально: колесо в raw-путь
+  virtual void OnActivate()=0; // по аналогии с твоим Keyboard reset при WM_ACTIVATE
+  //virtual void DoPreMove(const vec2d&mpos,int zDelta,QapKeyboard&kb)=0; // раз в кадр, после цикла сообщений
+  virtual ~IMouseVMInput(){}
+  // User(for VM) API:
+  virtual void Recenter(const vec2i&newpos,int W,int H)=0;
+  virtual void Setup()=0;
+  virtual void Shutdown()=0;
+  virtual void DoPreMove(IGameVM&vm,int zDelta,QapKeyboard&gvm_kb)=0;
+  virtual void UpdateRawInputMode(bool rawinputmode)=0;
+  HWND main_hwnd=0;
+  vec2i acc_mpos;
+  bool raw_input_mode=false;
+};
+// глобальный указатель, по умолчанию пуст
+IMouseVMInput*gpMouseVM=nullptr;
+
+struct TD3DGameBox{
 public:
   class TForm
   {
@@ -5492,6 +5513,11 @@ public:
   LRESULT WndProc(const HWND hWnd,const UINT msg,const WPARAM wParam,const LPARAM lParam)
   {
     KeyboardUpdate(Keyboard,hWnd,msg,wParam,lParam,*this);
+    if(gpMouseVM){
+      if(msg==WM_INPUT){ gpMouseVM->OnInput(wParam,lParam); return 0; }
+      if(msg==WM_ACTIVATE){ gpMouseVM->OnActivate(); }
+      if(msg==WM_MOUSEWHEEL){ gpMouseVM->OnMouseWheel(wParam); }
+    }
     if(msg==WM_MOUSEWHEEL)
     {
       Keyboard.event_type='Z';
@@ -5721,12 +5747,16 @@ public:
   void DoNice()
   {
     auto&builder=*this;
-    builder.init("2014.06.24");
+    string  ts=__TIME__; ts+=" "; ts+=__DATE__;
+    builder.init("QapShell(2026.12.27 14:30:00.351) build at "+ts);
     builder.win.Init();
     builder.win.WindowMode();
     builder.init_d3d();
+    if(gpMouseVM)gpMouseVM->MountToWindow(builder.win.Form.WinPair.hWnd);
+    if(gpMouseVM)gpMouseVM->Setup();
     UpdateWindow(builder.win.Form.WinPair.hWnd);
     builder.loop();
+    if(gpMouseVM)gpMouseVM->Shutdown();
   }
 public:
   void SceneUpdate()

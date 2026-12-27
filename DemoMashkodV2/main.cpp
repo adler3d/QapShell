@@ -2030,16 +2030,28 @@ struct qap_msg{
   #include "defprovar.inl"
   //===
 };
+struct qap_cursor{
+  #define DEF_PRO_CLASSNAME()qap_cursor
+  #define DEF_PRO_VARIABLE(ADD)\
+  ADD(int,hide,0)\
+  ADD(int,setpos,0)\
+  ADD(vec2i,newpos,$)\
+  ADD(int,rawinput,0)\
+  //===
+  #include "defprovar.inl"
+  //===
+};
 struct qap_geom3f{
   #define DEF_PRO_CLASSNAME()qap_geom3f
   #define DEF_PRO_VARIABLE(ADD)\
-  ADD(int,version,52)\
+  ADD(int,version,53)\
   ADD(QapColor,ClearColor,QapColor(0xffc8c8c8))\
   ADD(TOurMatrics,OurMatrics,$)\
   ADD(vector<qap_vertex3f>,VA,$)\
   ADD(vector<int>,IA,$)\
   ADD(vector<qap_msg>,msgs,$)\
   ADD(qap_mesh,geom2i,$)\
+  ADD(qap_cursor,cursor,$)\
   //===
   #include "defprovar.inl"
   //===
@@ -2052,6 +2064,9 @@ struct t_vm_input{
   ADD(int,zDelta,$)\
   ADD(vector<int>,kb_down,$)\
   ADD(vector<int>,kb_changed,$)\
+  ADD(vec2i,acc_mpos,$)\
+  ADD(vec2i,sm_wh,$)\
+  ADD(t_quad,viewport,$)\
   //===
   #include "defprovar.inl"
   //===
@@ -2065,7 +2080,7 @@ struct t_vm_input{
 };
 #ifndef CL_ASM_APP
 
-class TGameVM{
+struct TGameVM:IGameVM{
 public:
   //#include "cam_code.inl"
   struct t_cam{
@@ -2179,7 +2194,7 @@ public:
   //#include "special_cd_func.inl"
 public:
   void inv(bool&flag){flag=!flag;}
-  void DoPreMove(const vec2d&mpos,int zDelta,QapKeyboard&kb)
+  void DoPreMove(const vec2d&mpos,int zDelta,QapKeyboard&kb)override
   {
     try_set_to_def();
     //if(kb.Down[VK_ESCAPE])win.Close();
@@ -2251,6 +2266,14 @@ public:
     vm_input.load(kb);
     vm_input.mpos=vec2i(p.x,p.y);
     vm_input.zDelta=zDelta;
+    auto&acc_mpos=gpMouseVM->acc_mpos;
+    if(gpMouseVM->raw_input_mode)acc_mpos+=vec2i(p.x,p.y);
+    static vector<vec2i> acc_mpos_log;
+    acc_mpos_log.push_back(acc_mpos);
+    vm_input.acc_mpos=acc_mpos;
+    auto SM=GetScreenMode();
+    vm_input.sm_wh=vec2i(SM.W,SM.H);
+    vm_input.viewport=viewport;
     auto str_inp=QapSaveToStr(vm_input);
     const int inp_addr=1024*64;
     vm.reg[ecx]=inp_addr;
@@ -2478,6 +2501,20 @@ public:
       {
         qap_geom3f m;
         QapLoadFromStr(m,last_output);
+        if(is_cursor_shown()==bool(m.cursor.hide)){
+          ShowCursor(m.cursor.hide?FALSE:TRUE);
+        }
+        auto&vm_out=m;
+        if(vm_out.cursor.setpos){
+          auto&pp=qDev.DynRes.pDev->PresParams.pp;
+          if(bool is_foreground=GetForegroundWindow()==gpMouseVM->main_hwnd){
+            gpMouseVM->Recenter(vm_out.cursor.newpos,pp.BackBufferWidth,pp.BackBufferHeight);
+          }
+          //POINT p;
+          //GetCursorPos(&g_cursor_point);g_need_delta=true;
+          //SetCursorPos(vm_out.cursor.newpos.x+pp.BackBufferWidth/2,vm_out.cursor.newpos.y+pp.BackBufferHeight/2);
+        }
+        gpMouseVM->UpdateRawInputMode(vm_out.cursor.rawinput);
         auto*pDev=qDev.pDev;
         pDev->SetRenderState(D3DRS_LIGHTING,false);
         pDev->SetRenderState(D3DRS_ZENABLE,true);
