@@ -1729,7 +1729,7 @@ public:
           pout->editor.text=text;
           if(!fail&&on_f5){
             gvm={};
-            gvm.vm_stdout.clear();gvm.vm_stdin_pos=0;g_vm_mode="geom2i";
+            gvm.vm_stdout.clear();gvm.vm_stdin_pos=0;g_vm_mode="geom2i";g_SceneHost={};
             gvm.enabled=true;g_vm_done=false;
             gvm.mashkod=text;
             gvm.vm_stdinp=pit?pit->editor.text:inp_body;

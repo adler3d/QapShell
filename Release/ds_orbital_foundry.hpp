@@ -123,6 +123,10 @@
       add(base+c);add(base+b);add(base+a);
       return 0;
     }
+    int push_idx3(int a,int b,int c){
+      add(c);add(b);add(a);
+      return 0;
+    }
   };
   struct vector_vec2i{
     int p;int n;
@@ -271,12 +275,14 @@
   int fconst_6(){return 1086324736;}       // 6.0f
   int fconst_8(){return 1090519040;}       // 8.0f
   int fconst_10(){return 1092616192;}      // 10.0f
+  int fconst_05(){return 1056964608;}     // 0.5f
   int fconst_025(){return 1048576000;}     // 0.25f
   int fconst_075(){return 1061158912;}     // 0.75f
   int fconst_0125(){return 1040187392;}    // 0.125f
   int fconst_pi_half(){return 1070141403;} // 1.5707963f
   int fconst_tau(){return 1086918619;}     // 6.2831853f
-
+  int fhalf(){return 1056964608;}     // 0.5f
+  int fneg_half(){return -1090519040;} // -0.5f
   int fadd(int a,int b){
     int r=0;
     __asm("mov(eax,param_a);f_mov(xmm0,eax);mov(eax,param_b);f_mov(xmm1,eax);f_add(xmm0,xmm0,xmm1);f_mov(eax,xmm0);mov(var_r,eax);");
@@ -508,8 +514,7 @@
     mat4 world;
     mat4 view;
   };
-  int fhalf(){return 1056964608;}     // 0.5f
-  int fneg_half(){return -1090519040;} // -0.5f
+
   vec3f rot_y_vec3(vec3f v,int angle){
     int c=fcos(angle);
     int s=fsin(angle);
@@ -641,6 +646,322 @@
     vec3f color;     // RGB в f_* битах (0..1+)
     int intensity;   // f_* бит
   };
+  struct vector_t_light3f{
+    int p;int n;int cap;
+    int reserve(int c){p=alloc(7*c);n=0;cap=c;return 0;}
+    int sys_add(int ref){p=set_int(p,ref);return p;}
+    int sys_add(vec3f ref){sys_add(ref.x);sys_add(ref.y);sys_add(ref.z);return p;}
+    int add(vec3f pos,vec3f color,int intensity){QapAssert(n<cap);sys_add(pos);sys_add(color);sys_add(intensity);n++;return p;}
+    int add(t_light3f s){QapAssert(n<cap);sys_add(s.pos);sys_add(s.color);sys_add(s.intensity);n++;return p;}
+    vec3f get_vec3f(int addr){
+      return vec3f(get_int(addr),get_int(addr+1),get_int(addr+2));
+    }
+    t_light3f get(int id){
+      t_light3f s;
+      int offset=(id-n)*7;
+      s.pos=get_vec3f(p+offset);
+      s.color=get_vec3f(p+offset+3);
+      s.intensity=get_int(p+offset+6);
+      return s;
+    }
+  };
+
+struct qap_geom3f_sobj{
+  int sobj_id;
+  vector_qap_vertex3f VA;
+  vector_int IA;
+  int shared;
+};
+qap_geom3f_sobj qap_geom3f_sobj(int id,vector_qap_vertex3f va,vector_int ia,int shared){
+  qap_geom3f_sobj t;t.sobj_id=id;t.VA=va;t.IA=ia;t.shared=shared;return t;
+}
+//struct t_dev;
+struct vector_qap_geom3f_sobj{
+  int p;int n;int cap;
+
+  int reserve(int c){
+    // sobj_id(1) + VA(hdr + 4*nV) + IA(hdr + nI) + shared(1)
+    // Ќо т.к. VA/IA Ч переменной длины, резервируем "слоты" по фиксированному размеру
+    // через максимум? ѕроще: p=alloc(c) Ч это адрес массива структур фикс. размера,
+    // но у нас вложенные вектора. ѕоэтому alloc под "слот" = 4 слова (id, VA.p, VA.n, IA.p, IA.n, shared) = 6 слов.
+    // ћинимальный слот: id(1) + VA.p(1) + VA.n(1) + VA.cap(1) + IA.p(1) + IA.n(1) + IA.cap(1) + shared(1) = 8 слов.
+    p=alloc(8*c);
+    n=0;cap=c;
+    return 0;
+  }
+
+  // ƒобавл€ет ссылки на VA/IA (сами данные уже лежат в куче, слот хранит только заголовки)
+  int sys_add(int sobj_id,vector_qap_vertex3f VA,vector_int IA,int shared){
+    QapAssert(n<cap);
+    int a=p+(n-cap)*8; // как в vector_int: p+(id-n)*1 - слот от конца
+    set_int(a+0,sobj_id);
+    set_int(a+1,VA.p); set_int(a+2,VA.n); set_int(a+3,VA.cap);
+    set_int(a+4,IA.p); set_int(a+5,IA.n); set_int(a+6,IA.cap);
+    set_int(a+7,shared);
+    return a;
+  }
+
+  int add(qap_geom3f_sobj s){
+    sys_add(s.sobj_id,s.VA,s.IA,s.shared);
+    n++;
+    return 0;
+  }
+
+  int addr_at(int id){return p+(id-n)*8;}
+
+  qap_geom3f_sobj at(int id){
+    int a=addr_at(id);
+    qap_geom3f_sobj t;
+    t.sobj_id=get_int(a+0);
+    t.VA.p=get_int(a+1); t.VA.n=get_int(a+2); t.VA.cap=get_int(a+3);
+    t.IA.p=get_int(a+4); t.IA.n=get_int(a+5); t.IA.cap=get_int(a+6);
+    t.shared=get_int(a+7);
+    return t;
+  }
+
+  // ѕерезаписать слот (обновление)
+  int set_at(int id,qap_geom3f_sobj s){
+    int a=addr_at(id);
+    set_int(a+0,s.sobj_id);
+    set_int(a+1,s.VA.p); set_int(a+2,s.VA.n); set_int(a+3,s.VA.cap);
+    set_int(a+4,s.IA.p); set_int(a+5,s.IA.n); set_int(a+6,s.IA.cap);
+    set_int(a+7,s.shared);
+    return 0;
+  }
+
+  // —оздать пустой sobj с новым id (VA/IA пустые)
+  int add_empty(int sobj_id,int shared){
+    vector_qap_vertex3f VA;VA.p=0;VA.n=0;VA.cap=0;
+    vector_int IA;IA.p=0;IA.n=0;IA.cap=0;
+    sys_add(sobj_id,VA,IA,shared);
+    n++;
+    return 0;
+  }
+
+  // ”даление: помечаем "пустой IA" (по твоему правилу: пустой IA = удаление)
+  int kill(int id){
+    int a=addr_at(id);
+    set_int(a+5,0); // IA.n = 0
+    set_int(a+6,0); // IA.cap = 0
+    set_int(a+4,0); // IA.p = 0
+    return 0;
+  }
+
+  // —ериализаци€ дл€ t_dev
+  t_dev write_to(int p){
+    t_dev dev;dev.p=p;
+    for(int i=0;i<n;i++){
+      qap_geom3f_sobj s=at(i);
+      dev.write(s.sobj_id);
+      dev.write(s.VA.n);
+      for(int k=0;k<s.VA.n;k++)dev.write(s.VA.at(k));
+      dev.write(s.IA.n);
+      for(int k=0;k<s.IA.n;k++)dev.write(s.IA.at(k));
+      dev.write(s.shared);
+    }
+    return dev;
+  }
+};
+struct qap_geom3f_dobj{
+  int dobj_id;
+  vector_qap_vertex3f VA;
+  vector_int IA;
+  int keep_geom;
+  mat4 mat;
+};
+qap_geom3f_dobj qap_geom3f_dobj(int id,vector_qap_vertex3f va,vector_int ia,int keep,mat4 m){
+  qap_geom3f_dobj t;t.dobj_id=id;t.VA=va;t.IA=ia;t.keep_geom=keep;t.mat=m;return t;
+}
+
+struct vector_qap_geom3f_dobj{
+  int p;int n;int cap;
+
+  // —лот: dobj_id(1) + VA.hdr(3) + IA.hdr(3) + keep_geom(1) + mat(16) = 24 слова
+  int reserve(int c){p=alloc(24*c);n=0;cap=c;return 0;}
+
+  int sys_add(int dobj_id,vector_qap_vertex3f VA,vector_int IA,int keep,mat4 m){
+    QapAssert(n<cap);
+    int a=p+(n-cap)*24;
+    set_int(a+0,dobj_id);
+    set_int(a+1,VA.p); set_int(a+2,VA.n); set_int(a+3,VA.cap);
+    set_int(a+4,IA.p); set_int(a+5,IA.n); set_int(a+6,IA.cap);
+    set_int(a+7,keep);
+    // mat: 16 слов
+    set_int(a+8+0, m.m00); set_int(a+8+1, m.m01); set_int(a+8+2, m.m02); set_int(a+8+3, m.m03);
+    set_int(a+8+4, m.m10); set_int(a+8+5, m.m11); set_int(a+8+6, m.m12); set_int(a+8+7, m.m13);
+    set_int(a+8+8, m.m20); set_int(a+8+9, m.m21); set_int(a+8+10,m.m22); set_int(a+8+11,m.m23);
+    set_int(a+8+12,m.m30); set_int(a+8+13,m.m31); set_int(a+8+14,m.m32); set_int(a+8+15,m.m33);
+    return a;
+  }
+
+  int add(qap_geom3f_dobj d){
+    sys_add(d.dobj_id,d.VA,d.IA,d.keep_geom,d.mat);
+    n++;
+    return n-1;
+  }
+
+  int addr_at(int id){return p+(id-n)*24;}
+
+  qap_geom3f_dobj at(int id){
+    int a=addr_at(id);
+    qap_geom3f_dobj t;
+    t.dobj_id=get_int(a+0);
+    t.VA.p=get_int(a+1); t.VA.n=get_int(a+2); t.VA.cap=get_int(a+3);
+    t.IA.p=get_int(a+4); t.IA.n=get_int(a+5); t.IA.cap=get_int(a+6);
+    t.keep_geom=get_int(a+7);
+    t.mat.m00=get_int(a+8+0);  t.mat.m01=get_int(a+8+1);  t.mat.m02=get_int(a+8+2);  t.mat.m03=get_int(a+8+3);
+    t.mat.m10=get_int(a+8+4);  t.mat.m11=get_int(a+8+5);  t.mat.m12=get_int(a+8+6);  t.mat.m13=get_int(a+8+7);
+    t.mat.m20=get_int(a+8+8);  t.mat.m21=get_int(a+8+9);  t.mat.m22=get_int(a+8+10); t.mat.m23=get_int(a+8+11);
+    t.mat.m30=get_int(a+8+12); t.mat.m31=get_int(a+8+13); t.mat.m32=get_int(a+8+14); t.mat.m33=get_int(a+8+15);
+    return t;
+  }
+
+  int set_at(int id,qap_geom3f_dobj d){
+    int a=addr_at(id);
+    set_int(a+0,d.dobj_id);
+    set_int(a+1,d.VA.p); set_int(a+2,d.VA.n); set_int(a+3,d.VA.cap);
+    set_int(a+4,d.IA.p); set_int(a+5,d.IA.n); set_int(a+6,d.IA.cap);
+    set_int(a+7,d.keep_geom);
+    set_int(a+8+0, d.mat.m00); set_int(a+8+1, d.mat.m01); set_int(a+8+2, d.mat.m02); set_int(a+8+3, d.mat.m03);
+    set_int(a+8+4, d.mat.m10); set_int(a+8+5, d.mat.m11); set_int(a+8+6, d.mat.m12); set_int(a+8+7, d.mat.m13);
+    set_int(a+8+8, d.mat.m20); set_int(a+8+9, d.mat.m21); set_int(a+8+10,d.mat.m22); set_int(a+8+11,d.mat.m23);
+    set_int(a+8+12,d.mat.m30); set_int(a+8+13,d.mat.m31); set_int(a+8+14,d.mat.m32); set_int(a+8+15,d.mat.m33);
+    return 0;
+  }
+
+  // ѕроверка "матрица занулена" (дл€ удалени€ dobj по твоему правилу)
+  int mat_is_zero(mat4 m){
+    if(m.m00)return 0; if(m.m01)return 0; if(m.m02)return 0; if(m.m03)return 0;
+    if(m.m10)return 0; if(m.m11)return 0; if(m.m12)return 0; if(m.m13)return 0;
+    if(m.m20)return 0; if(m.m21)return 0; if(m.m22)return 0; if(m.m23)return 0;
+    if(m.m30)return 0; if(m.m31)return 0; if(m.m32)return 0; if(m.m33)return 0;
+    return 1;
+  }
+
+  // ”даление: занул€ем матрицу (твой способ)
+  int kill(int id){
+    int a=addr_at(id);
+    for(int i=0;i<16;i++)set_int(a+8+i,0);
+    // также можно занулить VA/IA, чтобы хост не пыталс€ рисовать
+    set_int(a+1,0);set_int(a+2,0);set_int(a+3,0);
+    set_int(a+4,0);set_int(a+5,0);set_int(a+6,0);
+    return 0;
+  }
+
+  t_dev write_to(int p){
+    t_dev dev;dev.p=p;
+    for(int i=0;i<n;i++){
+      qap_geom3f_dobj d=at(i);
+      dev.write(d.dobj_id);
+      dev.write(d.VA.n);
+      for(int k=0;k<d.VA.n;k++)dev.write(d.VA.at(k));
+      dev.write(d.IA.n);
+      for(int k=0;k<d.IA.n;k++)dev.write(d.IA.at(k));
+      dev.write(d.keep_geom);
+      dev.write(d.mat);
+    }
+    return dev;
+  }
+};
+struct qap_geom3f_sobjm{
+  int sobjm_id;
+  int sobj_id;
+  int color;
+  int need_use_color;
+  int need_kill;
+  mat4 mat;
+};
+qap_geom3f_sobjm qap_geom3f_sobjm(int id,int sid,int col,int nuc,int nk,mat4 m){
+  qap_geom3f_sobjm t;t.sobjm_id=id;t.sobj_id=sid;t.color=col;
+  t.need_use_color=nuc;t.need_kill=nk;t.mat=m;return t;
+}
+
+struct vector_qap_geom3f_sobjm{
+  int p;int n;int cap;
+
+  // —лот: sobjm_id(1) + sobj_id(1) + color(1) + nuc(1) + nk(1) + mat(16) = 21 слово
+  int reserve(int c){p=alloc(21*c);n=0;cap=c;return 0;}
+
+  int sys_add(int sobjm_id,int sobj_id,int color,int nuc,int nk,mat4 m){
+    QapAssert(n<cap);
+    int a=p+(n-cap)*21;
+    set_int(a+0,sobjm_id);
+    set_int(a+1,sobj_id);
+    set_int(a+2,color);
+    set_int(a+3,nuc);
+    set_int(a+4,nk);
+    set_int(a+5+0, m.m00); set_int(a+5+1, m.m01); set_int(a+5+2, m.m02); set_int(a+5+3, m.m03);
+    set_int(a+5+4, m.m10); set_int(a+5+5, m.m11); set_int(a+5+6, m.m12); set_int(a+5+7, m.m13);
+    set_int(a+5+8, m.m20); set_int(a+5+9, m.m21); set_int(a+5+10,m.m22); set_int(a+5+11,m.m23);
+    set_int(a+5+12,m.m30); set_int(a+5+13,m.m31); set_int(a+5+14,m.m32); set_int(a+5+15,m.m33);
+    return a;
+  }
+
+  int add(qap_geom3f_sobjm m){
+    sys_add(m.sobjm_id,m.sobj_id,m.color,m.need_use_color,m.need_kill,m.mat);
+    n++;
+    return n-1;
+  }
+
+  int addr_at(int id){return p+(id-n)*21;}
+
+  qap_geom3f_sobjm at(int id){
+    int a=addr_at(id);
+    qap_geom3f_sobjm t;
+    t.sobjm_id=get_int(a+0);
+    t.sobj_id=get_int(a+1);
+    t.color=get_int(a+2);
+    t.need_use_color=get_int(a+3);
+    t.need_kill=get_int(a+4);
+    t.mat.m00=get_int(a+5+0);  t.mat.m01=get_int(a+5+1);  t.mat.m02=get_int(a+5+2);  t.mat.m03=get_int(a+5+3);
+    t.mat.m10=get_int(a+5+4);  t.mat.m11=get_int(a+5+5);  t.mat.m12=get_int(a+5+6);  t.mat.m13=get_int(a+5+7);
+    t.mat.m20=get_int(a+5+8);  t.mat.m21=get_int(a+5+9);  t.mat.m22=get_int(a+5+10); t.mat.m23=get_int(a+5+11);
+    t.mat.m30=get_int(a+5+12); t.mat.m31=get_int(a+5+13); t.mat.m32=get_int(a+5+14); t.mat.m33=get_int(a+5+15);
+    return t;
+  }
+
+  int set_at(int id,qap_geom3f_sobjm m){
+    int a=addr_at(id);
+    set_int(a+0,m.sobjm_id);
+    set_int(a+1,m.sobj_id);
+    set_int(a+2,m.color);
+    set_int(a+3,m.need_use_color);
+    set_int(a+4,m.need_kill);
+    set_int(a+5+0, m.mat.m00); set_int(a+5+1, m.mat.m01); set_int(a+5+2, m.mat.m02); set_int(a+5+3, m.mat.m03);
+    set_int(a+5+4, m.mat.m10); set_int(a+5+5, m.mat.m11); set_int(a+5+6, m.mat.m12); set_int(a+5+7, m.mat.m13);
+    set_int(a+5+8, m.mat.m20); set_int(a+5+9, m.mat.m21); set_int(a+5+10,m.mat.m22); set_int(a+5+11,m.mat.m23);
+    set_int(a+5+12,m.mat.m30); set_int(a+5+13,m.mat.m31); set_int(a+5+14,m.mat.m32); set_int(a+5+15,m.mat.m33);
+    return 0;
+  }
+
+  // need_kill==1: "применить и удалить после" Ч ставим флаг, хост сам удалит
+  int kill_after(int id){
+    int a=addr_at(id);
+    set_int(a+4,1);
+    return 0;
+  }
+
+  // need_kill==2: "удалить и не примен€ть"
+  int kill_now(int id){
+    int a=addr_at(id);
+    set_int(a+4,2);
+    return 0;
+  }
+
+  t_dev write_to(int p){
+    t_dev dev;dev.p=p;
+    for(int i=0;i<n;i++){
+      qap_geom3f_sobjm m=at(i);
+      dev.write(m.sobjm_id);
+      dev.write(m.sobj_id);
+      dev.write(m.color);
+      dev.write(m.need_use_color);
+      dev.write(m.need_kill);
+      dev.write(m.mat);
+    }
+    return dev;
+  }
+};
   struct qap_cursor{
     int hide=0;
     int setpos=0;
@@ -656,6 +977,12 @@
     vector_qap_msg msgs;
     qap_mesh geom2i;
     qap_cursor cursor;
+    vector_t_light3f lights;
+    int use_lights=0;
+    int ambient=0;
+    vector_qap_geom3f_sobj update_sobjs;
+    vector_qap_geom3f_dobj update_dobjs;
+    vector_qap_geom3f_sobjm update_sobjms;
     int add_cube3f(vec3f center,int half_size,int angle,int color){
       int h=half_size;
       int nh=fneg(h);
@@ -821,7 +1148,7 @@
           int b0=fdiv(fmul(ffrom_int(j),   fconst_tau()),ffrom_int(tube));
           int b1=fdiv(fmul(ffrom_int(j+1), fconst_tau()),ffrom_int(tube));
           // 4 вершины квада на (i,j)
-          // p = ((R + r*cos b)*cos a, r*sin b, (R + r*cos b)*sin a)
+          // p = ((R+r*cos b)*cos a, r*sin b, (R+r*cos b)*sin a)
           for(int k=0;k<4;k++){
             //int aa=(k==0||k==3)?a0:a1;
             //int bb=(k==0||k==1)?b0:b1;
@@ -837,8 +1164,8 @@
             VA.add(p,color);
           }
           int v=base+i*tube*4+j*4;
-          IA.push_idx3(v,   v+1, v+2);
-          IA.push_idx3(v,   v+2, v+3);
+          IA.push_idx3(v+1,   v, v+2);
+          IA.push_idx3(v+2,   v, v+3);
         }
       }
       return 0;
@@ -871,22 +1198,30 @@
       int hh=fmul(h,fconst_025());
       int ht=fmul(t,fconst_025());
       int base=VA.n;
-      // 8 углов
-      int sx[2]; sx[0]=fneg(hw); sx[1]=hw;
-      int sy[2]; sy[0]=fneg(hh); sy[1]=hh;
-      int sz[2]; sz[0]=fneg(ht); sz[1]=ht;
-      for(int a=0;a<2;a++)for(int b=0;b<2;b++)for(int c=0;c<2;c++){
-        vec3f p=xform_pos_yxz(vec3f(sx[a],sy[b],sz[c]),ay,ax,az,center);
-        VA.add(p,color);
+
+      int sz=alloc(6);
+      set_int(sz+0, fneg(hw)); set_int(sz+1, hw);   // X: -/+
+      set_int(sz+2, fneg(hh)); set_int(sz+3, hh);   // Y: -/+
+      set_int(sz+4, fneg(ht)); set_int(sz+5, ht);   // Z: -/+
+
+      for(int a=0;a<2;a++){
+        for(int b=0;b<2;b++){
+          for(int c=0;c<2;c++){
+            int X=get_int(sz+0+a);
+            int Y=get_int(sz+2+b);
+            int Z=get_int(sz+4+c);
+            vec3f p=xform_pos_yxz(vec3f(X,Y,Z),ay,ax,az,center);
+            VA.add(p,color);
+          }
+        }
       }
-      // »ндексы: 0..7 = (a,b,c) в пор€дке 000,001,010,011,100,101,110,111
-      // 6 граней
-      IA.push_idx3(base,0,1,3); IA.push_idx3(base,0,3,2); // -X
-      IA.push_idx3(base,4,6,7); IA.push_idx3(base,4,7,5); // +X
-      IA.push_idx3(base,0,4,5); IA.push_idx3(base,0,5,1); // -Y
-      IA.push_idx3(base,2,3,7); IA.push_idx3(base,2,7,6); // +Y
-      IA.push_idx3(base,0,2,6); IA.push_idx3(base,0,6,4); // -Z
-      IA.push_idx3(base,1,5,7); IA.push_idx3(base,1,7,3); // +Z
+
+      IA.push_idx3(base,0,1,3); IA.push_idx3(base,0,3,2);
+      IA.push_idx3(base,4,6,7); IA.push_idx3(base,4,7,5);
+      IA.push_idx3(base,0,4,5); IA.push_idx3(base,0,5,1);
+      IA.push_idx3(base,2,3,7); IA.push_idx3(base,2,7,6);
+      IA.push_idx3(base,0,2,6); IA.push_idx3(base,0,6,4);
+      IA.push_idx3(base,1,5,7); IA.push_idx3(base,1,7,3);
       return 0;
     }
   };
@@ -976,6 +1311,27 @@
       write(v.color);
       return p;
     }
+    int write(t_light3f s){
+      write(s.pos);
+      write(s.color);
+      write(s.intensity);
+      return p;
+    }
+    int write(vector_qap_geom3f_sobj v){
+      write(v.n);
+      auto dev=v.write_to(p);
+      return dev.p;
+    }
+    int write(vector_qap_geom3f_dobj v){
+      write(v.n);
+      auto dev=v.write_to(p);
+      return dev.p;
+    }
+    int write(vector_qap_geom3f_sobjm v){
+      write(v.n);
+      auto dev=v.write_to(p);
+      return dev.p;
+    }
     int write(qap_geom3f od,int text){
       write(52);
       write(od.color);//0xffc8c8c8;
@@ -998,6 +1354,14 @@
       }
       write(od.geom2i);
       write(od.cursor);
+      //write(od.lights);
+      write(od.lights.n);
+      for(int i=0;i<od.lights.n;i++)write(od.lights.get(i));
+      write(od.use_lights);
+      write(od.ambient);
+      write(od.update_sobjs);
+      write(od.update_dobjs);
+      write(od.update_sobjms);
       return p;
     }
   };
@@ -1171,7 +1535,7 @@ vec3f xform_pos_z(vec3f local,int angle,vec3f center){
   int ry=fadd(fmul(local.x,s),fmul(local.y,c));
   return f_add3(vec3f(rx,ry,local.z),center);
 }
-// ѕолный поворот: Y -> X -> Z + сдвиг
+// ѕолный поворот: Y -> X -> Z+сдвиг
 vec3f xform_pos_yxz(vec3f local,int ay,int ax,int az,vec3f center){
   vec3f p=local;
   { int c=fcos(ay); int s=fsin(ay);
@@ -1253,7 +1617,7 @@ t_mem cr_test(t_input inp)
 
   // --- свет: два источника движутс€ по орбитам ---
   int light_ang0=fmul(T, 1048576000); // ~0.25 рад/с
-  int light_ang1=fadd(fmul(T, 1069547520), fconst_pi()); // ~0.5 рад/с + PI
+  int light_ang1=fadd(fmul(T, 1069547520), fconst_pi()); // ~0.5 рад/с+PI
 
   t_light3f l0;
   l0.pos=vec3f(
@@ -1296,8 +1660,8 @@ t_mem cr_test(t_input inp)
   g3.our_mats.world=mat4_identity();
 
   // ---- резервы ----
-  g3.VA.reserve(4096);
-  g3.IA.reserve(8192);
+  g3.VA.reserve(4096*16);
+  g3.IA.reserve(8192*16);
 
   // ============ 1. ÷ентральный тор (кольцо станции) ============
   {
@@ -1381,8 +1745,12 @@ t_mem cr_test(t_input inp)
   }
 
   // ============ 7. ќсвещение ============
-  g3.apply_vertex_lighting(l0,l1,ambient);
-
+  //g3.apply_vertex_lighting(l0,l1,ambient);
+  g3.use_lights=1;
+  g3.lights.reserve(2);
+  g3.lights.add(l0);
+  g3.lights.add(l1);
+  g3.ambient=ambient;
   // ============ 8. HUD ============
   g3.geom2i=od;
   g3.cursor.rawinput=0;

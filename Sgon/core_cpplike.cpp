@@ -519,6 +519,14 @@ struct t_core:t_simple_stat_lex{
     }
     void set_name(const string&name){
       off();
+      auto p=pcore->get_func_by_name(name);
+      if(name=="fconst_5"){
+        int gg=1;
+      }
+      if(p){
+        func=name;
+        return;
+      }
       #define NAMES(F)F(var)F(param)F(field)F(func)
       #define F(var)if(auto p=pcore->get_##var##_by_name(name)){var=name;return;};;
       NAMES(F);

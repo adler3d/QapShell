@@ -430,7 +430,7 @@ FLOAT_CMD_LIST(F)
 
 float fneg(float x){return -x;}
 
-// Унарные (в VM — как вызовы/хвост SSE2, без раздувания CMD_LIKE_ADD)
+// Унарные (в VM - как вызовы/хвост SSE2, без раздувания CMD_LIKE_ADD)
 #define FLOAT_UNARY_LIST(F) \
   F(f_sqrt, ::sqrtf) \
   F(f_exp,  ::expf) \
@@ -540,7 +540,7 @@ namespace fcmp_detail {
   F(f_cmpunord, fcmp_detail::unord)
 /* FLOAT_CMP_LIST */
 
-// Выход всегда int& (в reg[dest] или mem[dest]), входы — float
+// Выход всегда int& (в reg[dest] или mem[dest]), входы - float
 #define F(NAME, FN) \
   __forceinline void NAME(int& dest, float a, float b) { dest = FN(a, b); } \
   __forceinline void NAME(const int&, float, float)    { QapNoWay(); }
@@ -1982,6 +1982,22 @@ struct t_on_init{
   }
 } on_init;
 
+inline float clamp01(float x){ return x < 0.f ? 0.f : (x > 1.f ? 1.f : x); }
+inline uint8_t to_byte(float x){ return (uint8_t)(clamp01(x) * 255.f + 0.5f); }
+
+inline void cross3(const float a[3], const float b[3], float out[3]){
+    out[0] = a[1]*b[2] - a[2]*b[1];
+    out[1] = a[2]*b[0] - a[0]*b[2];
+    out[2] = a[0]*b[1] - a[1]*b[0];
+}
+inline float dot3(const float a[3], const float b[3]){
+    return a[0]*b[0] + a[1]*b[1] + a[2]*b[2];
+}
+inline void norm3(float v[3]){
+    float len = std::sqrt(v[0]*v[0] + v[1]*v[1] + v[2]*v[2]);
+    if(len > 1e-8f){ float inv = 1.f/len; v[0]*=inv; v[1]*=inv; v[2]*=inv; }
+}
+
 struct qap_vertex{
   #define DEF_PRO_CLASSNAME()qap_vertex
   #define DEF_PRO_VARIABLE(ADD)\
@@ -2041,10 +2057,70 @@ struct qap_cursor{
   #include "defprovar.inl"
   //===
 };
+struct qap_light3f{
+  #define DEF_PRO_CLASSNAME()qap_light3f
+  #define DEF_PRO_VARIABLE(ADD)\
+  ADD(vec3f,pos,$)\
+  ADD(vec3f,color,$)\
+  ADD(float,intensity,$)\
+  //===
+  #include "defprovar.inl"
+  //===
+};
+/*
+если shared=1 и VA/IA пустые - это удаление!
+VA без IA - не валидно - это удаление!
+*/
+struct qap_geom3f_sobj{
+  #define DEF_PRO_CLASSNAME()qap_geom3f_sobj
+  #define DEF_PRO_VARIABLE(ADD)\
+  ADD(int,sobj_id,0)/*не dobj_id, на хосте мапа по ним*/\
+  ADD(vector<qap_vertex3f>,VA/*можно перезаписывать старые вершины на хосте только все разом*/,$)\
+  ADD(vector<int>,IA,$)/*если указать новые индексы тут, если обект с пустым IA появился в update_sobjs то он удаляется*/\
+  ADD(int,shared,0)/*невидимая геометрия, видимая для sobjm*/\
+  //===
+  #include "defprovar.inl"
+  //===
+};
+/*
+если keep_geom=1 и пришёл новый VA/IA - заменяется!
+если keep_geom=0 и не пришёл новый VA/IA - рисуется!
+короче, всё рисуется всегда, кроме sobj::shared==истина
+чтобы удалить занулите(0==(&int)весь_элемента_матрицы) матрицу!
+*/
+struct qap_geom3f_dobj{
+  #define DEF_PRO_CLASSNAME()qap_geom3f_dobj
+  #define DEF_PRO_VARIABLE(ADD)\
+  ADD(int,dobj_id,0)/*не sobj_id, на хосте мапа по ним*/\
+  ADD(vector<qap_vertex3f>,VA,$)/*логика также что и у sobj*/\
+  ADD(vector<int>,IA,$)/*логика также что и у sobj*/\
+  ADD(int,keep_geom,0)/*но если keep_geom, то геометри живёт*/\
+  ADD(QapMat4,mat,$)/*на cpu умножается до освещения каждый кадр*/\
+  //===
+  #include "defprovar.inl"
+  //===
+};
+/*
+need_kill==1: "удалить этот sobjm после применения"
+need_kill==2: "удалить и не применять"
+*/
+struct qap_geom3f_sobjm{
+  #define DEF_PRO_CLASSNAME()qap_geom3f_sobjm
+  #define DEF_PRO_VARIABLE(ADD)\
+  ADD(int,sobjm_id,0)/*не sobj_id и не dobj_id, на хосте мапа по ним*/\
+  ADD(int,sobj_id,0)/*какую статическую геометрию брать*/\
+  ADD(int,color,0)/*можно все вершины осветить одним цветом*/\
+  ADD(int,need_use_color,0)/*если тут истина*/\
+  ADD(int,need_kill,0)/*что не понятно?*/\
+  ADD(QapMat4,mat,$)\
+  //===
+  #include "defprovar.inl"
+  //===
+};
 struct qap_geom3f{
   #define DEF_PRO_CLASSNAME()qap_geom3f
   #define DEF_PRO_VARIABLE(ADD)\
-  ADD(int,version,53)\
+  ADD(int,version,54)\
   ADD(QapColor,ClearColor,QapColor(0xffc8c8c8))\
   ADD(TOurMatrics,OurMatrics,$)\
   ADD(vector<qap_vertex3f>,VA,$)\
@@ -2052,6 +2128,12 @@ struct qap_geom3f{
   ADD(vector<qap_msg>,msgs,$)\
   ADD(qap_mesh,geom2i,$)\
   ADD(qap_cursor,cursor,$)\
+  ADD(vector<qap_light3f>,lights,$)\
+  ADD(int,use_lights,0)\
+  ADD(float,ambient,0.0f)\
+  ADD(vector<qap_geom3f_sobj>,update_sobjs,$)\
+  ADD(vector<qap_geom3f_dobj>,update_dobjs,$)\
+  ADD(vector<qap_geom3f_sobjm>,update_sobjms,$)\
   //===
   #include "defprovar.inl"
   //===
@@ -2078,6 +2160,373 @@ struct t_vm_input{
     for(int i=0;i<n;i++)kb_changed[i]=kb.Changed[i];
   }
 };
+
+struct qap_vertex3f {
+    vec3f pos;
+    QapColor color;
+};
+
+// --- пулы хоста ---
+struct h_sobj {
+    std::vector<qap_vertex3f> VA;
+    std::vector<int> IA;
+    bool shared = false;
+};
+
+struct h_dobj {
+    std::vector<qap_vertex3f> VA;
+    std::vector<int> IA;
+    bool keep_geom = false;
+    QapMat4 mat = Identity4();
+    bool has_geom = false;   // есть ли валидная геометрия
+};
+
+struct h_sobjm {
+    int sobj_id = 0;
+    QapColor color{0};
+    bool need_use_color = false;
+    QapMat4 mat = Identity4();
+};
+
+struct SceneHost {
+    std::unordered_map<int, h_sobj>  sobj_pool;
+    std::unordered_map<int, h_dobj>  dobj_pool;
+    std::unordered_map<int, h_sobjm> sobjm_pool;
+
+    // глобальный свет
+    std::vector<qap_light3f> lights;
+    bool use_lights = false;
+    float ambient = 0.f;
+};
+SceneHost g_SceneHost;
+
+// ---- sobj ----
+void apply_sobj_update(SceneHost& S, const qap_geom3f_sobj& u) {
+    // пустой IA (или VA без IA) = удаление
+    if (u.IA.empty() || u.VA.empty()) {
+        S.sobj_pool.erase(u.sobj_id);
+        return;
+    }
+    h_sobj& dst = S.sobj_pool[u.sobj_id];  // create or get
+    dst.VA = u.VA;                          // замена целиком
+    dst.IA = u.IA;
+    dst.shared = (u.shared != 0);
+}
+
+// ---- dobj ----
+void apply_dobj_update(SceneHost& S, const qap_geom3f_dobj& u) {
+    const bool new_geom_empty = (u.IA.empty() || u.VA.empty());
+    const bool keep = (u.keep_geom != 0);
+
+    auto it = S.dobj_pool.find(u.dobj_id);
+    const bool exists = (it != S.dobj_pool.end());
+
+    if (new_geom_empty) {
+        if (!keep) {
+            //чтобы удалить занулите(0==(&int)весь_элемента_матрицы) матрицу!
+            int n=0;auto*p=&u.mat.m[0][0];
+            for(int i=0;i<16;i++)if((int&)p[i]){break;}else n++;
+            if(n==16){
+              S.dobj_pool.erase(it);
+              return;
+            }
+        }
+        // keep_geom=1 и пустая геометрия: оставить старую, обновить только mat
+        if (!exists) {
+            // объекта ещё нет — создать с пустой геометрией? Логичнее пропустить.
+            return;
+        }
+        it->second.mat = u.mat;
+        return;
+    }
+
+    // геометрия пришла — заменить (независимо от keep_geom)
+    h_dobj& dst = S.dobj_pool[u.dobj_id];
+    dst.VA = u.VA;
+    dst.IA = u.IA;
+    dst.keep_geom = keep;
+    dst.mat = u.mat;
+    dst.has_geom = true;
+}
+
+// ---- sobjm ----
+void apply_sobjm_update(SceneHost& S, const qap_geom3f_sobjm& u,std::vector<int>& pending_kills) {
+    if (u.need_kill == 2) {
+        // удалить и не применять
+        S.sobjm_pool.erase(u.sobjm_id);
+        return;
+    }
+    // need_kill==0 или 1: применить (создать/обновить)
+    h_sobjm& dst = S.sobjm_pool[u.sobjm_id];
+    dst.sobj_id = u.sobj_id;
+    dst.color = QapColor{(uint32_t)u.color};
+    dst.need_use_color = (u.need_use_color != 0);
+    dst.mat = u.mat;
+
+    if (u.need_kill == 1) pending_kills.push_back(u.sobjm_id);
+}
+
+// трансформация вершины матрицей (row-vector: v * mat)
+inline vec3f xform_point(const vec3f& p, const QapMat4& m) {
+    // предполагаем row-vector конвенцию:
+    // p' = (p.x, p.y, p.z, 1) * m
+    auto&g=m;
+    auto&m=g.m;
+    return vec3f{
+        p.x*m._11 + p.y*m._21 + p.z*m._31 + m._41,
+        p.x*m._12 + p.y*m._22 + p.z*m._32 + m._42,
+        p.x*m._13 + p.y*m._23 + p.z*m._33 + m._43
+    };
+}
+void apply_vertex_lighting(std::vector<qap_vertex3f>& VA,
+                           const std::vector<int>& IA,
+                           const std::vector<qap_light3f>& lights,
+                           float ambient)
+{
+    const int vn = (int)VA.size();
+    if (vn <= 0) return;
+    const int in = (int)IA.size();
+
+    static std::vector<float> N;   // переиспользуем между кадрами
+    N.assign((size_t)vn * 3, 0.f);
+
+    // 1. Нормали по треугольникам
+    for (int t = 0; t + 2 < in; t += 3) {
+        const int i0 = IA[t], i1 = IA[t+1], i2 = IA[t+2];
+        const auto& v0 = VA[i0]; const auto& v1 = VA[i1]; const auto& v2 = VA[i2];
+        float e1[3] = { v1.pos.x - v0.pos.x, v1.pos.y - v0.pos.y, v1.pos.z - v0.pos.z };
+        float e2[3] = { v2.pos.x - v0.pos.x, v2.pos.y - v0.pos.y, v2.pos.z - v0.pos.z };
+        float fn[3]; cross3(e2, e1, fn);
+        float* n0 = &N[(size_t)i0*3];
+        float* n1 = &N[(size_t)i1*3];
+        float* n2 = &N[(size_t)i2*3];
+        for(int k=0;k<3;k++){ n0[k]+=fn[k]; n1[k]+=fn[k]; n2[k]+=fn[k]; }
+    }
+
+    // 2. Цвет
+    const int nL = (int)lights.size();
+    for (int i = 0; i < vn; ++i) {
+        auto& v = VA[i];
+        float n[3] = { N[(size_t)i*3+0], N[(size_t)i*3+1], N[(size_t)i*3+2] };
+        norm3(n);
+
+        float Lr = ambient, Lg = ambient, Lb = ambient;
+        for (int L = 0; L < nL; ++L) {
+            const auto& lt = lights[L];
+            float d[3] = { lt.pos.x-v.pos.x, lt.pos.y-v.pos.y, lt.pos.z-v.pos.z };
+            norm3(d);
+            float k = clamp01(dot3(n, d)) * lt.intensity;
+            Lr += lt.color.x*k;
+            Lg += lt.color.y*k;
+            Lb += lt.color.z*k;
+        }
+
+        uint32_t c = v.color;
+        float br = ((c >> 16) & 0xFF) * (1.f/255.f);
+        float bg = ((c >>  8) & 0xFF) * (1.f/255.f);
+        float bb = ((c      ) & 0xFF) * (1.f/255.f);
+        uint32_t a = (c >> 24) & 0xFF;
+
+        uint32_t r = to_byte(br * Lr);
+        uint32_t g = to_byte(bg * Lg);
+        uint32_t b = to_byte(bb * Lb);
+        v.color = (a << 24) | (r << 16) | (g << 8) | b;
+    }
+}
+/*
+struct DrawCall {
+    const std::vector<qap_vertex3f>* VA;  // указатель на геометрию (уже трансформированную)
+    const std::vector<int>* IA;
+    const QapMat4* world_mat;             // матрица для хоста (может быть identity, если уже применена)
+};
+
+void build_frame(SceneHost& S,
+                 const QapMat4& world,
+                 const QapMat4& view,
+                 const QapMat4& proj,
+                 std::vector<DrawCall>& out_draws)
+{
+    out_draws.clear();
+
+    // --- 1. sobjm: инстансы shared-геометрии ---
+    for (auto& [id, m] : S.sobjm_pool) {
+        auto it = S.sobj_pool.find(m.sobj_id);
+        if (it == S.sobj_pool.end()) continue;          // нет такого sobj
+        const h_sobj& src = it->second;
+        if (src.IA.empty()) continue;
+
+        // копия геометрии + применение mat на CPU + опциональная перекраска
+        std::vector<qap_vertex3f> VA = src.VA;
+        for (auto& v : VA) v.pos = xform_point(v.pos, m.mat);
+        if (m.need_use_color) {
+            uint32_t col = m.color;
+            for (auto& v : VA) v.color = col;
+        }
+        // свет — после трансформации и перекраски
+        if (S.use_lights) apply_vertex_lighting(VA, src.IA, S.lights, S.ambient);
+
+        // сохраняем во временный буфер (нужно владеть до отправки хосту)
+        // ... см. ниже про владение ---
+    }
+
+    // --- 2. dobj: уникальные меши ---
+    for (auto& [id, d] : S.dobj_pool) {
+        if (!d.has_geom || d.IA.empty()) continue;
+
+        std::vector<qap_vertex3f> VA = d.VA;
+        for (auto& v : VA) v.pos = xform_point(v.pos, d.mat);
+        if (S.use_lights) apply_vertex_lighting(VA, d.IA, S.lights, S.ambient);
+        // ...
+    }
+
+    // --- 3. sobj с shared=0: рисуются напрямую (если ты так задумал) ---
+    // По твоему комментарию "всё рисуется всегда, кроме sobj::shared==истина",
+    // значит sobj с shared==0 надо рисовать напрямую, как dobj: // чё блин??? 1==рисовать 0==нерисовать!
+    for (auto& [id, s] : S.sobj_pool) {
+        if (s.shared) continue;         // shared рисуется только через sobjm
+        if (s.IA.empty()) continue;
+        std::vector<qap_vertex3f> VA = s.VA;
+        // mat = identity (у sobj нет своей матрицы)
+        if (S.use_lights) apply_vertex_lighting(VA, s.IA, S.lights, S.ambient);
+        // ...
+    }
+}
+*/
+struct FrameArena {
+    std::vector<qap_vertex3f> VA;
+    std::vector<int> IA;
+    void clear(){ VA.clear(); IA.clear(); }
+};
+
+struct DrawCall {
+    int va_offset, va_count;
+    int ia_offset, ia_count;
+};
+
+void build_frame(SceneHost& S, FrameArena& arena, std::vector<DrawCall>& out)
+{
+    arena.clear();
+    out.clear();
+
+    auto push_geom = [&](std::vector<qap_vertex3f> VA,        // by value: можно мутировать
+                         const std::vector<int>& IA,
+                         const QapMat4& mat,
+                         bool recolor, uint32_t col)
+    {
+        int v0 = (int)arena.VA.size();
+        for (auto& v : VA) v.pos = xform_point(v.pos, mat);
+        if (recolor) for (auto& v : VA) v.color = col;
+        if (S.use_lights) apply_vertex_lighting(VA, IA, S.lights, S.ambient);
+
+        int i0 = (int)arena.IA.size();
+        arena.VA.insert(arena.VA.end(), VA.begin(), VA.end());
+        // индексы надо сдвинуть на v0 (они локальные для этого меша)
+        for (int idx : IA) arena.IA.push_back(idx + v0);
+
+        out.push_back(DrawCall{v0, (int)VA.size(), i0, (int)IA.size()});
+    };
+
+    // sobjm
+    for (auto& [id, m] : S.sobjm_pool) {
+        auto it = S.sobj_pool.find(m.sobj_id);
+        if (it == S.sobj_pool.end() || it->second.IA.empty()) continue;
+        push_geom(it->second.VA, it->second.IA, m.mat,
+                  m.need_use_color, m.color);
+    }
+    // dobj
+    for (auto& [id, d] : S.dobj_pool) {
+        if (!d.has_geom || d.IA.empty()) continue;
+        push_geom(d.VA, d.IA, d.mat, false, 0);
+    }
+    // sobj non-shared
+    for (auto& [id, s] : S.sobj_pool) {
+        if (s.shared || s.IA.empty()) continue;
+        push_geom(s.VA, s.IA, Identity4(), false, 0);
+    }
+}
+void on_frame(SceneHost& S,
+              const qap_geom3f& updates,
+              const QapMat4& world, const QapMat4& view, const QapMat4& proj)
+{
+    // 1. Применить апдейты
+    std::vector<int> pending_kills;
+    for (const auto& u : updates.update_sobjs)  apply_sobj_update(S, u);
+    for (const auto& u : updates.update_dobjs)  apply_dobj_update(S, u);
+    for (const auto& u : updates.update_sobjms) apply_sobjm_update(S, u, pending_kills);
+
+    // глобальный свет
+    S.lights = updates.lights;
+    S.use_lights = (updates.use_lights != 0);
+    S.ambient = updates.ambient;
+
+    // 2. Собрать draw calls
+    FrameArena arena;
+    std::vector<DrawCall> draws;
+    build_frame(S, arena, draws);
+
+    // 3. Отправить в хост (рендер)
+    // ... render(arena, draws, world, view, proj) ...
+
+    // 4. Удалить need_kill==1
+    for (int id : pending_kills) S.sobjm_pool.erase(id);
+}
+
+void PushMesh(QapDev&qDev,vector<qap_vertex3f>&VA,vector<int>&IA){
+  for(int i=0;i<VA.size();i++){
+    auto&p=VA[i];
+    auto&v=qDev.AddVertexRaw();
+    v.x=p.pos.x;
+    v.y=p.pos.y;
+    v.z=p.pos.z;
+    v.color=p.color;
+    v.tu=0;v.tv=0;
+  }
+  auto IPos=qDev.IPos;
+  for(int i=0;i<IA.size();i++){
+    qDev.IBA[qDev.IPos++]=IPos+IA[i];
+  }
+}
+
+void on_frame_v2(QapDev&qDev,SceneHost& S,const qap_geom3f& updates){
+  // на кадр:
+  QapDev::BatchScope Scope(qDev);
+  // 1. sobjm (инстансы shared-геометрии)
+  vector<qap_vertex3f> tmpVA;
+  for (auto& [id, m] : S.sobjm_pool) {
+      auto it = S.sobj_pool.find(m.sobj_id);
+      if (it == S.sobj_pool.end() || it->second.IA.empty()) continue;
+
+      // локальный буфер вершин для трансформации (можно переиспользовать один на кадр)
+      tmpVA.assign(it->second.VA.begin(), it->second.VA.end());
+      for (auto& v : tmpVA) v.pos = xform_point(v.pos, m.mat);
+      if (m.need_use_color) {
+          uint32_t col = m.color;
+          for (auto& v : tmpVA) v.color = col;
+      }
+      if (S.use_lights) apply_vertex_lighting(tmpVA, it->second.IA, S.lights, S.ambient);
+
+      // сразу в GPU
+      PushMesh(qDev,tmpVA,it->second.IA);   // твой метод, добавляет в VBA/IB
+  }
+
+  // 2. dobj
+  for (auto& [id, d] : S.dobj_pool) {
+      if (!d.has_geom || d.IA.empty()) continue;
+      tmpVA.assign(d.VA.begin(), d.VA.end());
+      for (auto& v : tmpVA) v.pos = xform_point(v.pos, d.mat);
+      if (S.use_lights) apply_vertex_lighting(tmpVA, d.IA, S.lights, S.ambient);
+      PushMesh(qDev,tmpVA, d.IA);
+  }
+
+  // 3. sobj с shared=0 — напрямую
+  for (auto& [id, s] : S.sobj_pool) {
+      if (s.shared || s.IA.empty()) continue;
+      tmpVA.assign(s.VA.begin(), s.VA.end());
+      if (S.use_lights) apply_vertex_lighting(tmpVA, s.IA, S.lights, S.ambient);
+      PushMesh(qDev,tmpVA, s.IA);
+  }
+}
+
 #ifndef CL_ASM_APP
 
 struct TGameVM:IGameVM{
@@ -2537,6 +2986,97 @@ public:
               v.tu=0;v.tv=0;
             }
             for(int i=0;i+2<IA.size();i+=3)qDev.AddTris(base+IA[i+0],base+IA[i+1],base+IA[i+2]);
+          }
+          auto apply_vertex_lighting=[&](const vector<qap_light3f>&lights,float ambient){
+            /*struct QapDev::Ver{
+              float x,y,z;
+              QapColor color;//D3DCOLOR or int or DWORD
+              float tu,tv;
+            };*/
+            QapDev::Ver*VA=qDev.VBA;
+            int vn=qDev.VPos;
+            int in=qDev.IPos;
+            if(vn<=0)return 0;
+
+            // 1) Буфер нормалей (3 float на вершину), обнуляем
+            std::vector<float> N((size_t)vn * 3, 0.f);
+
+            // 2) Накапливаем нормали по треугольникам
+            //    ПРЕДПОЛОЖЕНИЕ: индексы лежат в qDev.IA (int*). Если у тебя IA - vector_int,
+            //    замени IB[t] на IA.at(t) (будет медленнее).
+            const int* IA = qDev.IBA; // <-- проверь имя поля у себя
+            for(int t = 0; t + 2 < in; t += 3){
+                const int i0 = IA[t+0];
+                const int i1 = IA[t+1];
+                const int i2 = IA[t+2];
+
+                const QapDev::Ver& v0 = VA[i0];
+                const QapDev::Ver& v1 = VA[i1];
+                const QapDev::Ver& v2 = VA[i2];
+
+                float e1[3] = { v1.x - v0.x, v1.y - v0.y, v1.z - v0.z };
+                float e2[3] = { v2.x - v0.x, v2.y - v0.y, v2.z - v0.z };
+                float fn[3];
+                cross3(e2, e1, fn);           // порядок как в оригинале (e2, e1)
+
+                float* n0 = &N[(size_t)i0 * 3];
+                float* n1 = &N[(size_t)i1 * 3];
+                float* n2 = &N[(size_t)i2 * 3];
+                n0[0] += fn[0]; n0[1] += fn[1]; n0[2] += fn[2];
+                n1[0] += fn[0]; n1[1] += fn[1]; n1[2] += fn[2];
+                n2[0] += fn[0]; n2[1] += fn[1]; n2[2] += fn[2];
+            }
+
+            // 3) Освещаем вершины
+            const int nLights = (int)lights.size();
+            for(int i = 0; i < vn; ++i){
+                QapDev::Ver& v = VA[i];
+                float n[3] = { N[(size_t)i*3+0], N[(size_t)i*3+1], N[(size_t)i*3+2] };
+                norm3(n);
+
+                // аккумулятор освещённости
+                float Lr = ambient, Lg = ambient, Lb = ambient;
+
+                for(int L = 0; L < nLights; ++L){
+                    const qap_light3f& lt = lights[L];
+                    float d[3] = { lt.pos.x - v.x, lt.pos.y - v.y, lt.pos.z - v.z };
+                    norm3(d);
+                    float ndl = clamp01(dot3(n, d));
+                    float k = ndl * lt.intensity;
+                    Lr += lt.color.x * k;
+                    Lg += lt.color.y * k;
+                    Lb += lt.color.z * k;
+                }
+
+                // распаковка цвета (ARGB)
+                const uint32_t c = (uint32_t)v.color;
+                const float br = ((c >> 16) & 0xFF) * (1.f/255.f);
+                const float bg = ((c >>  8) & 0xFF) * (1.f/255.f);
+                const float bb = ((c      ) & 0xFF) * (1.f/255.f);
+                const uint32_t a = (c >> 24) & 0xFF;
+
+                const uint32_t r = to_byte(br * Lr);
+                const uint32_t g = to_byte(bg * Lg);
+                const uint32_t b = to_byte(bb * Lb);
+
+                v.color = (QapColor)((a << 24) | (r << 16) | (g << 8) | b);
+            }
+            return 0;
+          };
+          if(m.use_lights)apply_vertex_lighting(m.lights,m.ambient);
+          for(auto&ex:m.update_sobjs){
+            apply_sobj_update(g_SceneHost,ex);
+          }
+          for(auto&ex:m.update_dobjs){
+            apply_dobj_update(g_SceneHost,ex);
+          }
+          std::vector<int> pending_kills;
+          for(auto&ex:m.update_sobjms){
+            apply_sobjm_update(g_SceneHost,ex,pending_kills);
+          }
+          on_frame_v2(qDev,g_SceneHost,m);
+          for(auto&ex:pending_kills){
+            g_SceneHost.sobjm_pool.erase(ex);
           }
         }
         {
