@@ -2468,6 +2468,7 @@ void on_frame(SceneHost& S,
 }
 
 void PushMesh(QapDev&qDev,vector<qap_vertex3f>&VA,vector<int>&IA){
+  auto VPos=qDev.VPos;
   for(int i=0;i<VA.size();i++){
     auto&p=VA[i];
     auto&v=qDev.AddVertexRaw();
@@ -2477,9 +2478,8 @@ void PushMesh(QapDev&qDev,vector<qap_vertex3f>&VA,vector<int>&IA){
     v.color=p.color;
     v.tu=0;v.tv=0;
   }
-  auto IPos=qDev.IPos;
   for(int i=0;i<IA.size();i++){
-    qDev.IBA[qDev.IPos++]=IPos+IA[i];
+    qDev.IBA[qDev.IPos++]=VPos+IA[i];
   }
 }
 
@@ -2963,7 +2963,7 @@ public:
         auto*pDev=qDev.pDev;
         pDev->SetRenderState(D3DRS_LIGHTING,false);
         pDev->SetRenderState(D3DRS_ZENABLE,true);
-        pDev->SetRenderState(D3DRS_CULLMODE,D3DCULL_CW);
+        pDev->SetRenderState(D3DRS_CULLMODE,D3DCULL_NONE);
         qDev.DynRes.pDev->Clear3D(m.ClearColor);
         SetMatrix(qDev,m.OurMatrics);
         {
