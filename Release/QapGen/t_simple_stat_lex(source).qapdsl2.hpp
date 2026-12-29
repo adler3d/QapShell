@@ -64,6 +64,7 @@ t_simple_stat_lex{
     }
     string value=str<t_impl>();
   }
+  using " " as t_sep;
   t_name{
     t_keyword{
       string value=any_str_from_vec(split("new,delete,default,consteval,false,true,nullptr,this,struct,class,for,if,while,do,const,constexpr,else,operator,auto,continue,break,return,goto,virtual,override,public,private,protected,friend,template,typedef,using,namespace,decltype",","));
@@ -77,7 +78,7 @@ t_simple_stat_lex{
     }
     string value=str<t_impl_ex>();
   }
-  t_lev03{
+  /*t_lev03{
     string oper=any_str_from_vec(split("+,-,!,~",","))?;
     TAutoPtr<i_expr> expr;
   }
@@ -190,6 +191,93 @@ t_simple_stat_lex{
     }
     t_lev13 expr;
     vector<t_item> arr?;
+  }*/
+  t_lev00{
+    string oper=any_str_from_vec(split("+,-,!,~",","))?;
+    " "?
+    TAutoPtr<i_expr> expr;
+  }
+  t_lev03{
+    t_oper{string value=any_str_from_vec(split("*,/,%",","));}
+    t_item{" "? t_oper oper;" "?t_lev00 expr;}
+    t_lev00 expr;
+    vector<t_item> arr?;
+    " "?
+  }
+  t_lev04{
+    t_oper{string value=any_str_from_vec(split("+,-",","));}
+    t_item{" "? t_oper oper;" "?t_lev03 expr;}
+    t_lev03 expr;
+    vector<t_item> arr?;
+    " "?
+  }
+  t_lev05{
+    t_oper{string value=any_str_from_vec(split("<<,>>",","));}
+    t_item{" "? t_oper oper;" "?t_lev04 expr;}
+    t_lev04 expr;
+    vector<t_item> arr?;
+    " "?
+  }
+  t_lev06{
+    t_oper{string value=any_str_from_vec(split("<,<=,>,>=",","));}
+    t_item{" "? t_oper oper;" "?t_lev05 expr;}
+    t_lev05 expr;
+    vector<t_item> arr?;
+    " "?
+  }
+  t_lev07{
+    t_oper{string value=any_str_from_vec(split("==,!=",","));}
+    t_item{" "? t_oper oper;" "?t_lev06 expr;}
+    t_lev06 expr;
+    vector<t_item> arr?;
+    " "?
+  }
+  t_lev08{
+    t_oper{"&"[::]inline static const string value="&";}
+    t_item{" "? t_oper oper;" "?t_lev07 expr;}
+    t_lev07 expr;
+    vector<t_item> arr?;
+    " "?
+  }
+  t_lev09{
+    t_oper{"^"[::]inline static const string value="^";}
+    t_item{" "? t_oper oper;" "?t_lev08 expr;}
+    t_lev08 expr;
+    vector<t_item> arr?;
+    " "?
+  }
+  t_lev10{
+    t_oper{"|"[::]inline static const string value="|";}
+    t_item{" "? t_oper oper;" "?t_lev09 expr;}
+    t_lev09 expr;
+    vector<t_item> arr?;
+    " "?
+  }
+  t_lev11{
+    t_oper{"&&"[::]inline static const string value="&&";}
+    t_item{" "? t_oper oper;" "?t_lev10 expr;}
+    t_lev10 expr;
+    vector<t_item> arr?;
+    " "?
+  }
+  t_lev12{
+    t_oper{"||"[::]inline static const string value="||";}
+    t_item{" "? t_oper oper;" "?t_lev11 expr;}
+    t_lev11 expr;
+    vector<t_item> arr?;
+    " "?
+  }
+  t_lev13{
+    t_ter_op_part{
+      " "? "?" " "?
+      TAutoPtr<t_lev13> true_expr;
+      " "? ":" " "?
+      TAutoPtr<t_lev13> false_expr;
+      " "?
+    }
+    t_lev12 expr;
+    " "?
+    TAutoPtr<t_ter_op_part> ter_op_part?;
   }
   t_string{
     "\""
@@ -232,7 +320,7 @@ t_simple_stat_lex{
       t_sep sep0?;
       "="
       t_sep sep1?;
-      t_lev14 value;
+      t_lev13 value;
     }
     t_type_impl:i_impl{
       t_type_expr type;
@@ -266,7 +354,7 @@ t_simple_stat_lex{
     t_command_block body;
   }
   t_expr_stat:i_stat{
-    t_lev14 body;
+    t_lev13 body;
     ";"
   }
   t_char_expr:i_expr{
@@ -309,7 +397,7 @@ t_simple_stat_lex{
     t_elem{
       "["
       t_sep sep0?;
-      t_lev14 expr;
+      t_lev13 expr;
       t_sep sep1?;
       "]"
     }
@@ -324,12 +412,12 @@ t_simple_stat_lex{
   }
   t_block_expr:i_expr{
     "("
-    t_lev14 body;
+    t_lev13 body;
     ")"
   }
   t_call_param{
     t_sep sep0?;
-    t_lev14 body;
+    t_lev13 body;
     t_sep sep1?;
   }
   t_call_params{
@@ -365,7 +453,7 @@ t_simple_stat_lex{
   t_set_oper{
     t_var_expr::t_impl var;
     string oper=any_str_from_vec(split("=,+=,-=,*=,/=,%=,|=,&=,^=,<<=,>>=",","));
-    t_lev14 expr;
+    t_lev13 expr;
   }
   t_set_oper_stat:i_stat{
     t_set_oper body;
@@ -397,7 +485,7 @@ t_simple_stat_lex{
   t_ret_stat:i_stat{
     "return"
     t_sep sep0;
-    t_lev14 body;
+    t_lev13 body;
     t_sep sep1?;
     ";"
   }
@@ -435,7 +523,7 @@ t_simple_stat_lex{
     t_sep sep2?;
     ";"
     t_sep sep3?;
-    TAutoPtr<t_lev14> cond?;
+    TAutoPtr<t_lev13> cond?;
     t_sep sep4?;
     ";"
     t_sep sep5?;
@@ -456,7 +544,7 @@ t_simple_stat_lex{
     t_sep sep0?;
     "("
     t_sep sep1?;
-    t_lev14 cond;
+    t_lev13 cond;
     t_sep sep2?;
     ")"
     t_sep sep3?;

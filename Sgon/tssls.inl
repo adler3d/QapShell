@@ -1,4 +1,4 @@
-// 1381.032208 ms
+// 1609.064014 ms
 struct t_simple_stat_lex:public t_node_base{
   //===>>===i_str_item_visitor
   #define DEF_PRO_BLANK()
@@ -928,12 +928,199 @@ struct t_simple_stat_lex:public t_node_base{
     }
   public:
   };
-  struct t_lev03:public t_node_base{
-  #define DEF_PRO_STRUCT_INFO(NAME,PARENT,OWNER)NAME(t_lev03)OWNER(t_simple_stat_lex)
+  /*t_lev03{
+    string oper=any_str_from_vec(split("+,-,!,~",","))?;
+    TAutoPtr<i_expr> expr;
+  }
+  t_lev05{
+    t_oper{
+      string value=any_str_from_vec(split("*,/,%",","));
+    }
+    t_item{
+      t_oper oper;
+      t_lev03 expr;
+    }
+    t_lev03 expr;
+    vector<t_item> arr?;
+  }
+  t_lev06{
+    t_oper{
+      string value=any_str_from_vec(split("+,-",","));
+    }
+    t_item{
+      t_oper oper;
+      t_lev05 expr;
+    }
+    t_lev05 expr;
+    vector<t_item> arr?;
+  }
+  t_lev07{
+    t_oper{
+      string value=any_str_from_vec(split("<<,>>",","));
+    }
+    t_item{
+      t_oper oper;
+      t_lev06 expr;
+    }
+    t_lev06 expr;
+    vector<t_item> arr?;
+  }
+  t_lev08{
+    t_oper{
+      string value=any_str_from_vec(split("<,<=,>,>=",","));
+    }
+    t_item{
+      t_oper oper;
+      t_lev07 expr;
+    }
+    t_lev07 expr;
+    vector<t_item> arr?;
+  }
+  t_lev09{
+    t_oper{
+      string value=any_str_from_vec(split("==,!=",","));
+    }
+    t_item{
+      t_oper oper;
+      t_lev08 expr;
+    }
+    t_lev08 expr;
+    vector<t_item> arr?;
+  }
+  t_lev10{
+    t_oper{
+      string value=any_str_from_vec(split("&",","));
+    }
+    t_item{
+      t_oper oper;
+      t_lev09 expr;
+    }
+    t_lev09 expr;
+    vector<t_item> arr?;
+  }
+  t_lev11{
+    t_oper{
+      string value=any_str_from_vec(split("^",","));
+    }
+    t_item{
+      t_oper oper;
+      t_lev10 expr;
+    }
+    t_lev10 expr;
+    vector<t_item> arr?;
+  }
+  t_lev12{
+    t_oper{
+      string value=any_str_from_vec(split("|",","));
+    }
+    t_item{
+      t_oper oper;
+      t_lev11 expr;
+    }
+    t_lev11 expr;
+    vector<t_item> arr?;
+  }
+  t_lev13{
+    t_oper{
+      string value=any_str_from_vec(split("&&",","));
+    }
+    t_item{
+      t_oper oper;
+      t_lev12 expr;
+    }
+    t_lev12 expr;
+    vector<t_item> arr?;
+  }
+  t_lev14{
+    t_oper{
+      string value=any_str_from_vec(split("||",","));
+    }
+    t_item{
+      t_oper oper;
+      t_lev13 expr;
+    }
+    t_lev13 expr;
+    vector<t_item> arr?;
+  }*/
+  struct t_lev00:public t_node_base{
+  #define DEF_PRO_STRUCT_INFO(NAME,PARENT,OWNER)NAME(t_lev00)OWNER(t_simple_stat_lex)
   #define DEF_PRO_VARIABLE(ADDBEG,ADDVAR,ADDEND)\
   ADDBEG()\
   ADDVAR(string,oper,DEF,$,$)\
+  ADDVAR(t_sep,$sep1,DEF,$,$)\
   ADDVAR(TAutoPtr<i_expr>,expr,DEF,$,$)\
+  ADDEND()
+  //=====+>>>>>t_lev00
+  #include "QapGenStructNoTemplate.inl"
+  //<<<<<+=====t_lev00
+  public:
+    bool go(i_dev&dev){
+      t_fallback $(dev,"t_simple_stat_lex::t_lev00",nullptr,this,__LINE__);
+      auto&ok=$.ok;if(!ok)return ok;
+      static const auto g_static_var_0=QapStrFinder::fromArr(split("+,-,!,~",","));
+      {bool ok=dev.go_any_str_from_vec(oper,g_static_var_0);$(ok,",\"+-!~\"");}
+      {bool ok=dev.go_auto($sep1);$(ok,"t_sep,\"\\t\\n\\r /\"");}
+      ok=dev.go_auto(expr);$(ok,"TAutoPtr<i_expr>,gen_dips(\"'(09@Zaz\")+\"\\\"$_\"");
+      if(!ok)return ok;
+      return ok;
+    }
+  };
+  struct t_lev03:public t_node_base{
+    struct t_oper:public t_node_base{
+    #define DEF_PRO_STRUCT_INFO(NAME,PARENT,OWNER)NAME(t_oper)OWNER(t_lev03)
+    #define DEF_PRO_VARIABLE(ADDBEG,ADDVAR,ADDEND)\
+    ADDBEG()\
+    ADDVAR(string,value,DEF,$,$)\
+    ADDEND()
+    //=====+>>>>>t_oper
+    #include "QapGenStructNoTemplate.inl"
+    //<<<<<+=====t_oper
+    public:
+      bool go(i_dev&dev){
+        t_fallback $(dev,"t_simple_stat_lex::t_lev03::t_oper",nullptr,this,__LINE__);
+        auto&ok=$.ok;if(!ok)return ok;
+        static const auto g_static_var_0=QapStrFinder::fromArr(split("*,/,%",","));
+        ok=dev.go_any_str_from_vec(value,g_static_var_0);$(ok,",\"*/%\"");
+        if(!ok)return ok;
+        return ok;
+      }
+    };
+    struct t_item:public t_node_base{
+    #define DEF_PRO_STRUCT_INFO(NAME,PARENT,OWNER)NAME(t_item)OWNER(t_lev03)
+    #define DEF_PRO_VARIABLE(ADDBEG,ADDVAR,ADDEND)\
+    ADDBEG()\
+    ADDVAR(t_sep,$sep0,DEF,$,$)\
+    ADDVAR(t_oper,oper,DEF,$,$)\
+    ADDVAR(t_sep,$sep2,DEF,$,$)\
+    ADDVAR(t_lev00,expr,DEF,$,$)\
+    ADDEND()
+    //=====+>>>>>t_item
+    #include "QapGenStructNoTemplate.inl"
+    //<<<<<+=====t_item
+    public:
+      bool go(i_dev&dev){
+        t_fallback $(dev,"t_simple_stat_lex::t_lev03::t_item",nullptr,this,__LINE__);
+        auto&ok=$.ok;if(!ok)return ok;
+        {bool ok=dev.go_auto($sep0);$(ok,"t_sep,\"\\t\\n\\r /\"");}
+        ok=dev.go_auto(oper);$(ok,"t_oper,\"%*/\"");
+        if(!ok)return ok;
+        {bool ok=dev.go_auto($sep2);$(ok,"t_sep,\"\\t\\n\\r /\"");}
+        ok=dev.go_auto(expr);$(ok,"t_lev00,gen_dips(\"\\t\\n \\\"'(/9@Zaz\")+\"\\r$+-_~\"");
+        if(!ok)return ok;
+        return ok;
+      }
+    };
+  #define DEF_PRO_NESTED(F)\
+    /*<DEF_PRO_NESTED>*/\
+    F(t_oper)\
+    F(t_item)\
+    /*</DEF_PRO_NESTED>*/
+  #define DEF_PRO_STRUCT_INFO(NAME,PARENT,OWNER)NAME(t_lev03)OWNER(t_simple_stat_lex)
+  #define DEF_PRO_VARIABLE(ADDBEG,ADDVAR,ADDEND)\
+  ADDBEG()\
+  ADDVAR(t_lev00,expr,DEF,$,$)\
+  ADDVAR(vector<t_item>,arr,DEF,$,$)\
+  ADDVAR(t_sep,$sep2,DEF,$,$)\
   ADDEND()
   //=====+>>>>>t_lev03
   #include "QapGenStructNoTemplate.inl"
@@ -942,12 +1129,85 @@ struct t_simple_stat_lex:public t_node_base{
     bool go(i_dev&dev){
       t_fallback $(dev,"t_simple_stat_lex::t_lev03",nullptr,this,__LINE__);
       auto&ok=$.ok;if(!ok)return ok;
-      static const auto g_static_var_0=QapStrFinder::fromArr(split("+,-,!,~",","));
-      {bool ok=dev.go_any_str_from_vec(oper,g_static_var_0);$(ok,",\"+-!~\"");}
-      ok=dev.go_auto(expr);$(ok,"TAutoPtr<i_expr>,gen_dips(\"'(09@Zaz\")+\"\\\"$_\"");
+      ok=dev.go_auto(expr);$(ok,"t_lev00,gen_dips(\"\\t\\n \\\"'(/9@Zaz\")+\"\\r$+-_~\"");
       if(!ok)return ok;
+      {bool ok=dev.go_auto(arr);$(ok,"vector<t_item>,\"\\t\\n\\r %*/\"");}
+      {bool ok=dev.go_auto($sep2);$(ok,"t_sep,\"\\t\\n\\r /\"");}
       return ok;
     }
+  public:
+  };
+  struct t_lev04:public t_node_base{
+    struct t_oper:public t_node_base{
+    #define DEF_PRO_STRUCT_INFO(NAME,PARENT,OWNER)NAME(t_oper)OWNER(t_lev04)
+    #define DEF_PRO_VARIABLE(ADDBEG,ADDVAR,ADDEND)\
+    ADDBEG()\
+    ADDVAR(string,value,DEF,$,$)\
+    ADDEND()
+    //=====+>>>>>t_oper
+    #include "QapGenStructNoTemplate.inl"
+    //<<<<<+=====t_oper
+    public:
+      bool go(i_dev&dev){
+        t_fallback $(dev,"t_simple_stat_lex::t_lev04::t_oper",nullptr,this,__LINE__);
+        auto&ok=$.ok;if(!ok)return ok;
+        static const auto g_static_var_0=QapStrFinder::fromArr(split("+,-",","));
+        ok=dev.go_any_str_from_vec(value,g_static_var_0);$(ok,",\"+-\"");
+        if(!ok)return ok;
+        return ok;
+      }
+    };
+    struct t_item:public t_node_base{
+    #define DEF_PRO_STRUCT_INFO(NAME,PARENT,OWNER)NAME(t_item)OWNER(t_lev04)
+    #define DEF_PRO_VARIABLE(ADDBEG,ADDVAR,ADDEND)\
+    ADDBEG()\
+    ADDVAR(t_sep,$sep0,DEF,$,$)\
+    ADDVAR(t_oper,oper,DEF,$,$)\
+    ADDVAR(t_sep,$sep2,DEF,$,$)\
+    ADDVAR(t_lev03,expr,DEF,$,$)\
+    ADDEND()
+    //=====+>>>>>t_item
+    #include "QapGenStructNoTemplate.inl"
+    //<<<<<+=====t_item
+    public:
+      bool go(i_dev&dev){
+        t_fallback $(dev,"t_simple_stat_lex::t_lev04::t_item",nullptr,this,__LINE__);
+        auto&ok=$.ok;if(!ok)return ok;
+        {bool ok=dev.go_auto($sep0);$(ok,"t_sep,\"\\t\\n\\r /\"");}
+        ok=dev.go_auto(oper);$(ok,"t_oper,\"+-\"");
+        if(!ok)return ok;
+        {bool ok=dev.go_auto($sep2);$(ok,"t_sep,\"\\t\\n\\r /\"");}
+        ok=dev.go_auto(expr);$(ok,"t_lev03,gen_dips(\"\\t\\n \\\"'(/9@Zaz\")+\"\\r$+-_~\"");
+        if(!ok)return ok;
+        return ok;
+      }
+    };
+  #define DEF_PRO_NESTED(F)\
+    /*<DEF_PRO_NESTED>*/\
+    F(t_oper)\
+    F(t_item)\
+    /*</DEF_PRO_NESTED>*/
+  #define DEF_PRO_STRUCT_INFO(NAME,PARENT,OWNER)NAME(t_lev04)OWNER(t_simple_stat_lex)
+  #define DEF_PRO_VARIABLE(ADDBEG,ADDVAR,ADDEND)\
+  ADDBEG()\
+  ADDVAR(t_lev03,expr,DEF,$,$)\
+  ADDVAR(vector<t_item>,arr,DEF,$,$)\
+  ADDVAR(t_sep,$sep2,DEF,$,$)\
+  ADDEND()
+  //=====+>>>>>t_lev04
+  #include "QapGenStructNoTemplate.inl"
+  //<<<<<+=====t_lev04
+  public:
+    bool go(i_dev&dev){
+      t_fallback $(dev,"t_simple_stat_lex::t_lev04",nullptr,this,__LINE__);
+      auto&ok=$.ok;if(!ok)return ok;
+      ok=dev.go_auto(expr);$(ok,"t_lev03,gen_dips(\"\\t\\n \\\"'(/9@Zaz\")+\"\\r$+-_~\"");
+      if(!ok)return ok;
+      {bool ok=dev.go_auto(arr);$(ok,"vector<t_item>,\"\\t\\n\\r +-/\"");}
+      {bool ok=dev.go_auto($sep2);$(ok,"t_sep,\"\\t\\n\\r /\"");}
+      return ok;
+    }
+  public:
   };
   struct t_lev05:public t_node_base{
     struct t_oper:public t_node_base{
@@ -963,8 +1223,8 @@ struct t_simple_stat_lex:public t_node_base{
       bool go(i_dev&dev){
         t_fallback $(dev,"t_simple_stat_lex::t_lev05::t_oper",nullptr,this,__LINE__);
         auto&ok=$.ok;if(!ok)return ok;
-        static const auto g_static_var_0=QapStrFinder::fromArr(split("*,/,%",","));
-        ok=dev.go_any_str_from_vec(value,g_static_var_0);$(ok,",\"*/%\"");
+        static const auto g_static_var_0=QapStrFinder::fromArr(split("<<,>>",","));
+        ok=dev.go_any_str_from_vec(value,g_static_var_0);$(ok,",\"<>\"");
         if(!ok)return ok;
         return ok;
       }
@@ -973,8 +1233,10 @@ struct t_simple_stat_lex:public t_node_base{
     #define DEF_PRO_STRUCT_INFO(NAME,PARENT,OWNER)NAME(t_item)OWNER(t_lev05)
     #define DEF_PRO_VARIABLE(ADDBEG,ADDVAR,ADDEND)\
     ADDBEG()\
+    ADDVAR(t_sep,$sep0,DEF,$,$)\
     ADDVAR(t_oper,oper,DEF,$,$)\
-    ADDVAR(t_lev03,expr,DEF,$,$)\
+    ADDVAR(t_sep,$sep2,DEF,$,$)\
+    ADDVAR(t_lev04,expr,DEF,$,$)\
     ADDEND()
     //=====+>>>>>t_item
     #include "QapGenStructNoTemplate.inl"
@@ -983,9 +1245,11 @@ struct t_simple_stat_lex:public t_node_base{
       bool go(i_dev&dev){
         t_fallback $(dev,"t_simple_stat_lex::t_lev05::t_item",nullptr,this,__LINE__);
         auto&ok=$.ok;if(!ok)return ok;
-        ok=dev.go_auto(oper);$(ok,"t_oper,\"%*/\"");
+        {bool ok=dev.go_auto($sep0);$(ok,"t_sep,\"\\t\\n\\r /\"");}
+        ok=dev.go_auto(oper);$(ok,"t_oper,\"<>\"");
         if(!ok)return ok;
-        ok=dev.go_auto(expr);$(ok,"t_lev03,gen_dips(\"!\\\"'(09@Zaz\")+\"$+-_~\"");
+        {bool ok=dev.go_auto($sep2);$(ok,"t_sep,\"\\t\\n\\r /\"");}
+        ok=dev.go_auto(expr);$(ok,"t_lev04,gen_dips(\"\\t\\n \\\"'(/9@Zaz\")+\"\\r$+-_~\"");
         if(!ok)return ok;
         return ok;
       }
@@ -998,8 +1262,9 @@ struct t_simple_stat_lex:public t_node_base{
   #define DEF_PRO_STRUCT_INFO(NAME,PARENT,OWNER)NAME(t_lev05)OWNER(t_simple_stat_lex)
   #define DEF_PRO_VARIABLE(ADDBEG,ADDVAR,ADDEND)\
   ADDBEG()\
-  ADDVAR(t_lev03,expr,DEF,$,$)\
+  ADDVAR(t_lev04,expr,DEF,$,$)\
   ADDVAR(vector<t_item>,arr,DEF,$,$)\
+  ADDVAR(t_sep,$sep2,DEF,$,$)\
   ADDEND()
   //=====+>>>>>t_lev05
   #include "QapGenStructNoTemplate.inl"
@@ -1008,9 +1273,10 @@ struct t_simple_stat_lex:public t_node_base{
     bool go(i_dev&dev){
       t_fallback $(dev,"t_simple_stat_lex::t_lev05",nullptr,this,__LINE__);
       auto&ok=$.ok;if(!ok)return ok;
-      ok=dev.go_auto(expr);$(ok,"t_lev03,gen_dips(\"!\\\"'(09@Zaz\")+\"$+-_~\"");
+      ok=dev.go_auto(expr);$(ok,"t_lev04,gen_dips(\"\\t\\n \\\"'(/9@Zaz\")+\"\\r$+-_~\"");
       if(!ok)return ok;
-      {bool ok=dev.go_auto(arr);$(ok,"vector<t_item>,\"%*/\"");}
+      {bool ok=dev.go_auto(arr);$(ok,"vector<t_item>,\"\\t\\n\\r /<>\"");}
+      {bool ok=dev.go_auto($sep2);$(ok,"t_sep,\"\\t\\n\\r /\"");}
       return ok;
     }
   public:
@@ -1029,8 +1295,8 @@ struct t_simple_stat_lex:public t_node_base{
       bool go(i_dev&dev){
         t_fallback $(dev,"t_simple_stat_lex::t_lev06::t_oper",nullptr,this,__LINE__);
         auto&ok=$.ok;if(!ok)return ok;
-        static const auto g_static_var_0=QapStrFinder::fromArr(split("+,-",","));
-        ok=dev.go_any_str_from_vec(value,g_static_var_0);$(ok,",\"+-\"");
+        static const auto g_static_var_0=QapStrFinder::fromArr(split("<,<=,>,>=",","));
+        ok=dev.go_any_str_from_vec(value,g_static_var_0);$(ok,",\"<<>>\"");
         if(!ok)return ok;
         return ok;
       }
@@ -1039,7 +1305,9 @@ struct t_simple_stat_lex:public t_node_base{
     #define DEF_PRO_STRUCT_INFO(NAME,PARENT,OWNER)NAME(t_item)OWNER(t_lev06)
     #define DEF_PRO_VARIABLE(ADDBEG,ADDVAR,ADDEND)\
     ADDBEG()\
+    ADDVAR(t_sep,$sep0,DEF,$,$)\
     ADDVAR(t_oper,oper,DEF,$,$)\
+    ADDVAR(t_sep,$sep2,DEF,$,$)\
     ADDVAR(t_lev05,expr,DEF,$,$)\
     ADDEND()
     //=====+>>>>>t_item
@@ -1049,9 +1317,11 @@ struct t_simple_stat_lex:public t_node_base{
       bool go(i_dev&dev){
         t_fallback $(dev,"t_simple_stat_lex::t_lev06::t_item",nullptr,this,__LINE__);
         auto&ok=$.ok;if(!ok)return ok;
-        ok=dev.go_auto(oper);$(ok,"t_oper,\"+-\"");
+        {bool ok=dev.go_auto($sep0);$(ok,"t_sep,\"\\t\\n\\r /\"");}
+        ok=dev.go_auto(oper);$(ok,"t_oper,\"<>\"");
         if(!ok)return ok;
-        ok=dev.go_auto(expr);$(ok,"t_lev05,gen_dips(\"!\\\"'(09@Zaz\")+\"$+-_~\"");
+        {bool ok=dev.go_auto($sep2);$(ok,"t_sep,\"\\t\\n\\r /\"");}
+        ok=dev.go_auto(expr);$(ok,"t_lev05,gen_dips(\"\\t\\n \\\"'(/9@Zaz\")+\"\\r$+-_~\"");
         if(!ok)return ok;
         return ok;
       }
@@ -1066,6 +1336,7 @@ struct t_simple_stat_lex:public t_node_base{
   ADDBEG()\
   ADDVAR(t_lev05,expr,DEF,$,$)\
   ADDVAR(vector<t_item>,arr,DEF,$,$)\
+  ADDVAR(t_sep,$sep2,DEF,$,$)\
   ADDEND()
   //=====+>>>>>t_lev06
   #include "QapGenStructNoTemplate.inl"
@@ -1074,9 +1345,10 @@ struct t_simple_stat_lex:public t_node_base{
     bool go(i_dev&dev){
       t_fallback $(dev,"t_simple_stat_lex::t_lev06",nullptr,this,__LINE__);
       auto&ok=$.ok;if(!ok)return ok;
-      ok=dev.go_auto(expr);$(ok,"t_lev05,gen_dips(\"!\\\"'(09@Zaz\")+\"$+-_~\"");
+      ok=dev.go_auto(expr);$(ok,"t_lev05,gen_dips(\"\\t\\n \\\"'(/9@Zaz\")+\"\\r$+-_~\"");
       if(!ok)return ok;
-      {bool ok=dev.go_auto(arr);$(ok,"vector<t_item>,\"+-\"");}
+      {bool ok=dev.go_auto(arr);$(ok,"vector<t_item>,\"\\t\\n\\r /<>\"");}
+      {bool ok=dev.go_auto($sep2);$(ok,"t_sep,\"\\t\\n\\r /\"");}
       return ok;
     }
   public:
@@ -1095,8 +1367,8 @@ struct t_simple_stat_lex:public t_node_base{
       bool go(i_dev&dev){
         t_fallback $(dev,"t_simple_stat_lex::t_lev07::t_oper",nullptr,this,__LINE__);
         auto&ok=$.ok;if(!ok)return ok;
-        static const auto g_static_var_0=QapStrFinder::fromArr(split("<<,>>",","));
-        ok=dev.go_any_str_from_vec(value,g_static_var_0);$(ok,",\"<>\"");
+        static const auto g_static_var_0=QapStrFinder::fromArr(split("==,!=",","));
+        ok=dev.go_any_str_from_vec(value,g_static_var_0);$(ok,",\"=!\"");
         if(!ok)return ok;
         return ok;
       }
@@ -1105,7 +1377,9 @@ struct t_simple_stat_lex:public t_node_base{
     #define DEF_PRO_STRUCT_INFO(NAME,PARENT,OWNER)NAME(t_item)OWNER(t_lev07)
     #define DEF_PRO_VARIABLE(ADDBEG,ADDVAR,ADDEND)\
     ADDBEG()\
+    ADDVAR(t_sep,$sep0,DEF,$,$)\
     ADDVAR(t_oper,oper,DEF,$,$)\
+    ADDVAR(t_sep,$sep2,DEF,$,$)\
     ADDVAR(t_lev06,expr,DEF,$,$)\
     ADDEND()
     //=====+>>>>>t_item
@@ -1115,9 +1389,11 @@ struct t_simple_stat_lex:public t_node_base{
       bool go(i_dev&dev){
         t_fallback $(dev,"t_simple_stat_lex::t_lev07::t_item",nullptr,this,__LINE__);
         auto&ok=$.ok;if(!ok)return ok;
-        ok=dev.go_auto(oper);$(ok,"t_oper,\"<>\"");
+        {bool ok=dev.go_auto($sep0);$(ok,"t_sep,\"\\t\\n\\r /\"");}
+        ok=dev.go_auto(oper);$(ok,"t_oper,\"!=\"");
         if(!ok)return ok;
-        ok=dev.go_auto(expr);$(ok,"t_lev06,gen_dips(\"!\\\"'(09@Zaz\")+\"$+-_~\"");
+        {bool ok=dev.go_auto($sep2);$(ok,"t_sep,\"\\t\\n\\r /\"");}
+        ok=dev.go_auto(expr);$(ok,"t_lev06,gen_dips(\"\\t\\n \\\"'(/9@Zaz\")+\"\\r$+-_~\"");
         if(!ok)return ok;
         return ok;
       }
@@ -1132,6 +1408,7 @@ struct t_simple_stat_lex:public t_node_base{
   ADDBEG()\
   ADDVAR(t_lev06,expr,DEF,$,$)\
   ADDVAR(vector<t_item>,arr,DEF,$,$)\
+  ADDVAR(t_sep,$sep2,DEF,$,$)\
   ADDEND()
   //=====+>>>>>t_lev07
   #include "QapGenStructNoTemplate.inl"
@@ -1140,9 +1417,10 @@ struct t_simple_stat_lex:public t_node_base{
     bool go(i_dev&dev){
       t_fallback $(dev,"t_simple_stat_lex::t_lev07",nullptr,this,__LINE__);
       auto&ok=$.ok;if(!ok)return ok;
-      ok=dev.go_auto(expr);$(ok,"t_lev06,gen_dips(\"!\\\"'(09@Zaz\")+\"$+-_~\"");
+      ok=dev.go_auto(expr);$(ok,"t_lev06,gen_dips(\"\\t\\n \\\"'(/9@Zaz\")+\"\\r$+-_~\"");
       if(!ok)return ok;
-      {bool ok=dev.go_auto(arr);$(ok,"vector<t_item>,\"<>\"");}
+      {bool ok=dev.go_auto(arr);$(ok,"vector<t_item>,\"\\t\\n\\r !/=\"");}
+      {bool ok=dev.go_auto($sep2);$(ok,"t_sep,\"\\t\\n\\r /\"");}
       return ok;
     }
   public:
@@ -1152,7 +1430,6 @@ struct t_simple_stat_lex:public t_node_base{
     #define DEF_PRO_STRUCT_INFO(NAME,PARENT,OWNER)NAME(t_oper)OWNER(t_lev08)
     #define DEF_PRO_VARIABLE(ADDBEG,ADDVAR,ADDEND)\
     ADDBEG()\
-    ADDVAR(string,value,DEF,$,$)\
     ADDEND()
     //=====+>>>>>t_oper
     #include "QapGenStructNoTemplate.inl"
@@ -1161,17 +1438,19 @@ struct t_simple_stat_lex:public t_node_base{
       bool go(i_dev&dev){
         t_fallback $(dev,"t_simple_stat_lex::t_lev08::t_oper",nullptr,this,__LINE__);
         auto&ok=$.ok;if(!ok)return ok;
-        static const auto g_static_var_0=QapStrFinder::fromArr(split("<,<=,>,>=",","));
-        ok=dev.go_any_str_from_vec(value,g_static_var_0);$(ok,",\"<<>>\"");
+        ok=dev.go_const("&");$(ok,",\"&\"");
         if(!ok)return ok;
         return ok;
       }
+      inline static const string value="&";
     };
     struct t_item:public t_node_base{
     #define DEF_PRO_STRUCT_INFO(NAME,PARENT,OWNER)NAME(t_item)OWNER(t_lev08)
     #define DEF_PRO_VARIABLE(ADDBEG,ADDVAR,ADDEND)\
     ADDBEG()\
+    ADDVAR(t_sep,$sep0,DEF,$,$)\
     ADDVAR(t_oper,oper,DEF,$,$)\
+    ADDVAR(t_sep,$sep2,DEF,$,$)\
     ADDVAR(t_lev07,expr,DEF,$,$)\
     ADDEND()
     //=====+>>>>>t_item
@@ -1181,9 +1460,11 @@ struct t_simple_stat_lex:public t_node_base{
       bool go(i_dev&dev){
         t_fallback $(dev,"t_simple_stat_lex::t_lev08::t_item",nullptr,this,__LINE__);
         auto&ok=$.ok;if(!ok)return ok;
-        ok=dev.go_auto(oper);$(ok,"t_oper,\"<>\"");
+        {bool ok=dev.go_auto($sep0);$(ok,"t_sep,\"\\t\\n\\r /\"");}
+        ok=dev.go_auto(oper);$(ok,"t_oper,\"&\"");
         if(!ok)return ok;
-        ok=dev.go_auto(expr);$(ok,"t_lev07,gen_dips(\"!\\\"'(09@Zaz\")+\"$+-_~\"");
+        {bool ok=dev.go_auto($sep2);$(ok,"t_sep,\"\\t\\n\\r /\"");}
+        ok=dev.go_auto(expr);$(ok,"t_lev07,gen_dips(\"\\t\\n \\\"'(/9@Zaz\")+\"\\r$+-_~\"");
         if(!ok)return ok;
         return ok;
       }
@@ -1198,6 +1479,7 @@ struct t_simple_stat_lex:public t_node_base{
   ADDBEG()\
   ADDVAR(t_lev07,expr,DEF,$,$)\
   ADDVAR(vector<t_item>,arr,DEF,$,$)\
+  ADDVAR(t_sep,$sep2,DEF,$,$)\
   ADDEND()
   //=====+>>>>>t_lev08
   #include "QapGenStructNoTemplate.inl"
@@ -1206,9 +1488,10 @@ struct t_simple_stat_lex:public t_node_base{
     bool go(i_dev&dev){
       t_fallback $(dev,"t_simple_stat_lex::t_lev08",nullptr,this,__LINE__);
       auto&ok=$.ok;if(!ok)return ok;
-      ok=dev.go_auto(expr);$(ok,"t_lev07,gen_dips(\"!\\\"'(09@Zaz\")+\"$+-_~\"");
+      ok=dev.go_auto(expr);$(ok,"t_lev07,gen_dips(\"\\t\\n \\\"'(/9@Zaz\")+\"\\r$+-_~\"");
       if(!ok)return ok;
-      {bool ok=dev.go_auto(arr);$(ok,"vector<t_item>,\"<>\"");}
+      {bool ok=dev.go_auto(arr);$(ok,"vector<t_item>,\"\\t\\n\\r &/\"");}
+      {bool ok=dev.go_auto($sep2);$(ok,"t_sep,\"\\t\\n\\r /\"");}
       return ok;
     }
   public:
@@ -1218,7 +1501,6 @@ struct t_simple_stat_lex:public t_node_base{
     #define DEF_PRO_STRUCT_INFO(NAME,PARENT,OWNER)NAME(t_oper)OWNER(t_lev09)
     #define DEF_PRO_VARIABLE(ADDBEG,ADDVAR,ADDEND)\
     ADDBEG()\
-    ADDVAR(string,value,DEF,$,$)\
     ADDEND()
     //=====+>>>>>t_oper
     #include "QapGenStructNoTemplate.inl"
@@ -1227,17 +1509,19 @@ struct t_simple_stat_lex:public t_node_base{
       bool go(i_dev&dev){
         t_fallback $(dev,"t_simple_stat_lex::t_lev09::t_oper",nullptr,this,__LINE__);
         auto&ok=$.ok;if(!ok)return ok;
-        static const auto g_static_var_0=QapStrFinder::fromArr(split("==,!=",","));
-        ok=dev.go_any_str_from_vec(value,g_static_var_0);$(ok,",\"=!\"");
+        ok=dev.go_const("^");$(ok,",\"^\"");
         if(!ok)return ok;
         return ok;
       }
+      inline static const string value="^";
     };
     struct t_item:public t_node_base{
     #define DEF_PRO_STRUCT_INFO(NAME,PARENT,OWNER)NAME(t_item)OWNER(t_lev09)
     #define DEF_PRO_VARIABLE(ADDBEG,ADDVAR,ADDEND)\
     ADDBEG()\
+    ADDVAR(t_sep,$sep0,DEF,$,$)\
     ADDVAR(t_oper,oper,DEF,$,$)\
+    ADDVAR(t_sep,$sep2,DEF,$,$)\
     ADDVAR(t_lev08,expr,DEF,$,$)\
     ADDEND()
     //=====+>>>>>t_item
@@ -1247,9 +1531,11 @@ struct t_simple_stat_lex:public t_node_base{
       bool go(i_dev&dev){
         t_fallback $(dev,"t_simple_stat_lex::t_lev09::t_item",nullptr,this,__LINE__);
         auto&ok=$.ok;if(!ok)return ok;
-        ok=dev.go_auto(oper);$(ok,"t_oper,\"!=\"");
+        {bool ok=dev.go_auto($sep0);$(ok,"t_sep,\"\\t\\n\\r /\"");}
+        ok=dev.go_auto(oper);$(ok,"t_oper,\"^\"");
         if(!ok)return ok;
-        ok=dev.go_auto(expr);$(ok,"t_lev08,gen_dips(\"!\\\"'(09@Zaz\")+\"$+-_~\"");
+        {bool ok=dev.go_auto($sep2);$(ok,"t_sep,\"\\t\\n\\r /\"");}
+        ok=dev.go_auto(expr);$(ok,"t_lev08,gen_dips(\"\\t\\n \\\"'(/9@Zaz\")+\"\\r$+-_~\"");
         if(!ok)return ok;
         return ok;
       }
@@ -1264,6 +1550,7 @@ struct t_simple_stat_lex:public t_node_base{
   ADDBEG()\
   ADDVAR(t_lev08,expr,DEF,$,$)\
   ADDVAR(vector<t_item>,arr,DEF,$,$)\
+  ADDVAR(t_sep,$sep2,DEF,$,$)\
   ADDEND()
   //=====+>>>>>t_lev09
   #include "QapGenStructNoTemplate.inl"
@@ -1272,9 +1559,10 @@ struct t_simple_stat_lex:public t_node_base{
     bool go(i_dev&dev){
       t_fallback $(dev,"t_simple_stat_lex::t_lev09",nullptr,this,__LINE__);
       auto&ok=$.ok;if(!ok)return ok;
-      ok=dev.go_auto(expr);$(ok,"t_lev08,gen_dips(\"!\\\"'(09@Zaz\")+\"$+-_~\"");
+      ok=dev.go_auto(expr);$(ok,"t_lev08,gen_dips(\"\\t\\n \\\"'(/9@Zaz\")+\"\\r$+-_~\"");
       if(!ok)return ok;
-      {bool ok=dev.go_auto(arr);$(ok,"vector<t_item>,\"!=\"");}
+      {bool ok=dev.go_auto(arr);$(ok,"vector<t_item>,\"\\t\\n\\r /^\"");}
+      {bool ok=dev.go_auto($sep2);$(ok,"t_sep,\"\\t\\n\\r /\"");}
       return ok;
     }
   public:
@@ -1284,7 +1572,6 @@ struct t_simple_stat_lex:public t_node_base{
     #define DEF_PRO_STRUCT_INFO(NAME,PARENT,OWNER)NAME(t_oper)OWNER(t_lev10)
     #define DEF_PRO_VARIABLE(ADDBEG,ADDVAR,ADDEND)\
     ADDBEG()\
-    ADDVAR(string,value,DEF,$,$)\
     ADDEND()
     //=====+>>>>>t_oper
     #include "QapGenStructNoTemplate.inl"
@@ -1293,17 +1580,19 @@ struct t_simple_stat_lex:public t_node_base{
       bool go(i_dev&dev){
         t_fallback $(dev,"t_simple_stat_lex::t_lev10::t_oper",nullptr,this,__LINE__);
         auto&ok=$.ok;if(!ok)return ok;
-        static const auto g_static_var_0=QapStrFinder::fromArr(split("&",","));
-        ok=dev.go_any_str_from_vec(value,g_static_var_0);$(ok,",\"&\"");
+        ok=dev.go_const("|");$(ok,",\"|\"");
         if(!ok)return ok;
         return ok;
       }
+      inline static const string value="|";
     };
     struct t_item:public t_node_base{
     #define DEF_PRO_STRUCT_INFO(NAME,PARENT,OWNER)NAME(t_item)OWNER(t_lev10)
     #define DEF_PRO_VARIABLE(ADDBEG,ADDVAR,ADDEND)\
     ADDBEG()\
+    ADDVAR(t_sep,$sep0,DEF,$,$)\
     ADDVAR(t_oper,oper,DEF,$,$)\
+    ADDVAR(t_sep,$sep2,DEF,$,$)\
     ADDVAR(t_lev09,expr,DEF,$,$)\
     ADDEND()
     //=====+>>>>>t_item
@@ -1313,9 +1602,11 @@ struct t_simple_stat_lex:public t_node_base{
       bool go(i_dev&dev){
         t_fallback $(dev,"t_simple_stat_lex::t_lev10::t_item",nullptr,this,__LINE__);
         auto&ok=$.ok;if(!ok)return ok;
-        ok=dev.go_auto(oper);$(ok,"t_oper,\"&\"");
+        {bool ok=dev.go_auto($sep0);$(ok,"t_sep,\"\\t\\n\\r /\"");}
+        ok=dev.go_auto(oper);$(ok,"t_oper,\"|\"");
         if(!ok)return ok;
-        ok=dev.go_auto(expr);$(ok,"t_lev09,gen_dips(\"!\\\"'(09@Zaz\")+\"$+-_~\"");
+        {bool ok=dev.go_auto($sep2);$(ok,"t_sep,\"\\t\\n\\r /\"");}
+        ok=dev.go_auto(expr);$(ok,"t_lev09,gen_dips(\"\\t\\n \\\"'(/9@Zaz\")+\"\\r$+-_~\"");
         if(!ok)return ok;
         return ok;
       }
@@ -1330,6 +1621,7 @@ struct t_simple_stat_lex:public t_node_base{
   ADDBEG()\
   ADDVAR(t_lev09,expr,DEF,$,$)\
   ADDVAR(vector<t_item>,arr,DEF,$,$)\
+  ADDVAR(t_sep,$sep2,DEF,$,$)\
   ADDEND()
   //=====+>>>>>t_lev10
   #include "QapGenStructNoTemplate.inl"
@@ -1338,9 +1630,10 @@ struct t_simple_stat_lex:public t_node_base{
     bool go(i_dev&dev){
       t_fallback $(dev,"t_simple_stat_lex::t_lev10",nullptr,this,__LINE__);
       auto&ok=$.ok;if(!ok)return ok;
-      ok=dev.go_auto(expr);$(ok,"t_lev09,gen_dips(\"!\\\"'(09@Zaz\")+\"$+-_~\"");
+      ok=dev.go_auto(expr);$(ok,"t_lev09,gen_dips(\"\\t\\n \\\"'(/9@Zaz\")+\"\\r$+-_~\"");
       if(!ok)return ok;
-      {bool ok=dev.go_auto(arr);$(ok,"vector<t_item>,\"&\"");}
+      {bool ok=dev.go_auto(arr);$(ok,"vector<t_item>,\"\\t\\n\\r /|\"");}
+      {bool ok=dev.go_auto($sep2);$(ok,"t_sep,\"\\t\\n\\r /\"");}
       return ok;
     }
   public:
@@ -1350,7 +1643,6 @@ struct t_simple_stat_lex:public t_node_base{
     #define DEF_PRO_STRUCT_INFO(NAME,PARENT,OWNER)NAME(t_oper)OWNER(t_lev11)
     #define DEF_PRO_VARIABLE(ADDBEG,ADDVAR,ADDEND)\
     ADDBEG()\
-    ADDVAR(string,value,DEF,$,$)\
     ADDEND()
     //=====+>>>>>t_oper
     #include "QapGenStructNoTemplate.inl"
@@ -1359,17 +1651,19 @@ struct t_simple_stat_lex:public t_node_base{
       bool go(i_dev&dev){
         t_fallback $(dev,"t_simple_stat_lex::t_lev11::t_oper",nullptr,this,__LINE__);
         auto&ok=$.ok;if(!ok)return ok;
-        static const auto g_static_var_0=QapStrFinder::fromArr(split("^",","));
-        ok=dev.go_any_str_from_vec(value,g_static_var_0);$(ok,",\"^\"");
+        ok=dev.go_const("&&");$(ok,",\"&\"");
         if(!ok)return ok;
         return ok;
       }
+      inline static const string value="&&";
     };
     struct t_item:public t_node_base{
     #define DEF_PRO_STRUCT_INFO(NAME,PARENT,OWNER)NAME(t_item)OWNER(t_lev11)
     #define DEF_PRO_VARIABLE(ADDBEG,ADDVAR,ADDEND)\
     ADDBEG()\
+    ADDVAR(t_sep,$sep0,DEF,$,$)\
     ADDVAR(t_oper,oper,DEF,$,$)\
+    ADDVAR(t_sep,$sep2,DEF,$,$)\
     ADDVAR(t_lev10,expr,DEF,$,$)\
     ADDEND()
     //=====+>>>>>t_item
@@ -1379,9 +1673,11 @@ struct t_simple_stat_lex:public t_node_base{
       bool go(i_dev&dev){
         t_fallback $(dev,"t_simple_stat_lex::t_lev11::t_item",nullptr,this,__LINE__);
         auto&ok=$.ok;if(!ok)return ok;
-        ok=dev.go_auto(oper);$(ok,"t_oper,\"^\"");
+        {bool ok=dev.go_auto($sep0);$(ok,"t_sep,\"\\t\\n\\r /\"");}
+        ok=dev.go_auto(oper);$(ok,"t_oper,\"&\"");
         if(!ok)return ok;
-        ok=dev.go_auto(expr);$(ok,"t_lev10,gen_dips(\"!\\\"'(09@Zaz\")+\"$+-_~\"");
+        {bool ok=dev.go_auto($sep2);$(ok,"t_sep,\"\\t\\n\\r /\"");}
+        ok=dev.go_auto(expr);$(ok,"t_lev10,gen_dips(\"\\t\\n \\\"'(/9@Zaz\")+\"\\r$+-_~\"");
         if(!ok)return ok;
         return ok;
       }
@@ -1396,6 +1692,7 @@ struct t_simple_stat_lex:public t_node_base{
   ADDBEG()\
   ADDVAR(t_lev10,expr,DEF,$,$)\
   ADDVAR(vector<t_item>,arr,DEF,$,$)\
+  ADDVAR(t_sep,$sep2,DEF,$,$)\
   ADDEND()
   //=====+>>>>>t_lev11
   #include "QapGenStructNoTemplate.inl"
@@ -1404,9 +1701,10 @@ struct t_simple_stat_lex:public t_node_base{
     bool go(i_dev&dev){
       t_fallback $(dev,"t_simple_stat_lex::t_lev11",nullptr,this,__LINE__);
       auto&ok=$.ok;if(!ok)return ok;
-      ok=dev.go_auto(expr);$(ok,"t_lev10,gen_dips(\"!\\\"'(09@Zaz\")+\"$+-_~\"");
+      ok=dev.go_auto(expr);$(ok,"t_lev10,gen_dips(\"\\t\\n \\\"'(/9@Zaz\")+\"\\r$+-_~\"");
       if(!ok)return ok;
-      {bool ok=dev.go_auto(arr);$(ok,"vector<t_item>,\"^\"");}
+      {bool ok=dev.go_auto(arr);$(ok,"vector<t_item>,\"\\t\\n\\r &/\"");}
+      {bool ok=dev.go_auto($sep2);$(ok,"t_sep,\"\\t\\n\\r /\"");}
       return ok;
     }
   public:
@@ -1416,7 +1714,6 @@ struct t_simple_stat_lex:public t_node_base{
     #define DEF_PRO_STRUCT_INFO(NAME,PARENT,OWNER)NAME(t_oper)OWNER(t_lev12)
     #define DEF_PRO_VARIABLE(ADDBEG,ADDVAR,ADDEND)\
     ADDBEG()\
-    ADDVAR(string,value,DEF,$,$)\
     ADDEND()
     //=====+>>>>>t_oper
     #include "QapGenStructNoTemplate.inl"
@@ -1425,17 +1722,19 @@ struct t_simple_stat_lex:public t_node_base{
       bool go(i_dev&dev){
         t_fallback $(dev,"t_simple_stat_lex::t_lev12::t_oper",nullptr,this,__LINE__);
         auto&ok=$.ok;if(!ok)return ok;
-        static const auto g_static_var_0=QapStrFinder::fromArr(split("|",","));
-        ok=dev.go_any_str_from_vec(value,g_static_var_0);$(ok,",\"|\"");
+        ok=dev.go_const("||");$(ok,",\"|\"");
         if(!ok)return ok;
         return ok;
       }
+      inline static const string value="||";
     };
     struct t_item:public t_node_base{
     #define DEF_PRO_STRUCT_INFO(NAME,PARENT,OWNER)NAME(t_item)OWNER(t_lev12)
     #define DEF_PRO_VARIABLE(ADDBEG,ADDVAR,ADDEND)\
     ADDBEG()\
+    ADDVAR(t_sep,$sep0,DEF,$,$)\
     ADDVAR(t_oper,oper,DEF,$,$)\
+    ADDVAR(t_sep,$sep2,DEF,$,$)\
     ADDVAR(t_lev11,expr,DEF,$,$)\
     ADDEND()
     //=====+>>>>>t_item
@@ -1445,9 +1744,11 @@ struct t_simple_stat_lex:public t_node_base{
       bool go(i_dev&dev){
         t_fallback $(dev,"t_simple_stat_lex::t_lev12::t_item",nullptr,this,__LINE__);
         auto&ok=$.ok;if(!ok)return ok;
+        {bool ok=dev.go_auto($sep0);$(ok,"t_sep,\"\\t\\n\\r /\"");}
         ok=dev.go_auto(oper);$(ok,"t_oper,\"|\"");
         if(!ok)return ok;
-        ok=dev.go_auto(expr);$(ok,"t_lev11,gen_dips(\"!\\\"'(09@Zaz\")+\"$+-_~\"");
+        {bool ok=dev.go_auto($sep2);$(ok,"t_sep,\"\\t\\n\\r /\"");}
+        ok=dev.go_auto(expr);$(ok,"t_lev11,gen_dips(\"\\t\\n \\\"'(/9@Zaz\")+\"\\r$+-_~\"");
         if(!ok)return ok;
         return ok;
       }
@@ -1462,6 +1763,7 @@ struct t_simple_stat_lex:public t_node_base{
   ADDBEG()\
   ADDVAR(t_lev11,expr,DEF,$,$)\
   ADDVAR(vector<t_item>,arr,DEF,$,$)\
+  ADDVAR(t_sep,$sep2,DEF,$,$)\
   ADDEND()
   //=====+>>>>>t_lev12
   #include "QapGenStructNoTemplate.inl"
@@ -1470,64 +1772,60 @@ struct t_simple_stat_lex:public t_node_base{
     bool go(i_dev&dev){
       t_fallback $(dev,"t_simple_stat_lex::t_lev12",nullptr,this,__LINE__);
       auto&ok=$.ok;if(!ok)return ok;
-      ok=dev.go_auto(expr);$(ok,"t_lev11,gen_dips(\"!\\\"'(09@Zaz\")+\"$+-_~\"");
+      ok=dev.go_auto(expr);$(ok,"t_lev11,gen_dips(\"\\t\\n \\\"'(/9@Zaz\")+\"\\r$+-_~\"");
       if(!ok)return ok;
-      {bool ok=dev.go_auto(arr);$(ok,"vector<t_item>,\"|\"");}
+      {bool ok=dev.go_auto(arr);$(ok,"vector<t_item>,\"\\t\\n\\r /|\"");}
+      {bool ok=dev.go_auto($sep2);$(ok,"t_sep,\"\\t\\n\\r /\"");}
       return ok;
     }
   public:
   };
   struct t_lev13:public t_node_base{
-    struct t_oper:public t_node_base{
-    #define DEF_PRO_STRUCT_INFO(NAME,PARENT,OWNER)NAME(t_oper)OWNER(t_lev13)
+    struct t_ter_op_part:public t_node_base{
+    #define DEF_PRO_STRUCT_INFO(NAME,PARENT,OWNER)NAME(t_ter_op_part)OWNER(t_lev13)
     #define DEF_PRO_VARIABLE(ADDBEG,ADDVAR,ADDEND)\
     ADDBEG()\
-    ADDVAR(string,value,DEF,$,$)\
+    ADDVAR(t_sep,$sep0,DEF,$,$)\
+    ADDVAR(t_sep,$sep2,DEF,$,$)\
+    ADDVAR(TAutoPtr<t_lev13>,true_expr,DEF,$,$)\
+    ADDVAR(t_sep,$sep4,DEF,$,$)\
+    ADDVAR(t_sep,$sep6,DEF,$,$)\
+    ADDVAR(TAutoPtr<t_lev13>,false_expr,DEF,$,$)\
+    ADDVAR(t_sep,$sep8,DEF,$,$)\
     ADDEND()
-    //=====+>>>>>t_oper
+    //=====+>>>>>t_ter_op_part
     #include "QapGenStructNoTemplate.inl"
-    //<<<<<+=====t_oper
+    //<<<<<+=====t_ter_op_part
     public:
       bool go(i_dev&dev){
-        t_fallback $(dev,"t_simple_stat_lex::t_lev13::t_oper",nullptr,this,__LINE__);
+        t_fallback $(dev,"t_simple_stat_lex::t_lev13::t_ter_op_part",nullptr,this,__LINE__);
         auto&ok=$.ok;if(!ok)return ok;
-        static const auto g_static_var_0=QapStrFinder::fromArr(split("&&",","));
-        ok=dev.go_any_str_from_vec(value,g_static_var_0);$(ok,",\"&\"");
+        {bool ok=dev.go_auto($sep0);$(ok,"t_sep,\"\\t\\n\\r /\"");}
+        ok=dev.go_const("?");$(ok,",\"?\"");
         if(!ok)return ok;
-        return ok;
-      }
-    };
-    struct t_item:public t_node_base{
-    #define DEF_PRO_STRUCT_INFO(NAME,PARENT,OWNER)NAME(t_item)OWNER(t_lev13)
-    #define DEF_PRO_VARIABLE(ADDBEG,ADDVAR,ADDEND)\
-    ADDBEG()\
-    ADDVAR(t_oper,oper,DEF,$,$)\
-    ADDVAR(t_lev12,expr,DEF,$,$)\
-    ADDEND()
-    //=====+>>>>>t_item
-    #include "QapGenStructNoTemplate.inl"
-    //<<<<<+=====t_item
-    public:
-      bool go(i_dev&dev){
-        t_fallback $(dev,"t_simple_stat_lex::t_lev13::t_item",nullptr,this,__LINE__);
-        auto&ok=$.ok;if(!ok)return ok;
-        ok=dev.go_auto(oper);$(ok,"t_oper,\"&\"");
+        {bool ok=dev.go_auto($sep2);$(ok,"t_sep,\"\\t\\n\\r /\"");}
+        ok=dev.go_auto(true_expr);$(ok,"TAutoPtr<t_lev13>,gen_dips(\"\\t\\n \\\"'(/9@Zaz\")+\"\\r$+-_~\"");
         if(!ok)return ok;
-        ok=dev.go_auto(expr);$(ok,"t_lev12,gen_dips(\"!\\\"'(09@Zaz\")+\"$+-_~\"");
+        {bool ok=dev.go_auto($sep4);$(ok,"t_sep,\"\\t\\n\\r /\"");}
+        ok=dev.go_const(":");$(ok,",\":\"");
         if(!ok)return ok;
+        {bool ok=dev.go_auto($sep6);$(ok,"t_sep,\"\\t\\n\\r /\"");}
+        ok=dev.go_auto(false_expr);$(ok,"TAutoPtr<t_lev13>,gen_dips(\"\\t\\n \\\"'(/9@Zaz\")+\"\\r$+-_~\"");
+        if(!ok)return ok;
+        {bool ok=dev.go_auto($sep8);$(ok,"t_sep,\"\\t\\n\\r /\"");}
         return ok;
       }
     };
   #define DEF_PRO_NESTED(F)\
     /*<DEF_PRO_NESTED>*/\
-    F(t_oper)\
-    F(t_item)\
+    F(t_ter_op_part)\
     /*</DEF_PRO_NESTED>*/
   #define DEF_PRO_STRUCT_INFO(NAME,PARENT,OWNER)NAME(t_lev13)OWNER(t_simple_stat_lex)
   #define DEF_PRO_VARIABLE(ADDBEG,ADDVAR,ADDEND)\
   ADDBEG()\
   ADDVAR(t_lev12,expr,DEF,$,$)\
-  ADDVAR(vector<t_item>,arr,DEF,$,$)\
+  ADDVAR(t_sep,$sep1,DEF,$,$)\
+  ADDVAR(TAutoPtr<t_ter_op_part>,ter_op_part,DEF,$,$)\
   ADDEND()
   //=====+>>>>>t_lev13
   #include "QapGenStructNoTemplate.inl"
@@ -1536,75 +1834,10 @@ struct t_simple_stat_lex:public t_node_base{
     bool go(i_dev&dev){
       t_fallback $(dev,"t_simple_stat_lex::t_lev13",nullptr,this,__LINE__);
       auto&ok=$.ok;if(!ok)return ok;
-      ok=dev.go_auto(expr);$(ok,"t_lev12,gen_dips(\"!\\\"'(09@Zaz\")+\"$+-_~\"");
+      ok=dev.go_auto(expr);$(ok,"t_lev12,gen_dips(\"\\t\\n \\\"'(/9@Zaz\")+\"\\r$+-_~\"");
       if(!ok)return ok;
-      {bool ok=dev.go_auto(arr);$(ok,"vector<t_item>,\"&\"");}
-      return ok;
-    }
-  public:
-  };
-  struct t_lev14:public t_node_base{
-    struct t_oper:public t_node_base{
-    #define DEF_PRO_STRUCT_INFO(NAME,PARENT,OWNER)NAME(t_oper)OWNER(t_lev14)
-    #define DEF_PRO_VARIABLE(ADDBEG,ADDVAR,ADDEND)\
-    ADDBEG()\
-    ADDVAR(string,value,DEF,$,$)\
-    ADDEND()
-    //=====+>>>>>t_oper
-    #include "QapGenStructNoTemplate.inl"
-    //<<<<<+=====t_oper
-    public:
-      bool go(i_dev&dev){
-        t_fallback $(dev,"t_simple_stat_lex::t_lev14::t_oper",nullptr,this,__LINE__);
-        auto&ok=$.ok;if(!ok)return ok;
-        static const auto g_static_var_0=QapStrFinder::fromArr(split("||",","));
-        ok=dev.go_any_str_from_vec(value,g_static_var_0);$(ok,",\"|\"");
-        if(!ok)return ok;
-        return ok;
-      }
-    };
-    struct t_item:public t_node_base{
-    #define DEF_PRO_STRUCT_INFO(NAME,PARENT,OWNER)NAME(t_item)OWNER(t_lev14)
-    #define DEF_PRO_VARIABLE(ADDBEG,ADDVAR,ADDEND)\
-    ADDBEG()\
-    ADDVAR(t_oper,oper,DEF,$,$)\
-    ADDVAR(t_lev13,expr,DEF,$,$)\
-    ADDEND()
-    //=====+>>>>>t_item
-    #include "QapGenStructNoTemplate.inl"
-    //<<<<<+=====t_item
-    public:
-      bool go(i_dev&dev){
-        t_fallback $(dev,"t_simple_stat_lex::t_lev14::t_item",nullptr,this,__LINE__);
-        auto&ok=$.ok;if(!ok)return ok;
-        ok=dev.go_auto(oper);$(ok,"t_oper,\"|\"");
-        if(!ok)return ok;
-        ok=dev.go_auto(expr);$(ok,"t_lev13,gen_dips(\"!\\\"'(09@Zaz\")+\"$+-_~\"");
-        if(!ok)return ok;
-        return ok;
-      }
-    };
-  #define DEF_PRO_NESTED(F)\
-    /*<DEF_PRO_NESTED>*/\
-    F(t_oper)\
-    F(t_item)\
-    /*</DEF_PRO_NESTED>*/
-  #define DEF_PRO_STRUCT_INFO(NAME,PARENT,OWNER)NAME(t_lev14)OWNER(t_simple_stat_lex)
-  #define DEF_PRO_VARIABLE(ADDBEG,ADDVAR,ADDEND)\
-  ADDBEG()\
-  ADDVAR(t_lev13,expr,DEF,$,$)\
-  ADDVAR(vector<t_item>,arr,DEF,$,$)\
-  ADDEND()
-  //=====+>>>>>t_lev14
-  #include "QapGenStructNoTemplate.inl"
-  //<<<<<+=====t_lev14
-  public:
-    bool go(i_dev&dev){
-      t_fallback $(dev,"t_simple_stat_lex::t_lev14",nullptr,this,__LINE__);
-      auto&ok=$.ok;if(!ok)return ok;
-      ok=dev.go_auto(expr);$(ok,"t_lev13,gen_dips(\"!\\\"'(09@Zaz\")+\"$+-_~\"");
-      if(!ok)return ok;
-      {bool ok=dev.go_auto(arr);$(ok,"vector<t_item>,\"|\"");}
+      {bool ok=dev.go_auto($sep1);$(ok,"t_sep,\"\\t\\n\\r /\"");}
+      {bool ok=dev.go_auto(ter_op_part);$(ok,"TAutoPtr<t_ter_op_part>,\"\\t\\n\\r /?\"");}
       return ok;
     }
   public:
@@ -1959,7 +2192,7 @@ struct t_simple_stat_lex:public t_node_base{
     ADDBEG()\
     ADDVAR(t_sep,sep0,DEF,$,$)\
     ADDVAR(t_sep,sep1,DEF,$,$)\
-    ADDVAR(t_lev14,value,DEF,$,$)\
+    ADDVAR(t_lev13,value,DEF,$,$)\
     ADDEND()
     //=====+>>>>>t_value
     #include "QapGenStructNoTemplate.inl"
@@ -1972,7 +2205,7 @@ struct t_simple_stat_lex:public t_node_base{
         ok=dev.go_const("=");$(ok,",\"=\"");
         if(!ok)return ok;
         {bool ok=dev.go_auto(sep1);$(ok,"t_sep,\"\\t\\n\\r /\"");}
-        ok=dev.go_auto(value);$(ok,"t_lev14,gen_dips(\"!\\\"'(09@Zaz\")+\"$+-_~\"");
+        ok=dev.go_auto(value);$(ok,"t_lev13,gen_dips(\"\\t\\n \\\"'(/9@Zaz\")+\"\\r$+-_~\"");
         if(!ok)return ok;
         return ok;
       }
@@ -2153,7 +2386,7 @@ struct t_simple_stat_lex:public t_node_base{
   #define DEF_PRO_STRUCT_INFO(NAME,PARENT,OWNER)NAME(t_expr_stat)PARENT(i_stat)OWNER(t_simple_stat_lex)
   #define DEF_PRO_VARIABLE(ADDBEG,ADDVAR,ADDEND)\
   ADDBEG()\
-  ADDVAR(t_lev14,body,DEF,$,$)\
+  ADDVAR(t_lev13,body,DEF,$,$)\
   ADDEND()
   //=====+>>>>>t_expr_stat
   #include "QapGenStructNoTemplate.inl"
@@ -2165,7 +2398,7 @@ struct t_simple_stat_lex:public t_node_base{
     bool go(i_dev&dev){
       t_fallback $(dev,"t_simple_stat_lex::t_expr_stat",nullptr,this,__LINE__);
       auto&ok=$.ok;if(!ok)return ok;
-      ok=dev.go_auto(body);$(ok,"t_lev14,gen_dips(\"!\\\"'(09@Zaz\")+\"$+-_~\"");
+      ok=dev.go_auto(body);$(ok,"t_lev13,gen_dips(\"\\t\\n \\\"'(/9@Zaz\")+\"\\r$+-_~\"");
       if(!ok)return ok;
       ok=dev.go_const(";");$(ok,",\";\"");
       if(!ok)return ok;
@@ -2482,7 +2715,7 @@ struct t_simple_stat_lex:public t_node_base{
     #define DEF_PRO_VARIABLE(ADDBEG,ADDVAR,ADDEND)\
     ADDBEG()\
     ADDVAR(t_sep,sep0,DEF,$,$)\
-    ADDVAR(t_lev14,expr,DEF,$,$)\
+    ADDVAR(t_lev13,expr,DEF,$,$)\
     ADDVAR(t_sep,sep1,DEF,$,$)\
     ADDEND()
     //=====+>>>>>t_elem
@@ -2495,7 +2728,7 @@ struct t_simple_stat_lex:public t_node_base{
         ok=dev.go_const("[");$(ok,",\"[\"");
         if(!ok)return ok;
         {bool ok=dev.go_auto(sep0);$(ok,"t_sep,\"\\t\\n\\r /\"");}
-        ok=dev.go_auto(expr);$(ok,"t_lev14,gen_dips(\"!\\\"'(09@Zaz\")+\"$+-_~\"");
+        ok=dev.go_auto(expr);$(ok,"t_lev13,gen_dips(\"\\t\\n \\\"'(/9@Zaz\")+\"\\r$+-_~\"");
         if(!ok)return ok;
         {bool ok=dev.go_auto(sep1);$(ok,"t_sep,\"\\t\\n\\r /\"");}
         ok=dev.go_const("]");$(ok,",\"]\"");
@@ -2572,7 +2805,7 @@ struct t_simple_stat_lex:public t_node_base{
   #define DEF_PRO_STRUCT_INFO(NAME,PARENT,OWNER)NAME(t_block_expr)PARENT(i_expr)OWNER(t_simple_stat_lex)
   #define DEF_PRO_VARIABLE(ADDBEG,ADDVAR,ADDEND)\
   ADDBEG()\
-  ADDVAR(t_lev14,body,DEF,$,$)\
+  ADDVAR(t_lev13,body,DEF,$,$)\
   ADDEND()
   //=====+>>>>>t_block_expr
   #include "QapGenStructNoTemplate.inl"
@@ -2586,7 +2819,7 @@ struct t_simple_stat_lex:public t_node_base{
       auto&ok=$.ok;if(!ok)return ok;
       ok=dev.go_const("(");$(ok,",\"(\"");
       if(!ok)return ok;
-      ok=dev.go_auto(body);$(ok,"t_lev14,gen_dips(\"!\\\"'(09@Zaz\")+\"$+-_~\"");
+      ok=dev.go_auto(body);$(ok,"t_lev13,gen_dips(\"\\t\\n \\\"'(/9@Zaz\")+\"\\r$+-_~\"");
       if(!ok)return ok;
       ok=dev.go_const(")");$(ok,",\")\"");
       if(!ok)return ok;
@@ -2598,7 +2831,7 @@ struct t_simple_stat_lex:public t_node_base{
   #define DEF_PRO_VARIABLE(ADDBEG,ADDVAR,ADDEND)\
   ADDBEG()\
   ADDVAR(t_sep,sep0,DEF,$,$)\
-  ADDVAR(t_lev14,body,DEF,$,$)\
+  ADDVAR(t_lev13,body,DEF,$,$)\
   ADDVAR(t_sep,sep1,DEF,$,$)\
   ADDEND()
   //=====+>>>>>t_call_param
@@ -2609,7 +2842,7 @@ struct t_simple_stat_lex:public t_node_base{
       t_fallback $(dev,"t_simple_stat_lex::t_call_param",nullptr,this,__LINE__);
       auto&ok=$.ok;if(!ok)return ok;
       {bool ok=dev.go_auto(sep0);$(ok,"t_sep,\"\\t\\n\\r /\"");}
-      ok=dev.go_auto(body);$(ok,"t_lev14,gen_dips(\"!\\\"'(09@Zaz\")+\"$+-_~\"");
+      ok=dev.go_auto(body);$(ok,"t_lev13,gen_dips(\"\\t\\n \\\"'(/9@Zaz\")+\"\\r$+-_~\"");
       if(!ok)return ok;
       {bool ok=dev.go_auto(sep1);$(ok,"t_sep,\"\\t\\n\\r /\"");}
       return ok;
@@ -2845,7 +3078,7 @@ struct t_simple_stat_lex:public t_node_base{
   ADDBEG()\
   ADDVAR(t_var_expr::t_impl,var,DEF,$,$)\
   ADDVAR(string,oper,DEF,$,$)\
-  ADDVAR(t_lev14,expr,DEF,$,$)\
+  ADDVAR(t_lev13,expr,DEF,$,$)\
   ADDEND()
   //=====+>>>>>t_set_oper
   #include "QapGenStructNoTemplate.inl"
@@ -2859,7 +3092,7 @@ struct t_simple_stat_lex:public t_node_base{
       static const auto g_static_var_1=QapStrFinder::fromArr(split("=,+=,-=,*=,/=,%=,|=,&=,^=,<<=,>>=",","));
       ok=dev.go_any_str_from_vec(oper,g_static_var_1);$(ok,",\"=+-*/%|&^<>\"");
       if(!ok)return ok;
-      ok=dev.go_auto(expr);$(ok,"t_lev14,gen_dips(\"!\\\"'(09@Zaz\")+\"$+-_~\"");
+      ok=dev.go_auto(expr);$(ok,"t_lev13,gen_dips(\"\\t\\n \\\"'(/9@Zaz\")+\"\\r$+-_~\"");
       if(!ok)return ok;
       return ok;
     }
@@ -2994,7 +3227,7 @@ struct t_simple_stat_lex:public t_node_base{
   #define DEF_PRO_VARIABLE(ADDBEG,ADDVAR,ADDEND)\
   ADDBEG()\
   ADDVAR(t_sep,sep0,DEF,$,$)\
-  ADDVAR(t_lev14,body,DEF,$,$)\
+  ADDVAR(t_lev13,body,DEF,$,$)\
   ADDVAR(t_sep,sep1,DEF,$,$)\
   ADDEND()
   //=====+>>>>>t_ret_stat
@@ -3011,7 +3244,7 @@ struct t_simple_stat_lex:public t_node_base{
       if(!ok)return ok;
       ok=dev.go_auto(sep0);$(ok,"t_sep,\"\\t\\n\\r /\"");
       if(!ok)return ok;
-      ok=dev.go_auto(body);$(ok,"t_lev14,gen_dips(\"!\\\"'(09@Zaz\")+\"$+-_~\"");
+      ok=dev.go_auto(body);$(ok,"t_lev13,gen_dips(\"\\t\\n \\\"'(/9@Zaz\")+\"\\r$+-_~\"");
       if(!ok)return ok;
       {bool ok=dev.go_auto(sep1);$(ok,"t_sep,\"\\t\\n\\r /\"");}
       ok=dev.go_const(";");$(ok,",\";\"");
@@ -3273,7 +3506,7 @@ struct t_simple_stat_lex:public t_node_base{
   ADDVAR(TAutoPtr<t_var_stat::t_impl>,init,DEF,$,$)\
   ADDVAR(t_sep,sep2,DEF,$,$)\
   ADDVAR(t_sep,sep3,DEF,$,$)\
-  ADDVAR(TAutoPtr<t_lev14>,cond,DEF,$,$)\
+  ADDVAR(TAutoPtr<t_lev13>,cond,DEF,$,$)\
   ADDVAR(t_sep,sep4,DEF,$,$)\
   ADDVAR(t_sep,sep5,DEF,$,$)\
   ADDVAR(TAutoPtr<t_next>,next,DEF,$,$)\
@@ -3302,7 +3535,7 @@ struct t_simple_stat_lex:public t_node_base{
       ok=dev.go_const(";");$(ok,",\";\"");
       if(!ok)return ok;
       {bool ok=dev.go_auto(sep3);$(ok,"t_sep,\"\\t\\n\\r /\"");}
-      {bool ok=dev.go_auto(cond);$(ok,"TAutoPtr<t_lev14>,gen_dips(\"!\\\"'(09@Zaz\")+\"$+-_~\"");}
+      {bool ok=dev.go_auto(cond);$(ok,"TAutoPtr<t_lev13>,gen_dips(\"\\t\\n \\\"'(/9@Zaz\")+\"\\r$+-_~\"");}
       {bool ok=dev.go_auto(sep4);$(ok,"t_sep,\"\\t\\n\\r /\"");}
       ok=dev.go_const(";");$(ok,",\";\"");
       if(!ok)return ok;
@@ -3352,7 +3585,7 @@ struct t_simple_stat_lex:public t_node_base{
   ADDBEG()\
   ADDVAR(t_sep,sep0,DEF,$,$)\
   ADDVAR(t_sep,sep1,DEF,$,$)\
-  ADDVAR(t_lev14,cond,DEF,$,$)\
+  ADDVAR(t_lev13,cond,DEF,$,$)\
   ADDVAR(t_sep,sep2,DEF,$,$)\
   ADDVAR(t_sep,sep3,DEF,$,$)\
   ADDVAR(TAutoPtr<i_stat>,bef,DEF,$,$)\
@@ -3374,7 +3607,7 @@ struct t_simple_stat_lex:public t_node_base{
       ok=dev.go_const("(");$(ok,",\"(\"");
       if(!ok)return ok;
       {bool ok=dev.go_auto(sep1);$(ok,"t_sep,\"\\t\\n\\r /\"");}
-      ok=dev.go_auto(cond);$(ok,"t_lev14,gen_dips(\"!\\\"'(09@Zaz\")+\"$+-_~\"");
+      ok=dev.go_auto(cond);$(ok,"t_lev13,gen_dips(\"\\t\\n \\\"'(/9@Zaz\")+\"\\r$+-_~\"");
       if(!ok)return ok;
       {bool ok=dev.go_auto(sep2);$(ok,"t_sep,\"\\t\\n\\r /\"");}
       ok=dev.go_const(")");$(ok,",\")\"");
@@ -3787,7 +4020,9 @@ struct t_sep_struct;
   F(t_cpp_comment      )\
   F(t_sep              )\
   F(t_name             )\
+  F(t_lev00            )\
   F(t_lev03            )\
+  F(t_lev04            )\
   F(t_lev05            )\
   F(t_lev06            )\
   F(t_lev07            )\
@@ -3797,7 +4032,6 @@ struct t_sep_struct;
   F(t_lev11            )\
   F(t_lev12            )\
   F(t_lev13            )\
-  F(t_lev14            )\
   F(t_string           )\
   F(t_int_expr         )\
   F(t_type_expr        )\
@@ -3915,7 +4149,7 @@ void t_simple_stat_lex::i_stat::t_poly_impl::load()
     F(t_var_stat,gen_dips("@Zaz")+"$_"),
     F(t_sep_stat,"\t\n\r /"),
     F(t_block_stat,"{"),
-    F(t_expr_stat,gen_dips("!\"'(09@Zaz")+"$+-_~"),
+    F(t_expr_stat,gen_dips("\t\n \"'(/9@Zaz")+"\r$+-_~"),
     F(t_set_oper_stat,gen_dips("@Zaz")+"$_"),
     F(t_func_stat,gen_dips("@Zaz")+"$_"),
     F(t_oper_stat,gen_dips("@Zaz")+"$_"),
@@ -4063,220 +4297,273 @@ e%3dstr%3ct%5fimpl%3e%28%29%3b%0a%20%20%7d%0a%20%20t%5fsep%5fseq%3ai%5fsep%7b%0a
 %7b%0a%20%20%20%20%22%2f%2f%22%0a%20%20%20%20string%20body%3dany%28dip%5finv%28%
 22%5cn%22%29%29%3f%3b%0a%20%20%7d%0a%20%20t%5fsep%7b%0a%20%20%20%20t%5fimpl%7b%0
 a%20%20%20%20%20%20vector%3cTAutoPtr%3ci%5fsep%3e%3e%20arr%3b%0a%20%20%20%20%7d%
-0a%20%20%20%20string%20value%3dstr%3ct%5fimpl%3e%28%29%3b%0a%20%20%7d%0a%20%20t%
-5fname%7b%0a%20%20%20%20t%5fkeyword%7b%0a%20%20%20%20%20%20string%20value%3dany%
-5fstr%5ffrom%5fvec%28split%28%22new%2cdelete%2cdefault%2cconsteval%2cfalse%2ctru
-e%2cnullptr%2cthis%2cstruct%2cclass%2cfor%2cif%2cwhile%2cdo%2cconst%2cconstexpr%
-2celse%2coperator%2cauto%2ccontinue%2cbreak%2creturn%2cgoto%2cvirtual%2coverride
-%2cpublic%2cprivate%2cprotected%2cfriend%2ctemplate%2ctypedef%2cusing%2cnamespac
-e%2cdecltype%22%2c%22%2c%22%29%29%3b%0a%20%20%20%20%7d%0a%20%20%20%20t%5fimpl%7b
-%0a%20%20%20%20%20%20char%20A%3dany%5fchar%28gen%5fdips%28%22azAZ%22%29%2b%22%5f
-%24%40%22%29%3b%0a%20%20%20%20%20%20string%20B%3dany%28gen%5fdips%28%22azAZ09%22
-%29%2b%22%5f%24%40%22%29%3f%3b%0a%20%20%20%20%7d%0a%20%20%20%20t%5fimpl%5fex%7b%
-0a%20%20%20%20%20%20t%5fimpl%20impl%3ddiff%3ct%5fkeyword%3e%28%29%3b%0a%20%20%20
-%20%7d%0a%20%20%20%20string%20value%3dstr%3ct%5fimpl%5fex%3e%28%29%3b%0a%20%20%7
-d%0a%20%20t%5flev03%7b%0a%20%20%20%20string%20oper%3dany%5fstr%5ffrom%5fvec%28sp
-lit%28%22%2b%2c%2d%2c%21%2c%7e%22%2c%22%2c%22%29%29%3f%3b%0a%20%20%20%20TAutoPtr
-%3ci%5fexpr%3e%20expr%3b%0a%20%20%7d%0a%20%20t%5flev05%7b%0a%20%20%20%20t%5foper
-%7b%0a%20%20%20%20%20%20string%20value%3dany%5fstr%5ffrom%5fvec%28split%28%22%2a
-%2c%2f%2c%25%22%2c%22%2c%22%29%29%3b%0a%20%20%20%20%7d%0a%20%20%20%20t%5fitem%7b
-%0a%20%20%20%20%20%20t%5foper%20oper%3b%0a%20%20%20%20%20%20t%5flev03%20expr%3b%
-0a%20%20%20%20%7d%0a%20%20%20%20t%5flev03%20expr%3b%0a%20%20%20%20vector%3ct%5fi
-tem%3e%20arr%3f%3b%0a%20%20%7d%0a%20%20t%5flev06%7b%0a%20%20%20%20t%5foper%7b%0a
-%20%20%20%20%20%20string%20value%3dany%5fstr%5ffrom%5fvec%28split%28%22%2b%2c%2d
-%22%2c%22%2c%22%29%29%3b%0a%20%20%20%20%7d%0a%20%20%20%20t%5fitem%7b%0a%20%20%20
-%20%20%20t%5foper%20oper%3b%0a%20%20%20%20%20%20t%5flev05%20expr%3b%0a%20%20%20%
-20%7d%0a%20%20%20%20t%5flev05%20expr%3b%0a%20%20%20%20vector%3ct%5fitem%3e%20arr
-%3f%3b%0a%20%20%7d%0a%20%20t%5flev07%7b%0a%20%20%20%20t%5foper%7b%0a%20%20%20%20
-%20%20string%20value%3dany%5fstr%5ffrom%5fvec%28split%28%22%3c%3c%2c%3e%3e%22%2c
-%22%2c%22%29%29%3b%0a%20%20%20%20%7d%0a%20%20%20%20t%5fitem%7b%0a%20%20%20%20%20
-%20t%5foper%20oper%3b%0a%20%20%20%20%20%20t%5flev06%20expr%3b%0a%20%20%20%20%7d%
-0a%20%20%20%20t%5flev06%20expr%3b%0a%20%20%20%20vector%3ct%5fitem%3e%20arr%3f%3b
-%0a%20%20%7d%0a%20%20t%5flev08%7b%0a%20%20%20%20t%5foper%7b%0a%20%20%20%20%20%20
-string%20value%3dany%5fstr%5ffrom%5fvec%28split%28%22%3c%2c%3c%3d%2c%3e%2c%3e%3d
-%22%2c%22%2c%22%29%29%3b%0a%20%20%20%20%7d%0a%20%20%20%20t%5fitem%7b%0a%20%20%20
-%20%20%20t%5foper%20oper%3b%0a%20%20%20%20%20%20t%5flev07%20expr%3b%0a%20%20%20%
-20%7d%0a%20%20%20%20t%5flev07%20expr%3b%0a%20%20%20%20vector%3ct%5fitem%3e%20arr
-%3f%3b%0a%20%20%7d%0a%20%20t%5flev09%7b%0a%20%20%20%20t%5foper%7b%0a%20%20%20%20
-%20%20string%20value%3dany%5fstr%5ffrom%5fvec%28split%28%22%3d%3d%2c%21%3d%22%2c
-%22%2c%22%29%29%3b%0a%20%20%20%20%7d%0a%20%20%20%20t%5fitem%7b%0a%20%20%20%20%20
-%20t%5foper%20oper%3b%0a%20%20%20%20%20%20t%5flev08%20expr%3b%0a%20%20%20%20%7d%
-0a%20%20%20%20t%5flev08%20expr%3b%0a%20%20%20%20vector%3ct%5fitem%3e%20arr%3f%3b
-%0a%20%20%7d%0a%20%20t%5flev10%7b%0a%20%20%20%20t%5foper%7b%0a%20%20%20%20%20%20
-string%20value%3dany%5fstr%5ffrom%5fvec%28split%28%22%26%22%2c%22%2c%22%29%29%3b
-%0a%20%20%20%20%7d%0a%20%20%20%20t%5fitem%7b%0a%20%20%20%20%20%20t%5foper%20oper
-%3b%0a%20%20%20%20%20%20t%5flev09%20expr%3b%0a%20%20%20%20%7d%0a%20%20%20%20t%5f
-lev09%20expr%3b%0a%20%20%20%20vector%3ct%5fitem%3e%20arr%3f%3b%0a%20%20%7d%0a%20
-%20t%5flev11%7b%0a%20%20%20%20t%5foper%7b%0a%20%20%20%20%20%20string%20value%3da
-ny%5fstr%5ffrom%5fvec%28split%28%22%5e%22%2c%22%2c%22%29%29%3b%0a%20%20%20%20%7d
-%0a%20%20%20%20t%5fitem%7b%0a%20%20%20%20%20%20t%5foper%20oper%3b%0a%20%20%20%20
-%20%20t%5flev10%20expr%3b%0a%20%20%20%20%7d%0a%20%20%20%20t%5flev10%20expr%3b%0a
-%20%20%20%20vector%3ct%5fitem%3e%20arr%3f%3b%0a%20%20%7d%0a%20%20t%5flev12%7b%0a
-%20%20%20%20t%5foper%7b%0a%20%20%20%20%20%20string%20value%3dany%5fstr%5ffrom%5f
-vec%28split%28%22%7c%22%2c%22%2c%22%29%29%3b%0a%20%20%20%20%7d%0a%20%20%20%20t%5
-fitem%7b%0a%20%20%20%20%20%20t%5foper%20oper%3b%0a%20%20%20%20%20%20t%5flev11%20
-expr%3b%0a%20%20%20%20%7d%0a%20%20%20%20t%5flev11%20expr%3b%0a%20%20%20%20vector
-%3ct%5fitem%3e%20arr%3f%3b%0a%20%20%7d%0a%20%20t%5flev13%7b%0a%20%20%20%20t%5fop
-er%7b%0a%20%20%20%20%20%20string%20value%3dany%5fstr%5ffrom%5fvec%28split%28%22%
-26%26%22%2c%22%2c%22%29%29%3b%0a%20%20%20%20%7d%0a%20%20%20%20t%5fitem%7b%0a%20%
-20%20%20%20%20t%5foper%20oper%3b%0a%20%20%20%20%20%20t%5flev12%20expr%3b%0a%20%2
-0%20%20%7d%0a%20%20%20%20t%5flev12%20expr%3b%0a%20%20%20%20vector%3ct%5fitem%3e%
-20arr%3f%3b%0a%20%20%7d%0a%20%20t%5flev14%7b%0a%20%20%20%20t%5foper%7b%0a%20%20%
-20%20%20%20string%20value%3dany%5fstr%5ffrom%5fvec%28split%28%22%7c%7c%22%2c%22%
+0a%20%20%20%20string%20value%3dstr%3ct%5fimpl%3e%28%29%3b%0a%20%20%7d%0a%20%20us
+ing%20%22%20%22%20as%20t%5fsep%3b%0a%20%20t%5fname%7b%0a%20%20%20%20t%5fkeyword%
+7b%0a%20%20%20%20%20%20string%20value%3dany%5fstr%5ffrom%5fvec%28split%28%22new%
+2cdelete%2cdefault%2cconsteval%2cfalse%2ctrue%2cnullptr%2cthis%2cstruct%2cclass%
+2cfor%2cif%2cwhile%2cdo%2cconst%2cconstexpr%2celse%2coperator%2cauto%2ccontinue%
+2cbreak%2creturn%2cgoto%2cvirtual%2coverride%2cpublic%2cprivate%2cprotected%2cfr
+iend%2ctemplate%2ctypedef%2cusing%2cnamespace%2cdecltype%22%2c%22%2c%22%29%29%3b
+%0a%20%20%20%20%7d%0a%20%20%20%20t%5fimpl%7b%0a%20%20%20%20%20%20char%20A%3dany%
+5fchar%28gen%5fdips%28%22azAZ%22%29%2b%22%5f%24%40%22%29%3b%0a%20%20%20%20%20%20
+string%20B%3dany%28gen%5fdips%28%22azAZ09%22%29%2b%22%5f%24%40%22%29%3f%3b%0a%20
+%20%20%20%7d%0a%20%20%20%20t%5fimpl%5fex%7b%0a%20%20%20%20%20%20t%5fimpl%20impl%
+3ddiff%3ct%5fkeyword%3e%28%29%3b%0a%20%20%20%20%7d%0a%20%20%20%20string%20value%
+3dstr%3ct%5fimpl%5fex%3e%28%29%3b%0a%20%20%7d%0a%20%20%2f%2at%5flev03%7b%0a%20%2
+0%20%20string%20oper%3dany%5fstr%5ffrom%5fvec%28split%28%22%2b%2c%2d%2c%21%2c%7e
+%22%2c%22%2c%22%29%29%3f%3b%0a%20%20%20%20TAutoPtr%3ci%5fexpr%3e%20expr%3b%0a%20
+%20%7d%0a%20%20t%5flev05%7b%0a%20%20%20%20t%5foper%7b%0a%20%20%20%20%20%20string
+%20value%3dany%5fstr%5ffrom%5fvec%28split%28%22%2a%2c%2f%2c%25%22%2c%22%2c%22%29
+%29%3b%0a%20%20%20%20%7d%0a%20%20%20%20t%5fitem%7b%0a%20%20%20%20%20%20t%5foper%
+20oper%3b%0a%20%20%20%20%20%20t%5flev03%20expr%3b%0a%20%20%20%20%7d%0a%20%20%20%
+20t%5flev03%20expr%3b%0a%20%20%20%20vector%3ct%5fitem%3e%20arr%3f%3b%0a%20%20%7d
+%0a%20%20t%5flev06%7b%0a%20%20%20%20t%5foper%7b%0a%20%20%20%20%20%20string%20val
+ue%3dany%5fstr%5ffrom%5fvec%28split%28%22%2b%2c%2d%22%2c%22%2c%22%29%29%3b%0a%20
+%20%20%20%7d%0a%20%20%20%20t%5fitem%7b%0a%20%20%20%20%20%20t%5foper%20oper%3b%0a
+%20%20%20%20%20%20t%5flev05%20expr%3b%0a%20%20%20%20%7d%0a%20%20%20%20t%5flev05%
+20expr%3b%0a%20%20%20%20vector%3ct%5fitem%3e%20arr%3f%3b%0a%20%20%7d%0a%20%20t%5
+flev07%7b%0a%20%20%20%20t%5foper%7b%0a%20%20%20%20%20%20string%20value%3dany%5fs
+tr%5ffrom%5fvec%28split%28%22%3c%3c%2c%3e%3e%22%2c%22%2c%22%29%29%3b%0a%20%20%20
+%20%7d%0a%20%20%20%20t%5fitem%7b%0a%20%20%20%20%20%20t%5foper%20oper%3b%0a%20%20
+%20%20%20%20t%5flev06%20expr%3b%0a%20%20%20%20%7d%0a%20%20%20%20t%5flev06%20expr
+%3b%0a%20%20%20%20vector%3ct%5fitem%3e%20arr%3f%3b%0a%20%20%7d%0a%20%20t%5flev08
+%7b%0a%20%20%20%20t%5foper%7b%0a%20%20%20%20%20%20string%20value%3dany%5fstr%5ff
+rom%5fvec%28split%28%22%3c%2c%3c%3d%2c%3e%2c%3e%3d%22%2c%22%2c%22%29%29%3b%0a%20
+%20%20%20%7d%0a%20%20%20%20t%5fitem%7b%0a%20%20%20%20%20%20t%5foper%20oper%3b%0a
+%20%20%20%20%20%20t%5flev07%20expr%3b%0a%20%20%20%20%7d%0a%20%20%20%20t%5flev07%
+20expr%3b%0a%20%20%20%20vector%3ct%5fitem%3e%20arr%3f%3b%0a%20%20%7d%0a%20%20t%5
+flev09%7b%0a%20%20%20%20t%5foper%7b%0a%20%20%20%20%20%20string%20value%3dany%5fs
+tr%5ffrom%5fvec%28split%28%22%3d%3d%2c%21%3d%22%2c%22%2c%22%29%29%3b%0a%20%20%20
+%20%7d%0a%20%20%20%20t%5fitem%7b%0a%20%20%20%20%20%20t%5foper%20oper%3b%0a%20%20
+%20%20%20%20t%5flev08%20expr%3b%0a%20%20%20%20%7d%0a%20%20%20%20t%5flev08%20expr
+%3b%0a%20%20%20%20vector%3ct%5fitem%3e%20arr%3f%3b%0a%20%20%7d%0a%20%20t%5flev10
+%7b%0a%20%20%20%20t%5foper%7b%0a%20%20%20%20%20%20string%20value%3dany%5fstr%5ff
+rom%5fvec%28split%28%22%26%22%2c%22%2c%22%29%29%3b%0a%20%20%20%20%7d%0a%20%20%20
+%20t%5fitem%7b%0a%20%20%20%20%20%20t%5foper%20oper%3b%0a%20%20%20%20%20%20t%5fle
+v09%20expr%3b%0a%20%20%20%20%7d%0a%20%20%20%20t%5flev09%20expr%3b%0a%20%20%20%20
+vector%3ct%5fitem%3e%20arr%3f%3b%0a%20%20%7d%0a%20%20t%5flev11%7b%0a%20%20%20%20
+t%5foper%7b%0a%20%20%20%20%20%20string%20value%3dany%5fstr%5ffrom%5fvec%28split%
+28%22%5e%22%2c%22%2c%22%29%29%3b%0a%20%20%20%20%7d%0a%20%20%20%20t%5fitem%7b%0a%
+20%20%20%20%20%20t%5foper%20oper%3b%0a%20%20%20%20%20%20t%5flev10%20expr%3b%0a%2
+0%20%20%20%7d%0a%20%20%20%20t%5flev10%20expr%3b%0a%20%20%20%20vector%3ct%5fitem%
+3e%20arr%3f%3b%0a%20%20%7d%0a%20%20t%5flev12%7b%0a%20%20%20%20t%5foper%7b%0a%20%
+20%20%20%20%20string%20value%3dany%5fstr%5ffrom%5fvec%28split%28%22%7c%22%2c%22%
 2c%22%29%29%3b%0a%20%20%20%20%7d%0a%20%20%20%20t%5fitem%7b%0a%20%20%20%20%20%20t
-%5foper%20oper%3b%0a%20%20%20%20%20%20t%5flev13%20expr%3b%0a%20%20%20%20%7d%0a%2
-0%20%20%20t%5flev13%20expr%3b%0a%20%20%20%20vector%3ct%5fitem%3e%20arr%3f%3b%0a%
-20%20%7d%0a%20%20t%5fstring%7b%0a%20%20%20%20%22%5c%22%22%0a%20%20%20%20string%2
-0value%3dstr%3cvector%3cTAutoPtr%3ci%5fstr%5fitem%3e%3e%3e%28%29%3f%3b%0a%20%20%
-20%20%22%5c%22%22%0a%20%20%7d%0a%20%20t%5fint%5fexpr%3ai%5fexpr%7b%0a%20%20%20%2
-0t%5fzero%3ai%5fval%7b%0a%20%20%20%20%20%20%220%22%0a%20%20%20%20%7d%0a%20%20%20
-%20t%5fnum%3ai%5fval%7b%0a%20%20%20%20%20%20char%20first%3dany%5fchar%28gen%5fdi
-ps%28%2219%22%29%29%3b%0a%20%20%20%20%20%20string%20num%3dany%28gen%5fdips%28%22
-09%22%29%29%3f%3b%0a%20%20%20%20%7d%0a%20%20%20%20string%20value%3dstr%3cTAutoPt
-r%3ci%5fval%3e%3e%28%29%3b%0a%20%20%7d%0a%20%20t%5ftype%5fexpr%7b%0a%20%20%20%20
-t%5fparams%7b%0a%20%20%20%20%20%20%22%7b%22%0a%20%20%20%20%20%20string%20type%3d
-str%3ct%5ftype%5fexpr%3e%28%29%3b%0a%20%20%20%20%20%20%22%2c%22%0a%20%20%20%20%2
-0%20t%5fint%5fexpr%20count%3b%0a%20%20%20%20%20%20%22%7d%22%0a%20%20%20%20%7d%0a
-%20%20%20%20t%5felem%7b%0a%20%20%20%20%20%20t%5fname%20name%3b%0a%20%20%20%20%20
-%20TAutoPtr%3ct%5fparams%3e%20params%3f%3b%0a%20%20%20%20%7d%0a%20%20%20%20t%5fi
-tem%7b%0a%20%20%20%20%20%20t%5fsep%20sep0%3f%3b%0a%20%20%20%20%20%20%22%3a%3a%22
-%0a%20%20%20%20%20%20t%5fsep%20sep1%3f%3b%0a%20%20%20%20%20%20t%5felem%20body%3b
-%0a%20%20%20%20%7d%0a%20%20%20%20t%5felem%20first%3b%0a%20%20%20%20vector%3ct%5f
-item%3e%20arr%3f%3b%0a%20%20%7d%0a%20%20t%5fvar%5fstat%3ai%5fstat%7b%0a%20%20%20
-%20t%5fvalue%7b%0a%20%20%20%20%20%20t%5fsep%20sep0%3f%3b%0a%20%20%20%20%20%20%22
-%3d%22%0a%20%20%20%20%20%20t%5fsep%20sep1%3f%3b%0a%20%20%20%20%20%20t%5flev14%20
-value%3b%0a%20%20%20%20%7d%0a%20%20%20%20t%5ftype%5fimpl%3ai%5fimpl%7b%0a%20%20%
-20%20%20%20t%5ftype%5fexpr%20type%3b%0a%20%20%20%20%20%20t%5fsep%20sep0%3b%0a%20
-%20%20%20%20%20t%5fname%20name%3b%0a%20%20%20%20%20%20TAutoPtr%3ct%5fvalue%3e%20
-value%3f%3b%0a%20%20%20%20%20%20t%5fsep%20sep1%3f%3b%0a%20%20%20%20%7d%0a%20%20%
-20%20t%5fauto%5fimpl%3ai%5fimpl%7b%0a%20%20%20%20%20%20%22auto%22%0a%20%20%20%20
-%20%20t%5fsep%20sep0%3b%0a%20%20%20%20%20%20t%5fname%20name%3b%0a%20%20%20%20%20
-%20TAutoPtr%3ct%5fvalue%3e%20value%3f%3b%0a%20%20%20%20%20%20t%5fsep%20sep1%3f%3
-b%0a%20%20%20%20%7d%0a%20%20%20%20t%5fimpl%7b%0a%20%20%20%20%20%20TAutoPtr%3ci%5
-fimpl%3e%20impl%3b%0a%20%20%20%20%7d%0a%20%20%20%20t%5fimpl%20body%3b%0a%20%20%2
-0%20%22%3b%22%0a%20%20%7d%0a%20%20t%5fsep%5fstat%3ai%5fstat%7b%0a%20%20%20%20t%5
-fsep%20sep%3b%0a%20%20%7d%0a%20%20t%5fcommand%5fblock%7b%0a%20%20%20%20%22%7b%22
-%0a%20%20%20%20vector%3cTAutoPtr%3ci%5fstat%3e%3e%20arr%3f%3b%0a%20%20%20%20%22%
-7d%22%0a%20%20%7d%0a%20%20t%5fblock%5fstat%3ai%5fstat%7b%0a%20%20%20%20t%5fcomma
-nd%5fblock%20body%3b%0a%20%20%7d%0a%20%20t%5fexpr%5fstat%3ai%5fstat%7b%0a%20%20%
-20%20t%5flev14%20body%3b%0a%20%20%20%20%22%3b%22%0a%20%20%7d%0a%20%20t%5fchar%5f
-expr%3ai%5fexpr%7b%0a%20%20%20%20t%5fchar%5fitem%20body%3b%0a%20%20%7d%0a%20%20t
-%5fbool%5fexpr%3ai%5fexpr%7b%0a%20%20%20%20string%20value%3dany%5fstr%5ffrom%5fv
-ec%28split%28%22true%2cfalse%22%2c%22%2c%22%29%29%3b%0a%20%20%7d%0a%20%20t%5fstr
-ing%5fexpr%3ai%5fexpr%7b%0a%20%20%20%20t%5fstring%20body%3b%0a%20%20%7d%0a%20%20
-t%5freal%5fexpr%3ai%5fexpr%7b%0a%20%20%20%20t%5ffrac%7b%0a%20%20%20%20%20%20%22%
-2e%22%0a%20%20%20%20%20%20string%20arr%3dany%28gen%5fdips%28%2209%22%29%29%3b%0a
-%20%20%20%20%7d%0a%20%20%20%20t%5fsign%7b%0a%20%20%20%20%20%20char%20sign%3dany%
-5fchar%28%22%2d%2b%22%29%3b%0a%20%20%20%20%7d%0a%20%20%20%20t%5fexp%7b%0a%20%20%
-20%20%20%20char%20e%3dany%5fchar%28%22eE%22%29%3b%0a%20%20%20%20%20%20TAutoPtr%3
-ct%5fsign%3e%20sign%3f%3b%0a%20%20%20%20%20%20string%20arr%3dany%28gen%5fdips%28
-%2209%22%29%29%3b%0a%20%20%20%20%7d%0a%20%20%20%20t%5fnum%3ai%5fval%7b%0a%20%20%
-20%20%20%20char%20first%3dany%5fchar%28gen%5fdips%28%2219%22%29%29%3b%0a%20%20%2
-0%20%20%20string%20num%3dany%28gen%5fdips%28%2209%22%29%29%3f%3b%0a%20%20%20%20%
-7d%0a%20%20%20%20t%5fzero%3ai%5fval%7b%0a%20%20%20%20%20%20%220%22%0a%20%20%20%2
-0%7d%0a%20%20%20%20t%5fimpl%7b%0a%20%20%20%20%20%20TAutoPtr%3ci%5fval%3e%20val%3
-b%0a%20%20%20%20%20%20TAutoPtr%3ct%5ffrac%3e%20frac%3b%0a%20%20%20%20%20%20TAuto
-Ptr%3ct%5fexp%3e%20exp%3f%3b%0a%20%20%20%20%7d%0a%20%20%20%20string%20value%3dst
-r%3ct%5fimpl%3e%28%29%3b%0a%20%20%7d%0a%20%20t%5fvar%5fexpr%3ai%5fexpr%7b%0a%20%
-20%20%20t%5felem%7b%0a%20%20%20%20%20%20%22%5b%22%0a%20%20%20%20%20%20t%5fsep%20
-sep0%3f%3b%0a%20%20%20%20%20%20t%5flev14%20expr%3b%0a%20%20%20%20%20%20t%5fsep%2
-0sep1%3f%3b%0a%20%20%20%20%20%20%22%5d%22%0a%20%20%20%20%7d%0a%20%20%20%20t%5fit
-em%7b%0a%20%20%20%20%20%20t%5fname%20name%3b%0a%20%20%20%20%20%20vector%3ct%5fel
-em%3e%20arr%3f%3b%0a%20%20%20%20%7d%0a%20%20%20%20t%5fimpl%7b%0a%20%20%20%20%20%
-20vector%3ct%5fitem%3e%20arr%3dvec%28%22%2e%22%29%3b%0a%20%20%20%20%7d%0a%20%20%
-20%20t%5fimpl%20body%3b%0a%20%20%7d%0a%20%20t%5fblock%5fexpr%3ai%5fexpr%7b%0a%20
-%20%20%20%22%28%22%0a%20%20%20%20t%5flev14%20body%3b%0a%20%20%20%20%22%29%22%0a%
-20%20%7d%0a%20%20t%5fcall%5fparam%7b%0a%20%20%20%20t%5fsep%20sep0%3f%3b%0a%20%20
-%20%20t%5flev14%20body%3b%0a%20%20%20%20t%5fsep%20sep1%3f%3b%0a%20%20%7d%0a%20%2
-0t%5fcall%5fparams%7b%0a%20%20%20%20%22%28%22%0a%20%20%20%20t%5fsep%20sep%3f%3b%
-0a%20%20%20%20vector%3ct%5fcall%5fparam%3e%20arr%3dvec%28%22%2c%22%29%3f%3b%0a%2
-0%20%20%20%22%29%22%0a%20%20%7d%0a%20%20t%5fcall%5fexpr%3ai%5fexpr%7b%0a%20%20%2
-0%20t%5fdot%3ai%5fcall%7b%0a%20%20%20%20%20%20t%5fvar%5fexpr%3a%3at%5fimpl%20bod
-y%3b%0a%20%20%20%20%7d%0a%20%20%20%20t%5fcolon%3ai%5fcall%7b%0a%20%20%20%20%20%2
-0vector%3ct%5fname%3e%20arr%3dbin%5foper%28%22%3a%3a%22%29%3b%0a%20%20%20%20%7d%
-0a%20%20%20%20TAutoPtr%3ci%5fcall%3e%20call%3b%0a%20%20%20%20t%5fsep%20sep%3f%3b
-%0a%20%20%20%20t%5fcall%5fparams%20params%3b%0a%20%20%7d%0a%20%20t%5fparam%7b%0a
-%20%20%20%20t%5fsep%20sep0%3f%3b%0a%20%20%20%20string%20type%3dstr%3ct%5ftype%5f
-expr%3e%28%29%3b%0a%20%20%20%20t%5fsep%20sep1%3b%0a%20%20%20%20t%5fname%20name%3
-b%0a%20%20%20%20t%5fsep%20sep2%3f%3b%0a%20%20%7d%0a%20%20t%5fparams%7b%0a%20%20%
-20%20%22%28%22%0a%20%20%20%20vector%3ct%5fparam%3e%20arr%3dvec%28%22%2c%22%29%3f
-%3b%0a%20%20%20%20t%5fsep%20sep%3f%3b%0a%20%20%20%20%22%29%22%0a%20%20%7d%0a%20%
-20t%5fset%5foper%7b%0a%20%20%20%20t%5fvar%5fexpr%3a%3at%5fimpl%20var%3b%0a%20%20
-%20%20string%20oper%3dany%5fstr%5ffrom%5fvec%28split%28%22%3d%2c%2b%3d%2c%2d%3d%
-2c%2a%3d%2c%2f%3d%2c%25%3d%2c%7c%3d%2c%26%3d%2c%5e%3d%2c%3c%3c%3d%2c%3e%3e%3d%22
-%2c%22%2c%22%29%29%3b%0a%20%20%20%20t%5flev14%20expr%3b%0a%20%20%7d%0a%20%20t%5f
-set%5foper%5fstat%3ai%5fstat%7b%0a%20%20%20%20t%5fset%5foper%20body%3b%0a%20%20%
-20%20%22%3b%22%0a%20%20%7d%0a%20%20t%5ffunc%5fstat%3ai%5fstat%7b%0a%20%20%20%20t
-%5fimpl%7b%0a%20%20%20%20%20%20string%20type%3dstr%3ct%5ftype%5fexpr%3e%28%29%3b
-%0a%20%20%20%20%20%20t%5fsep%20sep0%3b%0a%20%20%20%20%20%20t%5fname%20name%3b%0a
-%20%20%20%20%20%20t%5fsep%20sep1%3f%3b%0a%20%20%20%20%20%20t%5fparams%20params%3
-b%0a%20%20%20%20%20%20t%5fsep%20sep2%3f%3b%0a%20%20%20%20%20%20t%5fcommand%5fblo
-ck%20body%3b%0a%20%20%20%20%7d%0a%20%20%20%20t%5fimpl%20body%3b%0a%20%20%7d%0a%2
-0%20t%5foper%5fstat%3ai%5fstat%7b%0a%20%20%20%20t%5fname%20type%3b%0a%20%20%20%2
-0t%5fsep%20sep0%3b%0a%20%20%20%20%22operator%22%0a%20%20%20%20t%5fsep%20sep1%3f%
-3b%0a%20%20%20%20string%20oper%3dany%5fstr%5ffrom%5fvec%28split%28%22%3d%2c%2b%3
-d%2c%2d%3d%2c%2a%3d%2c%2f%3d%2c%25%3d%2c%7c%3d%2c%26%3d%2c%5e%3d%2c%3c%3c%3d%2c%
-3e%3e%3d%2c%7c%7c%2c%26%26%2c%7c%2c%5e%2c%26%2c%3d%3d%2c%21%3d%2c%3c%2c%3c%3d%2c
-%3e%2c%3e%3d%2c%3c%3c%2c%3e%3e%2c%2b%2c%2d%2c%2a%2c%2f%2c%25%2c%2b%2b%2c%2d%2d%2
-c%7e%2c%21%22%2c%22%2c%22%29%29%3b%0a%20%20%20%20t%5fsep%20sep2%3f%3b%0a%20%20%2
-0%20t%5fparams%20params%3b%0a%20%20%20%20t%5fsep%20sep3%3f%3b%0a%20%20%20%20t%5f
-command%5fblock%20body%3b%0a%20%20%7d%0a%20%20t%5fret%5fstat%3ai%5fstat%7b%0a%20
-%20%20%20%22return%22%0a%20%20%20%20t%5fsep%20sep0%3b%0a%20%20%20%20t%5flev14%20
-body%3b%0a%20%20%20%20t%5fsep%20sep1%3f%3b%0a%20%20%20%20%22%3b%22%0a%20%20%7d%0
-a%20%20t%5fnull%5fstat%3ai%5fstat%7b%0a%20%20%20%20%22%3b%22%0a%20%20%7d%0a%20%2
-0t%5fpostfix%5foper%7b%0a%20%20%20%20t%5fvar%5fexpr%3a%3at%5fimpl%20var%3b%0a%20
-%20%20%20string%20oper%3dany%5fstr%5ffrom%5fvec%28split%28%22%2b%2b%2c%2d%2d%22%
-2c%22%2c%22%29%29%3b%0a%20%20%7d%0a%20%20t%5fpostfix%5foper%5fstat%3ai%5fstat%7b
-%0a%20%20%20%20t%5fpostfix%5foper%20body%3b%0a%20%20%7d%0a%20%20t%5fbreak%5fstat
-%3ai%5fstat%7b%0a%20%20%20%20%22break%3b%22%0a%20%20%7d%0a%20%20t%5fcontinue%5fs
-tat%3ai%5fstat%7b%0a%20%20%20%20%22continue%3b%22%0a%20%20%7d%0a%20%20t%5ffor%5f
-stat%3ai%5fstat%7b%0a%20%20%20%20t%5fset%3ai%5fnext%7b%0a%20%20%20%20%20%20t%5fs
-et%5foper%20body%3b%0a%20%20%20%20%7d%0a%20%20%20%20t%5fpostfix%3ai%5fnext%7b%0a
-%20%20%20%20%20%20t%5fpostfix%5foper%20body%3b%0a%20%20%20%20%7d%0a%20%20%20%20t
-%5fnext%7b%0a%20%20%20%20%20%20TAutoPtr%3ci%5fnext%3e%20body%3b%0a%20%20%20%20%7
-d%0a%20%20%20%20%22for%22%0a%20%20%20%20t%5fsep%20sep0%3f%3b%0a%20%20%20%20%22%2
-8%22%0a%20%20%20%20t%5fsep%20sep1%3f%3b%0a%20%20%20%20TAutoPtr%3ct%5fvar%5fstat%
-3a%3at%5fimpl%3e%20init%3f%3b%0a%20%20%20%20t%5fsep%20sep2%3f%3b%0a%20%20%20%20%
-22%3b%22%0a%20%20%20%20t%5fsep%20sep3%3f%3b%0a%20%20%20%20TAutoPtr%3ct%5flev14%3
-e%20cond%3f%3b%0a%20%20%20%20t%5fsep%20sep4%3f%3b%0a%20%20%20%20%22%3b%22%0a%20%
-20%20%20t%5fsep%20sep5%3f%3b%0a%20%20%20%20TAutoPtr%3ct%5fnext%3e%20next%3f%3b%0
-a%20%20%20%20t%5fsep%20sep6%3f%3b%0a%20%20%20%20%22%29%22%0a%20%20%20%20t%5fsep%
-20sep7%3f%3b%0a%20%20%20%20TAutoPtr%3ci%5fstat%3e%20body%3b%0a%20%20%7d%0a%20%20
-t%5fif%5fstat%3ai%5fstat%7b%0a%20%20%20%20t%5felse%7b%0a%20%20%20%20%20%20t%5fse
-p%20sep0%3f%3b%0a%20%20%20%20%20%20%22else%22%0a%20%20%20%20%20%20t%5fsep%20sep1
-%3f%3b%0a%20%20%20%20%20%20TAutoPtr%3ci%5fstat%3e%20body%3b%0a%20%20%20%20%7d%0a
-%20%20%20%20%22if%22%0a%20%20%20%20t%5fsep%20sep0%3f%3b%0a%20%20%20%20%22%28%22%
-0a%20%20%20%20t%5fsep%20sep1%3f%3b%0a%20%20%20%20t%5flev14%20cond%3b%0a%20%20%20
-%20t%5fsep%20sep2%3f%3b%0a%20%20%20%20%22%29%22%0a%20%20%20%20t%5fsep%20sep3%3f%
-3b%0a%20%20%20%20TAutoPtr%3ci%5fstat%3e%20bef%3b%0a%20%20%20%20TAutoPtr%3ct%5fel
-se%3e%20aft%3f%3b%0a%20%20%7d%0a%20%20struct%20t%5fsep%5fstruct%3b%0a%20%20t%5fs
-truct%7b%0a%20%20%20%20t%5ffield%7b%0a%20%20%20%20%20%20t%5fsep%20sep0%3f%3b%0a%
-20%20%20%20%20%20t%5fvar%5fstat%3a%3at%5ftype%5fimpl%20body%3b%0a%20%20%20%20%20
-%20%22%3b%22%0a%20%20%20%20%20%20t%5fsep%20sep1%3f%3b%0a%20%20%20%20%7d%0a%20%20
-%20%20t%5fmethod%7b%0a%20%20%20%20%20%20t%5fsep%20sep0%3f%3b%0a%20%20%20%20%20%2
-0t%5ffunc%5fstat%3a%3at%5fimpl%20body%3b%0a%20%20%20%20%20%20t%5fsep%20sep1%3f%3
-b%0a%20%20%20%20%7d%0a%20%20%20%20%22struct%22%0a%20%20%20%20t%5fsep%20sep0%3b%0
-a%20%20%20%20t%5fname%20name%3b%0a%20%20%20%20t%5fsep%20sep1%3f%3b%0a%20%20%20%2
-0%22%7b%22%0a%20%20%20%20vector%3ct%5fsep%5fstruct%3e%20arr%3f%3b%0a%20%20%20%20
-vector%3ct%5ffield%3e%20fields%3f%3b%0a%20%20%20%20vector%3ct%5fmethod%3e%20meth
-ods%3f%3b%0a%20%20%20%20%22%7d%22%0a%20%20%7d%0a%20%20t%5fsep%5fstruct%7b%0a%20%
-20%20%20t%5fsep%20sep0%3f%3b%0a%20%20%20%20t%5fstruct%20body%3b%0a%20%20%20%20t%
-5fsep%20sep1%3f%3b%0a%20%20%7d%0a%20%20t%5fstruct%5fstat%3ai%5fstat%7b%0a%20%20%
-20%20t%5fstruct%20body%3b%0a%20%20%7d%0a%20%20t%5ftemplate%5fstat%3ai%5fstat%7b%
-0a%20%20%20%20t%5fparam%7b%0a%20%20%20%20%20%20t%5ftype%7b%0a%20%20%20%20%20%20%
-20%20%22class%22%0a%20%20%20%20%20%20%7d%0a%20%20%20%20%20%20t%5fsep%20sep0%3f%3
-b%0a%20%20%20%20%20%20t%5ftype%20type%3b%0a%20%20%20%20%20%20t%5fsep%20sep1%3f%3
-b%0a%20%20%20%20%20%20t%5fname%20name%3b%0a%20%20%20%20%20%20t%5fsep%20sep2%3f%3
-b%0a%20%20%20%20%7d%0a%20%20%20%20t%5fparams%7b%0a%20%20%20%20%20%20%22%7b%22%0a
-%20%20%20%20%20%20vector%3ct%5fparam%3e%20arr%3dvec%28%22%2c%22%29%3b%0a%20%20%2
-0%20%20%20%22%7d%22%0a%20%20%20%20%7d%0a%20%20%20%20t%5ffunc%5fbody%3ai%5fbody%7
-b%0a%20%20%20%20%20%20t%5ffunc%5fstat%3a%3at%5fimpl%20body%3b%0a%20%20%20%20%7d%
-0a%20%20%20%20t%5foper%5fbody%3ai%5fbody%7b%0a%20%20%20%20%20%20t%5foper%5fstat%
-20body%3b%0a%20%20%20%20%7d%0a%20%20%20%20t%5fstruct%5fbody%3ai%5fbody%7b%0a%20%
-20%20%20%20%20t%5fstruct%20body%3b%0a%20%20%20%20%7d%0a%20%20%20%20%22template%2
-2%0a%20%20%20%20t%5fsep%20sep0%3f%3b%0a%20%20%20%20t%5fparams%20params%3b%0a%20%
-20%20%20t%5fsep%20sep1%3f%3b%0a%20%20%20%20TAutoPtr%3ci%5fbody%3e%20body%3b%0a%2
-0%20%7d%0a%7d
+%5foper%20oper%3b%0a%20%20%20%20%20%20t%5flev11%20expr%3b%0a%20%20%20%20%7d%0a%2
+0%20%20%20t%5flev11%20expr%3b%0a%20%20%20%20vector%3ct%5fitem%3e%20arr%3f%3b%0a%
+20%20%7d%0a%20%20t%5flev13%7b%0a%20%20%20%20t%5foper%7b%0a%20%20%20%20%20%20stri
+ng%20value%3dany%5fstr%5ffrom%5fvec%28split%28%22%26%26%22%2c%22%2c%22%29%29%3b%
+0a%20%20%20%20%7d%0a%20%20%20%20t%5fitem%7b%0a%20%20%20%20%20%20t%5foper%20oper%
+3b%0a%20%20%20%20%20%20t%5flev12%20expr%3b%0a%20%20%20%20%7d%0a%20%20%20%20t%5fl
+ev12%20expr%3b%0a%20%20%20%20vector%3ct%5fitem%3e%20arr%3f%3b%0a%20%20%7d%0a%20%
+20t%5flev14%7b%0a%20%20%20%20t%5foper%7b%0a%20%20%20%20%20%20string%20value%3dan
+y%5fstr%5ffrom%5fvec%28split%28%22%7c%7c%22%2c%22%2c%22%29%29%3b%0a%20%20%20%20%
+7d%0a%20%20%20%20t%5fitem%7b%0a%20%20%20%20%20%20t%5foper%20oper%3b%0a%20%20%20%
+20%20%20t%5flev13%20expr%3b%0a%20%20%20%20%7d%0a%20%20%20%20t%5flev13%20expr%3b%
+0a%20%20%20%20vector%3ct%5fitem%3e%20arr%3f%3b%0a%20%20%7d%2a%2f%0a%20%20t%5flev
+00%7b%0a%20%20%20%20string%20oper%3dany%5fstr%5ffrom%5fvec%28split%28%22%2b%2c%2
+d%2c%21%2c%7e%22%2c%22%2c%22%29%29%3f%3b%0a%20%20%20%20%22%20%22%3f%0a%20%20%20%
+20TAutoPtr%3ci%5fexpr%3e%20expr%3b%0a%20%20%7d%0a%20%20t%5flev03%7b%0a%20%20%20%
+20t%5foper%7bstring%20value%3dany%5fstr%5ffrom%5fvec%28split%28%22%2a%2c%2f%2c%2
+5%22%2c%22%2c%22%29%29%3b%7d%0a%20%20%20%20t%5fitem%7b%22%20%22%3f%20t%5foper%20
+oper%3b%22%20%22%3ft%5flev00%20expr%3b%7d%0a%20%20%20%20t%5flev00%20expr%3b%0a%2
+0%20%20%20vector%3ct%5fitem%3e%20arr%3f%3b%0a%20%20%20%20%22%20%22%3f%0a%20%20%7
+d%0a%20%20t%5flev04%7b%0a%20%20%20%20t%5foper%7bstring%20value%3dany%5fstr%5ffro
+m%5fvec%28split%28%22%2b%2c%2d%22%2c%22%2c%22%29%29%3b%7d%0a%20%20%20%20t%5fitem
+%7b%22%20%22%3f%20t%5foper%20oper%3b%22%20%22%3ft%5flev03%20expr%3b%7d%0a%20%20%
+20%20t%5flev03%20expr%3b%0a%20%20%20%20vector%3ct%5fitem%3e%20arr%3f%3b%0a%20%20
+%20%20%22%20%22%3f%0a%20%20%7d%0a%20%20t%5flev05%7b%0a%20%20%20%20t%5foper%7bstr
+ing%20value%3dany%5fstr%5ffrom%5fvec%28split%28%22%3c%3c%2c%3e%3e%22%2c%22%2c%22
+%29%29%3b%7d%0a%20%20%20%20t%5fitem%7b%22%20%22%3f%20t%5foper%20oper%3b%22%20%22
+%3ft%5flev04%20expr%3b%7d%0a%20%20%20%20t%5flev04%20expr%3b%0a%20%20%20%20vector
+%3ct%5fitem%3e%20arr%3f%3b%0a%20%20%20%20%22%20%22%3f%0a%20%20%7d%0a%20%20t%5fle
+v06%7b%0a%20%20%20%20t%5foper%7bstring%20value%3dany%5fstr%5ffrom%5fvec%28split%
+28%22%3c%2c%3c%3d%2c%3e%2c%3e%3d%22%2c%22%2c%22%29%29%3b%7d%0a%20%20%20%20t%5fit
+em%7b%22%20%22%3f%20t%5foper%20oper%3b%22%20%22%3ft%5flev05%20expr%3b%7d%0a%20%2
+0%20%20t%5flev05%20expr%3b%0a%20%20%20%20vector%3ct%5fitem%3e%20arr%3f%3b%0a%20%
+20%20%20%22%20%22%3f%0a%20%20%7d%0a%20%20t%5flev07%7b%0a%20%20%20%20t%5foper%7bs
+tring%20value%3dany%5fstr%5ffrom%5fvec%28split%28%22%3d%3d%2c%21%3d%22%2c%22%2c%
+22%29%29%3b%7d%0a%20%20%20%20t%5fitem%7b%22%20%22%3f%20t%5foper%20oper%3b%22%20%
+22%3ft%5flev06%20expr%3b%7d%0a%20%20%20%20t%5flev06%20expr%3b%0a%20%20%20%20vect
+or%3ct%5fitem%3e%20arr%3f%3b%0a%20%20%20%20%22%20%22%3f%0a%20%20%7d%0a%20%20t%5f
+lev08%7b%0a%20%20%20%20t%5foper%7b%22%26%22%5b%3a%3a%5dinline%20static%20const%2
+0string%20value%3d%22%26%22%3b%7d%0a%20%20%20%20t%5fitem%7b%22%20%22%3f%20t%5fop
+er%20oper%3b%22%20%22%3ft%5flev07%20expr%3b%7d%0a%20%20%20%20t%5flev07%20expr%3b
+%0a%20%20%20%20vector%3ct%5fitem%3e%20arr%3f%3b%0a%20%20%20%20%22%20%22%3f%0a%20
+%20%7d%0a%20%20t%5flev09%7b%0a%20%20%20%20t%5foper%7b%22%5e%22%5b%3a%3a%5dinline
+%20static%20const%20string%20value%3d%22%5e%22%3b%7d%0a%20%20%20%20t%5fitem%7b%2
+2%20%22%3f%20t%5foper%20oper%3b%22%20%22%3ft%5flev08%20expr%3b%7d%0a%20%20%20%20
+t%5flev08%20expr%3b%0a%20%20%20%20vector%3ct%5fitem%3e%20arr%3f%3b%0a%20%20%20%2
+0%22%20%22%3f%0a%20%20%7d%0a%20%20t%5flev10%7b%0a%20%20%20%20t%5foper%7b%22%7c%2
+2%5b%3a%3a%5dinline%20static%20const%20string%20value%3d%22%7c%22%3b%7d%0a%20%20
+%20%20t%5fitem%7b%22%20%22%3f%20t%5foper%20oper%3b%22%20%22%3ft%5flev09%20expr%3
+b%7d%0a%20%20%20%20t%5flev09%20expr%3b%0a%20%20%20%20vector%3ct%5fitem%3e%20arr%
+3f%3b%0a%20%20%20%20%22%20%22%3f%0a%20%20%7d%0a%20%20t%5flev11%7b%0a%20%20%20%20
+t%5foper%7b%22%26%26%22%5b%3a%3a%5dinline%20static%20const%20string%20value%3d%2
+2%26%26%22%3b%7d%0a%20%20%20%20t%5fitem%7b%22%20%22%3f%20t%5foper%20oper%3b%22%2
+0%22%3ft%5flev10%20expr%3b%7d%0a%20%20%20%20t%5flev10%20expr%3b%0a%20%20%20%20ve
+ctor%3ct%5fitem%3e%20arr%3f%3b%0a%20%20%20%20%22%20%22%3f%0a%20%20%7d%0a%20%20t%
+5flev12%7b%0a%20%20%20%20t%5foper%7b%22%7c%7c%22%5b%3a%3a%5dinline%20static%20co
+nst%20string%20value%3d%22%7c%7c%22%3b%7d%0a%20%20%20%20t%5fitem%7b%22%20%22%3f%
+20t%5foper%20oper%3b%22%20%22%3ft%5flev11%20expr%3b%7d%0a%20%20%20%20t%5flev11%2
+0expr%3b%0a%20%20%20%20vector%3ct%5fitem%3e%20arr%3f%3b%0a%20%20%20%20%22%20%22%
+3f%0a%20%20%7d%0a%20%20t%5flev13%7b%0a%20%20%20%20t%5fter%5fop%5fpart%7b%0a%20%2
+0%20%20%20%20%22%20%22%3f%20%22%3f%22%20%22%20%22%3f%0a%20%20%20%20%20%20TAutoPt
+r%3ct%5flev13%3e%20true%5fexpr%3b%0a%20%20%20%20%20%20%22%20%22%3f%20%22%3a%22%2
+0%22%20%22%3f%0a%20%20%20%20%20%20TAutoPtr%3ct%5flev13%3e%20false%5fexpr%3b%0a%2
+0%20%20%20%20%20%22%20%22%3f%0a%20%20%20%20%7d%0a%20%20%20%20t%5flev12%20expr%3b
+%0a%20%20%20%20%22%20%22%3f%0a%20%20%20%20TAutoPtr%3ct%5fter%5fop%5fpart%3e%20te
+r%5fop%5fpart%3f%3b%0a%20%20%7d%0a%20%20t%5fstring%7b%0a%20%20%20%20%22%5c%22%22
+%0a%20%20%20%20string%20value%3dstr%3cvector%3cTAutoPtr%3ci%5fstr%5fitem%3e%3e%3
+e%28%29%3f%3b%0a%20%20%20%20%22%5c%22%22%0a%20%20%7d%0a%20%20t%5fint%5fexpr%3ai%
+5fexpr%7b%0a%20%20%20%20t%5fzero%3ai%5fval%7b%0a%20%20%20%20%20%20%220%22%0a%20%
+20%20%20%7d%0a%20%20%20%20t%5fnum%3ai%5fval%7b%0a%20%20%20%20%20%20char%20first%
+3dany%5fchar%28gen%5fdips%28%2219%22%29%29%3b%0a%20%20%20%20%20%20string%20num%3
+dany%28gen%5fdips%28%2209%22%29%29%3f%3b%0a%20%20%20%20%7d%0a%20%20%20%20string%
+20value%3dstr%3cTAutoPtr%3ci%5fval%3e%3e%28%29%3b%0a%20%20%7d%0a%20%20t%5ftype%5
+fexpr%7b%0a%20%20%20%20t%5fparams%7b%0a%20%20%20%20%20%20%22%7b%22%0a%20%20%20%2
+0%20%20string%20type%3dstr%3ct%5ftype%5fexpr%3e%28%29%3b%0a%20%20%20%20%20%20%22
+%2c%22%0a%20%20%20%20%20%20t%5fint%5fexpr%20count%3b%0a%20%20%20%20%20%20%22%7d%
+22%0a%20%20%20%20%7d%0a%20%20%20%20t%5felem%7b%0a%20%20%20%20%20%20t%5fname%20na
+me%3b%0a%20%20%20%20%20%20TAutoPtr%3ct%5fparams%3e%20params%3f%3b%0a%20%20%20%20
+%7d%0a%20%20%20%20t%5fitem%7b%0a%20%20%20%20%20%20t%5fsep%20sep0%3f%3b%0a%20%20%
+20%20%20%20%22%3a%3a%22%0a%20%20%20%20%20%20t%5fsep%20sep1%3f%3b%0a%20%20%20%20%
+20%20t%5felem%20body%3b%0a%20%20%20%20%7d%0a%20%20%20%20t%5felem%20first%3b%0a%2
+0%20%20%20vector%3ct%5fitem%3e%20arr%3f%3b%0a%20%20%7d%0a%20%20t%5fvar%5fstat%3a
+i%5fstat%7b%0a%20%20%20%20t%5fvalue%7b%0a%20%20%20%20%20%20t%5fsep%20sep0%3f%3b%
+0a%20%20%20%20%20%20%22%3d%22%0a%20%20%20%20%20%20t%5fsep%20sep1%3f%3b%0a%20%20%
+20%20%20%20t%5flev13%20value%3b%0a%20%20%20%20%7d%0a%20%20%20%20t%5ftype%5fimpl%
+3ai%5fimpl%7b%0a%20%20%20%20%20%20t%5ftype%5fexpr%20type%3b%0a%20%20%20%20%20%20
+t%5fsep%20sep0%3b%0a%20%20%20%20%20%20t%5fname%20name%3b%0a%20%20%20%20%20%20TAu
+toPtr%3ct%5fvalue%3e%20value%3f%3b%0a%20%20%20%20%20%20t%5fsep%20sep1%3f%3b%0a%2
+0%20%20%20%7d%0a%20%20%20%20t%5fauto%5fimpl%3ai%5fimpl%7b%0a%20%20%20%20%20%20%2
+2auto%22%0a%20%20%20%20%20%20t%5fsep%20sep0%3b%0a%20%20%20%20%20%20t%5fname%20na
+me%3b%0a%20%20%20%20%20%20TAutoPtr%3ct%5fvalue%3e%20value%3f%3b%0a%20%20%20%20%2
+0%20t%5fsep%20sep1%3f%3b%0a%20%20%20%20%7d%0a%20%20%20%20t%5fimpl%7b%0a%20%20%20
+%20%20%20TAutoPtr%3ci%5fimpl%3e%20impl%3b%0a%20%20%20%20%7d%0a%20%20%20%20t%5fim
+pl%20body%3b%0a%20%20%20%20%22%3b%22%0a%20%20%7d%0a%20%20t%5fsep%5fstat%3ai%5fst
+at%7b%0a%20%20%20%20t%5fsep%20sep%3b%0a%20%20%7d%0a%20%20t%5fcommand%5fblock%7b%
+0a%20%20%20%20%22%7b%22%0a%20%20%20%20vector%3cTAutoPtr%3ci%5fstat%3e%3e%20arr%3
+f%3b%0a%20%20%20%20%22%7d%22%0a%20%20%7d%0a%20%20t%5fblock%5fstat%3ai%5fstat%7b%
+0a%20%20%20%20t%5fcommand%5fblock%20body%3b%0a%20%20%7d%0a%20%20t%5fexpr%5fstat%
+3ai%5fstat%7b%0a%20%20%20%20t%5flev13%20body%3b%0a%20%20%20%20%22%3b%22%0a%20%20
+%7d%0a%20%20t%5fchar%5fexpr%3ai%5fexpr%7b%0a%20%20%20%20t%5fchar%5fitem%20body%3
+b%0a%20%20%7d%0a%20%20t%5fbool%5fexpr%3ai%5fexpr%7b%0a%20%20%20%20string%20value
+%3dany%5fstr%5ffrom%5fvec%28split%28%22true%2cfalse%22%2c%22%2c%22%29%29%3b%0a%2
+0%20%7d%0a%20%20t%5fstring%5fexpr%3ai%5fexpr%7b%0a%20%20%20%20t%5fstring%20body%
+3b%0a%20%20%7d%0a%20%20t%5freal%5fexpr%3ai%5fexpr%7b%0a%20%20%20%20t%5ffrac%7b%0
+a%20%20%20%20%20%20%22%2e%22%0a%20%20%20%20%20%20string%20arr%3dany%28gen%5fdips
+%28%2209%22%29%29%3b%0a%20%20%20%20%7d%0a%20%20%20%20t%5fsign%7b%0a%20%20%20%20%
+20%20char%20sign%3dany%5fchar%28%22%2d%2b%22%29%3b%0a%20%20%20%20%7d%0a%20%20%20
+%20t%5fexp%7b%0a%20%20%20%20%20%20char%20e%3dany%5fchar%28%22eE%22%29%3b%0a%20%2
+0%20%20%20%20TAutoPtr%3ct%5fsign%3e%20sign%3f%3b%0a%20%20%20%20%20%20string%20ar
+r%3dany%28gen%5fdips%28%2209%22%29%29%3b%0a%20%20%20%20%7d%0a%20%20%20%20t%5fnum
+%3ai%5fval%7b%0a%20%20%20%20%20%20char%20first%3dany%5fchar%28gen%5fdips%28%2219
+%22%29%29%3b%0a%20%20%20%20%20%20string%20num%3dany%28gen%5fdips%28%2209%22%29%2
+9%3f%3b%0a%20%20%20%20%7d%0a%20%20%20%20t%5fzero%3ai%5fval%7b%0a%20%20%20%20%20%
+20%220%22%0a%20%20%20%20%7d%0a%20%20%20%20t%5fimpl%7b%0a%20%20%20%20%20%20TAutoP
+tr%3ci%5fval%3e%20val%3b%0a%20%20%20%20%20%20TAutoPtr%3ct%5ffrac%3e%20frac%3b%0a
+%20%20%20%20%20%20TAutoPtr%3ct%5fexp%3e%20exp%3f%3b%0a%20%20%20%20%7d%0a%20%20%2
+0%20string%20value%3dstr%3ct%5fimpl%3e%28%29%3b%0a%20%20%7d%0a%20%20t%5fvar%5fex
+pr%3ai%5fexpr%7b%0a%20%20%20%20t%5felem%7b%0a%20%20%20%20%20%20%22%5b%22%0a%20%2
+0%20%20%20%20t%5fsep%20sep0%3f%3b%0a%20%20%20%20%20%20t%5flev13%20expr%3b%0a%20%
+20%20%20%20%20t%5fsep%20sep1%3f%3b%0a%20%20%20%20%20%20%22%5d%22%0a%20%20%20%20%
+7d%0a%20%20%20%20t%5fitem%7b%0a%20%20%20%20%20%20t%5fname%20name%3b%0a%20%20%20%
+20%20%20vector%3ct%5felem%3e%20arr%3f%3b%0a%20%20%20%20%7d%0a%20%20%20%20t%5fimp
+l%7b%0a%20%20%20%20%20%20vector%3ct%5fitem%3e%20arr%3dvec%28%22%2e%22%29%3b%0a%2
+0%20%20%20%7d%0a%20%20%20%20t%5fimpl%20body%3b%0a%20%20%7d%0a%20%20t%5fblock%5fe
+xpr%3ai%5fexpr%7b%0a%20%20%20%20%22%28%22%0a%20%20%20%20t%5flev13%20body%3b%0a%2
+0%20%20%20%22%29%22%0a%20%20%7d%0a%20%20t%5fcall%5fparam%7b%0a%20%20%20%20t%5fse
+p%20sep0%3f%3b%0a%20%20%20%20t%5flev13%20body%3b%0a%20%20%20%20t%5fsep%20sep1%3f
+%3b%0a%20%20%7d%0a%20%20t%5fcall%5fparams%7b%0a%20%20%20%20%22%28%22%0a%20%20%20
+%20t%5fsep%20sep%3f%3b%0a%20%20%20%20vector%3ct%5fcall%5fparam%3e%20arr%3dvec%28
+%22%2c%22%29%3f%3b%0a%20%20%20%20%22%29%22%0a%20%20%7d%0a%20%20t%5fcall%5fexpr%3
+ai%5fexpr%7b%0a%20%20%20%20t%5fdot%3ai%5fcall%7b%0a%20%20%20%20%20%20t%5fvar%5fe
+xpr%3a%3at%5fimpl%20body%3b%0a%20%20%20%20%7d%0a%20%20%20%20t%5fcolon%3ai%5fcall
+%7b%0a%20%20%20%20%20%20vector%3ct%5fname%3e%20arr%3dbin%5foper%28%22%3a%3a%22%2
+9%3b%0a%20%20%20%20%7d%0a%20%20%20%20TAutoPtr%3ci%5fcall%3e%20call%3b%0a%20%20%2
+0%20t%5fsep%20sep%3f%3b%0a%20%20%20%20t%5fcall%5fparams%20params%3b%0a%20%20%7d%
+0a%20%20t%5fparam%7b%0a%20%20%20%20t%5fsep%20sep0%3f%3b%0a%20%20%20%20string%20t
+ype%3dstr%3ct%5ftype%5fexpr%3e%28%29%3b%0a%20%20%20%20t%5fsep%20sep1%3b%0a%20%20
+%20%20t%5fname%20name%3b%0a%20%20%20%20t%5fsep%20sep2%3f%3b%0a%20%20%7d%0a%20%20
+t%5fparams%7b%0a%20%20%20%20%22%28%22%0a%20%20%20%20vector%3ct%5fparam%3e%20arr%
+3dvec%28%22%2c%22%29%3f%3b%0a%20%20%20%20t%5fsep%20sep%3f%3b%0a%20%20%20%20%22%2
+9%22%0a%20%20%7d%0a%20%20t%5fset%5foper%7b%0a%20%20%20%20t%5fvar%5fexpr%3a%3at%5
+fimpl%20var%3b%0a%20%20%20%20string%20oper%3dany%5fstr%5ffrom%5fvec%28split%28%2
+2%3d%2c%2b%3d%2c%2d%3d%2c%2a%3d%2c%2f%3d%2c%25%3d%2c%7c%3d%2c%26%3d%2c%5e%3d%2c%
+3c%3c%3d%2c%3e%3e%3d%22%2c%22%2c%22%29%29%3b%0a%20%20%20%20t%5flev13%20expr%3b%0
+a%20%20%7d%0a%20%20t%5fset%5foper%5fstat%3ai%5fstat%7b%0a%20%20%20%20t%5fset%5fo
+per%20body%3b%0a%20%20%20%20%22%3b%22%0a%20%20%7d%0a%20%20t%5ffunc%5fstat%3ai%5f
+stat%7b%0a%20%20%20%20t%5fimpl%7b%0a%20%20%20%20%20%20string%20type%3dstr%3ct%5f
+type%5fexpr%3e%28%29%3b%0a%20%20%20%20%20%20t%5fsep%20sep0%3b%0a%20%20%20%20%20%
+20t%5fname%20name%3b%0a%20%20%20%20%20%20t%5fsep%20sep1%3f%3b%0a%20%20%20%20%20%
+20t%5fparams%20params%3b%0a%20%20%20%20%20%20t%5fsep%20sep2%3f%3b%0a%20%20%20%20
+%20%20t%5fcommand%5fblock%20body%3b%0a%20%20%20%20%7d%0a%20%20%20%20t%5fimpl%20b
+ody%3b%0a%20%20%7d%0a%20%20t%5foper%5fstat%3ai%5fstat%7b%0a%20%20%20%20t%5fname%
+20type%3b%0a%20%20%20%20t%5fsep%20sep0%3b%0a%20%20%20%20%22operator%22%0a%20%20%
+20%20t%5fsep%20sep1%3f%3b%0a%20%20%20%20string%20oper%3dany%5fstr%5ffrom%5fvec%2
+8split%28%22%3d%2c%2b%3d%2c%2d%3d%2c%2a%3d%2c%2f%3d%2c%25%3d%2c%7c%3d%2c%26%3d%2
+c%5e%3d%2c%3c%3c%3d%2c%3e%3e%3d%2c%7c%7c%2c%26%26%2c%7c%2c%5e%2c%26%2c%3d%3d%2c%
+21%3d%2c%3c%2c%3c%3d%2c%3e%2c%3e%3d%2c%3c%3c%2c%3e%3e%2c%2b%2c%2d%2c%2a%2c%2f%2c
+%25%2c%2b%2b%2c%2d%2d%2c%7e%2c%21%22%2c%22%2c%22%29%29%3b%0a%20%20%20%20t%5fsep%
+20sep2%3f%3b%0a%20%20%20%20t%5fparams%20params%3b%0a%20%20%20%20t%5fsep%20sep3%3
+f%3b%0a%20%20%20%20t%5fcommand%5fblock%20body%3b%0a%20%20%7d%0a%20%20t%5fret%5fs
+tat%3ai%5fstat%7b%0a%20%20%20%20%22return%22%0a%20%20%20%20t%5fsep%20sep0%3b%0a%
+20%20%20%20t%5flev13%20body%3b%0a%20%20%20%20t%5fsep%20sep1%3f%3b%0a%20%20%20%20
+%22%3b%22%0a%20%20%7d%0a%20%20t%5fnull%5fstat%3ai%5fstat%7b%0a%20%20%20%20%22%3b
+%22%0a%20%20%7d%0a%20%20t%5fpostfix%5foper%7b%0a%20%20%20%20t%5fvar%5fexpr%3a%3a
+t%5fimpl%20var%3b%0a%20%20%20%20string%20oper%3dany%5fstr%5ffrom%5fvec%28split%2
+8%22%2b%2b%2c%2d%2d%22%2c%22%2c%22%29%29%3b%0a%20%20%7d%0a%20%20t%5fpostfix%5fop
+er%5fstat%3ai%5fstat%7b%0a%20%20%20%20t%5fpostfix%5foper%20body%3b%0a%20%20%7d%0
+a%20%20t%5fbreak%5fstat%3ai%5fstat%7b%0a%20%20%20%20%22break%3b%22%0a%20%20%7d%0
+a%20%20t%5fcontinue%5fstat%3ai%5fstat%7b%0a%20%20%20%20%22continue%3b%22%0a%20%2
+0%7d%0a%20%20t%5ffor%5fstat%3ai%5fstat%7b%0a%20%20%20%20t%5fset%3ai%5fnext%7b%0a
+%20%20%20%20%20%20t%5fset%5foper%20body%3b%0a%20%20%20%20%7d%0a%20%20%20%20t%5fp
+ostfix%3ai%5fnext%7b%0a%20%20%20%20%20%20t%5fpostfix%5foper%20body%3b%0a%20%20%2
+0%20%7d%0a%20%20%20%20t%5fnext%7b%0a%20%20%20%20%20%20TAutoPtr%3ci%5fnext%3e%20b
+ody%3b%0a%20%20%20%20%7d%0a%20%20%20%20%22for%22%0a%20%20%20%20t%5fsep%20sep0%3f
+%3b%0a%20%20%20%20%22%28%22%0a%20%20%20%20t%5fsep%20sep1%3f%3b%0a%20%20%20%20TAu
+toPtr%3ct%5fvar%5fstat%3a%3at%5fimpl%3e%20init%3f%3b%0a%20%20%20%20t%5fsep%20sep
+2%3f%3b%0a%20%20%20%20%22%3b%22%0a%20%20%20%20t%5fsep%20sep3%3f%3b%0a%20%20%20%2
+0TAutoPtr%3ct%5flev13%3e%20cond%3f%3b%0a%20%20%20%20t%5fsep%20sep4%3f%3b%0a%20%2
+0%20%20%22%3b%22%0a%20%20%20%20t%5fsep%20sep5%3f%3b%0a%20%20%20%20TAutoPtr%3ct%5
+fnext%3e%20next%3f%3b%0a%20%20%20%20t%5fsep%20sep6%3f%3b%0a%20%20%20%20%22%29%22
+%0a%20%20%20%20t%5fsep%20sep7%3f%3b%0a%20%20%20%20TAutoPtr%3ci%5fstat%3e%20body%
+3b%0a%20%20%7d%0a%20%20t%5fif%5fstat%3ai%5fstat%7b%0a%20%20%20%20t%5felse%7b%0a%
+20%20%20%20%20%20t%5fsep%20sep0%3f%3b%0a%20%20%20%20%20%20%22else%22%0a%20%20%20
+%20%20%20t%5fsep%20sep1%3f%3b%0a%20%20%20%20%20%20TAutoPtr%3ci%5fstat%3e%20body%
+3b%0a%20%20%20%20%7d%0a%20%20%20%20%22if%22%0a%20%20%20%20t%5fsep%20sep0%3f%3b%0
+a%20%20%20%20%22%28%22%0a%20%20%20%20t%5fsep%20sep1%3f%3b%0a%20%20%20%20t%5flev1
+3%20cond%3b%0a%20%20%20%20t%5fsep%20sep2%3f%3b%0a%20%20%20%20%22%29%22%0a%20%20%
+20%20t%5fsep%20sep3%3f%3b%0a%20%20%20%20TAutoPtr%3ci%5fstat%3e%20bef%3b%0a%20%20
+%20%20TAutoPtr%3ct%5felse%3e%20aft%3f%3b%0a%20%20%7d%0a%20%20struct%20t%5fsep%5f
+struct%3b%0a%20%20t%5fstruct%7b%0a%20%20%20%20t%5ffield%7b%0a%20%20%20%20%20%20t
+%5fsep%20sep0%3f%3b%0a%20%20%20%20%20%20t%5fvar%5fstat%3a%3at%5ftype%5fimpl%20bo
+dy%3b%0a%20%20%20%20%20%20%22%3b%22%0a%20%20%20%20%20%20t%5fsep%20sep1%3f%3b%0a%
+20%20%20%20%7d%0a%20%20%20%20t%5fmethod%7b%0a%20%20%20%20%20%20t%5fsep%20sep0%3f
+%3b%0a%20%20%20%20%20%20t%5ffunc%5fstat%3a%3at%5fimpl%20body%3b%0a%20%20%20%20%2
+0%20t%5fsep%20sep1%3f%3b%0a%20%20%20%20%7d%0a%20%20%20%20%22struct%22%0a%20%20%2
+0%20t%5fsep%20sep0%3b%0a%20%20%20%20t%5fname%20name%3b%0a%20%20%20%20t%5fsep%20s
+ep1%3f%3b%0a%20%20%20%20%22%7b%22%0a%20%20%20%20vector%3ct%5fsep%5fstruct%3e%20a
+rr%3f%3b%0a%20%20%20%20vector%3ct%5ffield%3e%20fields%3f%3b%0a%20%20%20%20vector
+%3ct%5fmethod%3e%20methods%3f%3b%0a%20%20%20%20%22%7d%22%0a%20%20%7d%0a%20%20t%5
+fsep%5fstruct%7b%0a%20%20%20%20t%5fsep%20sep0%3f%3b%0a%20%20%20%20t%5fstruct%20b
+ody%3b%0a%20%20%20%20t%5fsep%20sep1%3f%3b%0a%20%20%7d%0a%20%20t%5fstruct%5fstat%
+3ai%5fstat%7b%0a%20%20%20%20t%5fstruct%20body%3b%0a%20%20%7d%0a%20%20t%5ftemplat
+e%5fstat%3ai%5fstat%7b%0a%20%20%20%20t%5fparam%7b%0a%20%20%20%20%20%20t%5ftype%7
+b%0a%20%20%20%20%20%20%20%20%22class%22%0a%20%20%20%20%20%20%7d%0a%20%20%20%20%2
+0%20t%5fsep%20sep0%3f%3b%0a%20%20%20%20%20%20t%5ftype%20type%3b%0a%20%20%20%20%2
+0%20t%5fsep%20sep1%3f%3b%0a%20%20%20%20%20%20t%5fname%20name%3b%0a%20%20%20%20%2
+0%20t%5fsep%20sep2%3f%3b%0a%20%20%20%20%7d%0a%20%20%20%20t%5fparams%7b%0a%20%20%
+20%20%20%20%22%7b%22%0a%20%20%20%20%20%20vector%3ct%5fparam%3e%20arr%3dvec%28%22
+%2c%22%29%3b%0a%20%20%20%20%20%20%22%7d%22%0a%20%20%20%20%7d%0a%20%20%20%20t%5ff
+unc%5fbody%3ai%5fbody%7b%0a%20%20%20%20%20%20t%5ffunc%5fstat%3a%3at%5fimpl%20bod
+y%3b%0a%20%20%20%20%7d%0a%20%20%20%20t%5foper%5fbody%3ai%5fbody%7b%0a%20%20%20%2
+0%20%20t%5foper%5fstat%20body%3b%0a%20%20%20%20%7d%0a%20%20%20%20t%5fstruct%5fbo
+dy%3ai%5fbody%7b%0a%20%20%20%20%20%20t%5fstruct%20body%3b%0a%20%20%20%20%7d%0a%2
+0%20%20%20%22template%22%0a%20%20%20%20t%5fsep%20sep0%3f%3b%0a%20%20%20%20t%5fpa
+rams%20params%3b%0a%20%20%20%20t%5fsep%20sep1%3f%3b%0a%20%20%20%20TAutoPtr%3ci%5
+fbody%3e%20body%3b%0a%20%20%7d%0a%7d
 */
 struct t_ast2json_conv:  t_simple_stat_lex::i_str_item::i_visitor,
   t_simple_stat_lex::i_char_item::i_visitor,
@@ -4310,7 +4597,13 @@ struct t_ast2json_conv:  t_simple_stat_lex::i_str_item::i_visitor,
   F(t_simple_stat_lex::t_name::t_impl)
   F(t_simple_stat_lex::t_name::t_impl_ex)
   F(t_simple_stat_lex::t_name)
+  F(t_simple_stat_lex::t_lev00)
+  F(t_simple_stat_lex::t_lev03::t_oper)
+  F(t_simple_stat_lex::t_lev03::t_item)
   F(t_simple_stat_lex::t_lev03)
+  F(t_simple_stat_lex::t_lev04::t_oper)
+  F(t_simple_stat_lex::t_lev04::t_item)
+  F(t_simple_stat_lex::t_lev04)
   F(t_simple_stat_lex::t_lev05::t_oper)
   F(t_simple_stat_lex::t_lev05::t_item)
   F(t_simple_stat_lex::t_lev05)
@@ -4335,12 +4628,8 @@ struct t_ast2json_conv:  t_simple_stat_lex::i_str_item::i_visitor,
   F(t_simple_stat_lex::t_lev12::t_oper)
   F(t_simple_stat_lex::t_lev12::t_item)
   F(t_simple_stat_lex::t_lev12)
-  F(t_simple_stat_lex::t_lev13::t_oper)
-  F(t_simple_stat_lex::t_lev13::t_item)
+  F(t_simple_stat_lex::t_lev13::t_ter_op_part)
   F(t_simple_stat_lex::t_lev13)
-  F(t_simple_stat_lex::t_lev14::t_oper)
-  F(t_simple_stat_lex::t_lev14::t_item)
-  F(t_simple_stat_lex::t_lev14)
   F(t_simple_stat_lex::t_string)
   F(t_simple_stat_lex::t_int_expr::t_zero)
   F(t_simple_stat_lex::t_int_expr::t_num)
@@ -4550,12 +4839,56 @@ public:DEF_PRO_VISITOR_IMPL();public:
     Do(r.value);
     out.end_object();
   }
-  void Do(t_simple_stat_lex::t_lev03&r){
+  void Do(t_simple_stat_lex::t_lev00&r){
     out.begin_object();
     out.key("oper");
     Do(r.oper);
     out.key("expr");
     Do(r.expr);
+    out.end_object();
+  }
+  void Do(t_simple_stat_lex::t_lev03::t_oper&r){
+    out.begin_object();
+    out.key("value");
+    Do(r.value);
+    out.end_object();
+  }
+  void Do(t_simple_stat_lex::t_lev03::t_item&r){
+    out.begin_object();
+    out.key("oper");
+    Do(r.oper);
+    out.key("expr");
+    Do(r.expr);
+    out.end_object();
+  }
+  void Do(t_simple_stat_lex::t_lev03&r){
+    out.begin_object();
+    out.key("expr");
+    Do(r.expr);
+    out.key("arr");
+    Do(r.arr);
+    out.end_object();
+  }
+  void Do(t_simple_stat_lex::t_lev04::t_oper&r){
+    out.begin_object();
+    out.key("value");
+    Do(r.value);
+    out.end_object();
+  }
+  void Do(t_simple_stat_lex::t_lev04::t_item&r){
+    out.begin_object();
+    out.key("oper");
+    Do(r.oper);
+    out.key("expr");
+    Do(r.expr);
+    out.end_object();
+  }
+  void Do(t_simple_stat_lex::t_lev04&r){
+    out.begin_object();
+    out.key("expr");
+    Do(r.expr);
+    out.key("arr");
+    Do(r.arr);
     out.end_object();
   }
   void Do(t_simple_stat_lex::t_lev05::t_oper&r){
@@ -4626,8 +4959,6 @@ public:DEF_PRO_VISITOR_IMPL();public:
   }
   void Do(t_simple_stat_lex::t_lev08::t_oper&r){
     out.begin_object();
-    out.key("value");
-    Do(r.value);
     out.end_object();
   }
   void Do(t_simple_stat_lex::t_lev08::t_item&r){
@@ -4648,8 +4979,6 @@ public:DEF_PRO_VISITOR_IMPL();public:
   }
   void Do(t_simple_stat_lex::t_lev09::t_oper&r){
     out.begin_object();
-    out.key("value");
-    Do(r.value);
     out.end_object();
   }
   void Do(t_simple_stat_lex::t_lev09::t_item&r){
@@ -4670,8 +4999,6 @@ public:DEF_PRO_VISITOR_IMPL();public:
   }
   void Do(t_simple_stat_lex::t_lev10::t_oper&r){
     out.begin_object();
-    out.key("value");
-    Do(r.value);
     out.end_object();
   }
   void Do(t_simple_stat_lex::t_lev10::t_item&r){
@@ -4692,8 +5019,6 @@ public:DEF_PRO_VISITOR_IMPL();public:
   }
   void Do(t_simple_stat_lex::t_lev11::t_oper&r){
     out.begin_object();
-    out.key("value");
-    Do(r.value);
     out.end_object();
   }
   void Do(t_simple_stat_lex::t_lev11::t_item&r){
@@ -4714,8 +5039,6 @@ public:DEF_PRO_VISITOR_IMPL();public:
   }
   void Do(t_simple_stat_lex::t_lev12::t_oper&r){
     out.begin_object();
-    out.key("value");
-    Do(r.value);
     out.end_object();
   }
   void Do(t_simple_stat_lex::t_lev12::t_item&r){
@@ -4734,48 +5057,20 @@ public:DEF_PRO_VISITOR_IMPL();public:
     Do(r.arr);
     out.end_object();
   }
-  void Do(t_simple_stat_lex::t_lev13::t_oper&r){
+  void Do(t_simple_stat_lex::t_lev13::t_ter_op_part&r){
     out.begin_object();
-    out.key("value");
-    Do(r.value);
-    out.end_object();
-  }
-  void Do(t_simple_stat_lex::t_lev13::t_item&r){
-    out.begin_object();
-    out.key("oper");
-    Do(r.oper);
-    out.key("expr");
-    Do(r.expr);
+    out.key("true_expr");
+    Do(r.true_expr);
+    out.key("false_expr");
+    Do(r.false_expr);
     out.end_object();
   }
   void Do(t_simple_stat_lex::t_lev13&r){
     out.begin_object();
     out.key("expr");
     Do(r.expr);
-    out.key("arr");
-    Do(r.arr);
-    out.end_object();
-  }
-  void Do(t_simple_stat_lex::t_lev14::t_oper&r){
-    out.begin_object();
-    out.key("value");
-    Do(r.value);
-    out.end_object();
-  }
-  void Do(t_simple_stat_lex::t_lev14::t_item&r){
-    out.begin_object();
-    out.key("oper");
-    Do(r.oper);
-    out.key("expr");
-    Do(r.expr);
-    out.end_object();
-  }
-  void Do(t_simple_stat_lex::t_lev14&r){
-    out.begin_object();
-    out.key("expr");
-    Do(r.expr);
-    out.key("arr");
-    Do(r.arr);
+    out.key("ter_op_part");
+    Do(r.ter_op_part);
     out.end_object();
   }
   void Do(t_simple_stat_lex::t_string&r){
@@ -5424,7 +5719,13 @@ struct t_ast_vistor:  t_simple_stat_lex::i_str_item::i_visitor,
   F(t_simple_stat_lex::t_name::t_impl)
   F(t_simple_stat_lex::t_name::t_impl_ex)
   F(t_simple_stat_lex::t_name)
+  F(t_simple_stat_lex::t_lev00)
+  F(t_simple_stat_lex::t_lev03::t_oper)
+  F(t_simple_stat_lex::t_lev03::t_item)
   F(t_simple_stat_lex::t_lev03)
+  F(t_simple_stat_lex::t_lev04::t_oper)
+  F(t_simple_stat_lex::t_lev04::t_item)
+  F(t_simple_stat_lex::t_lev04)
   F(t_simple_stat_lex::t_lev05::t_oper)
   F(t_simple_stat_lex::t_lev05::t_item)
   F(t_simple_stat_lex::t_lev05)
@@ -5449,12 +5750,8 @@ struct t_ast_vistor:  t_simple_stat_lex::i_str_item::i_visitor,
   F(t_simple_stat_lex::t_lev12::t_oper)
   F(t_simple_stat_lex::t_lev12::t_item)
   F(t_simple_stat_lex::t_lev12)
-  F(t_simple_stat_lex::t_lev13::t_oper)
-  F(t_simple_stat_lex::t_lev13::t_item)
+  F(t_simple_stat_lex::t_lev13::t_ter_op_part)
   F(t_simple_stat_lex::t_lev13)
-  F(t_simple_stat_lex::t_lev14::t_oper)
-  F(t_simple_stat_lex::t_lev14::t_item)
-  F(t_simple_stat_lex::t_lev14)
   F(t_simple_stat_lex::t_string)
   F(t_simple_stat_lex::t_int_expr::t_zero)
   F(t_simple_stat_lex::t_int_expr::t_num)
@@ -5567,7 +5864,19 @@ public:DEF_PRO_VISITOR_IMPL();public:
   }
   void Do(t_simple_stat_lex::t_name&r){
   }
+  void Do(t_simple_stat_lex::t_lev00&r){
+  }
+  void Do(t_simple_stat_lex::t_lev03::t_oper&r){
+  }
+  void Do(t_simple_stat_lex::t_lev03::t_item&r){
+  }
   void Do(t_simple_stat_lex::t_lev03&r){
+  }
+  void Do(t_simple_stat_lex::t_lev04::t_oper&r){
+  }
+  void Do(t_simple_stat_lex::t_lev04::t_item&r){
+  }
+  void Do(t_simple_stat_lex::t_lev04&r){
   }
   void Do(t_simple_stat_lex::t_lev05::t_oper&r){
   }
@@ -5617,17 +5926,9 @@ public:DEF_PRO_VISITOR_IMPL();public:
   }
   void Do(t_simple_stat_lex::t_lev12&r){
   }
-  void Do(t_simple_stat_lex::t_lev13::t_oper&r){
-  }
-  void Do(t_simple_stat_lex::t_lev13::t_item&r){
+  void Do(t_simple_stat_lex::t_lev13::t_ter_op_part&r){
   }
   void Do(t_simple_stat_lex::t_lev13&r){
-  }
-  void Do(t_simple_stat_lex::t_lev14::t_oper&r){
-  }
-  void Do(t_simple_stat_lex::t_lev14::t_item&r){
-  }
-  void Do(t_simple_stat_lex::t_lev14&r){
   }
   void Do(t_simple_stat_lex::t_string&r){
   }

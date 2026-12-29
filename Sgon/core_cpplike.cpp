@@ -410,7 +410,7 @@ struct t_core:t_simple_stat_lex{
       QapLexError("no impl for binoper: "+ex.oper.value);
     }
   }
-  void use(t_lev03&ref){
+  void use(t_lev00&ref){
     use(ref.expr);
     if(ref.oper.empty())return;
     string value=retval.toStr();
@@ -427,6 +427,8 @@ struct t_core:t_simple_stat_lex{
     //if(oper.empty())return;
     //call_oneoper(oper,std::move(dev.expr_buff));
   }
+  void use(t_lev03&ref){use_lev(ref);}
+  void use(t_lev04&ref){use_lev(ref);}
   void use(t_lev05&ref){use_lev(ref);}
   void use(t_lev06&ref){use_lev(ref);}
   void use(t_lev07&ref){use_lev(ref);}
@@ -435,8 +437,86 @@ struct t_core:t_simple_stat_lex{
   void use(t_lev10&ref){use_lev(ref);}
   void use(t_lev11&ref){use_lev(ref);}
   void use(t_lev12&ref){use_lev(ref);}
-  void use(t_lev13&ref){use_lev(ref);}
-  void use(t_lev14&ref){use_lev(ref);}
+  void use(t_lev13&ref){
+    use(ref.expr);  // условие - retval
+    if(!ref.ter_op_part){
+      return;       // просто t_lev12
+    }
+    auto&ter=*ref.ter_op_part.get();
+    auto cond_type=retval.getType();
+    if(cond_type!="int"){
+      QapLexError("ternary condition must be int, got: "+cond_type);
+      return;
+    }
+    string cond_str=retval.toStr();
+    retval.off();
+
+    auto cur="ter_"+IToS(if_counter++);
+
+    // --- then-ветка в отдельный буфер ---
+    string then_out;
+    t_retval then_retval;
+    {
+      T_FRAME_GRAB(then_out);
+      use(ter.true_expr);
+      then_retval=retval;
+      retval.off();
+    }
+
+    // --- else-ветка в отдельный буфер ---
+    string else_out;
+    t_retval else_retval;
+    {
+      T_FRAME_GRAB(else_out);
+      use(ter.false_expr);
+      else_retval=retval;
+      retval.off();
+    }
+
+    // --- общий тип ---
+    auto then_type=then_retval.getType();
+    auto else_type=else_retval.getType();
+    auto common=get_common_type(then_type,else_type);
+    if(common.empty()){
+      QapLexError("ternary branches have incompatible types: "+then_type+" vs "+else_type);
+      return;
+    }
+
+    // --- tmp для результата ---
+    auto&tmp=get_cur_stat_frame().add_tmpvar(common);
+
+    // --- дописываем запись в tmp в конец каждой ветки ---
+    // (then_retval/else_retval могут быть int-float, см. arith_common_type)
+    /*if(common=="float"){
+      if(then_type=="int")  then_out+="cvt_int2float("+tmp.name+","+then_retval.toStr()+");\n";
+      else                  then_out+="f_mov("+tmp.name+","+then_retval.toStr()+");\n";
+      if(else_type=="int")  else_out+="cvt_int2float("+tmp.name+","+else_retval.toStr()+");\n";
+      else                  else_out+="f_mov("+tmp.name+","+else_retval.toStr()+");\n";
+    }else{
+      then_out+="mov("+tmp.name+","+then_retval.toStr()+");\n";
+      else_out+="mov("+tmp.name+","+else_retval.toStr()+");\n";
+    }*/
+    then_out+="copy("+tmp.name+","+then_retval.toStr()+");\n";
+    else_out+="copy("+tmp.name+","+else_retval.toStr()+");\n";
+
+    // --- склейка ---
+    add()+="jz(\""+cur+"::else\","+cond_str+");";
+    top.out+=then_out;
+    add()+="jmp(\""+cur+"::end\");";
+    add()+="label(\""+cur+"::else\");";
+    top.out+=else_out;
+    add()+="label(\""+cur+"::end\");";
+
+    // --- результат ---
+    retval.set_tmpvar(tmp.name);
+    //retval.type=common;
+  }
+  static string get_common_type(const string&a,const string&b){
+    //if(a=="float"||b=="float")return "float";
+    //if(a=="int"&&b=="int")return "int";
+    if(a!=b)return "";
+    return a;
+  }
   //------------------------------------------------------------------------------
   //------------------------------------------------------------------------------
   //------------------------------------------------------------------------------
@@ -519,16 +599,8 @@ struct t_core:t_simple_stat_lex{
     }
     void set_name(const string&name){
       off();
-      auto p=pcore->get_func_by_name(name);
-      if(name=="fconst_5"){
-        int gg=1;
-      }
-      if(p){
-        func=name;
-        return;
-      }
       #define NAMES(F)F(var)F(param)F(field)F(func)
-      #define F(var)if(auto p=pcore->get_##var##_by_name(name)){var=name;return;};;
+      #define F(var)if(pcore->get_##var##_by_name(name)){var=name;return;};;
       NAMES(F);
       #undef F
       vector<string> arr;
@@ -969,7 +1041,7 @@ struct t_core:t_simple_stat_lex{
     if(!psysfunc)return false;
     if(func=="__asm"&&(psysfunc->get_params_types_str()=="string"))
     {
-      auto*pparam0=ref.params.arr[0].body.expr.expr.expr.expr.expr.expr.expr.expr.expr.expr.expr.get();
+      auto*pparam0=ref.params.arr[0].body.expr.expr.expr.expr.expr.expr.expr.expr.expr.expr.expr.expr.get();
       QapAssert(t_string_expr::UberCast(pparam0));
       auto v="\""+t_string_expr::UberCast(pparam0)->body.value+"\"";
       add(1)+=BinString::fullCppStr2RawStr(v);
