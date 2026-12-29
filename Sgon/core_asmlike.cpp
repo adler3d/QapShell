@@ -1080,14 +1080,34 @@ struct t_asm_core_stage2:t_asm_core{
       if(s.size()<2 || s.compare(s.size()-2,2,");")!=0)return false;
       if(has_prefix(s,"mov(err,"))return false; // системный вызов / барьер
       if(s.find("esp")!=string::npos)return false; // любая косвенная/прямая связь с esp
-      return has_prefix(s,"mov(") ||
-             has_prefix(s,"add(") ||
-             has_prefix(s,"sub(") ||
-             has_prefix(s,"mul(") ||
-             has_prefix(s,"div(") ||
-             has_prefix(s,"mod(") ||
-             has_prefix(s,"inc(") ||
-             has_prefix(s,"dec(");
+      return (
+        #define F(add,CODE)has_prefix(s,#add"(")||
+        F(add  ,a+b )\
+        F(sub  ,a-b )\
+        F(mul  ,a*b )\
+        F(div  ,b?a/b:0 )\
+        F(mod  ,b?a%b:0 )\
+        F(eq   ,a==b)\
+        F(neq  ,a!=b)\
+        F(less ,a<b )\
+        F(more ,a>b )\
+        F(nless ,a>=b )\
+        F(nmore ,a<=b )\
+        F(bwxor,a^b )\
+        F(bwor ,a|b )\
+        F(bwand,a&b )\
+        F(or   ,a||b)\
+        F(and  ,a&&b)\
+        F(shr  ,a>>b)\
+        F(shl  ,a<<b)\
+        F(ushr  ,unsigned(a)>>b)\
+        F(ushl  ,unsigned(a)<<b)\
+        //
+        #undef F
+        has_prefix(s,"mov(") ||
+        has_prefix(s,"lea(") ||
+        has_prefix(s,"inc(") ||
+        has_prefix(s,"dec("));
     };
 
     vector<string> out;
