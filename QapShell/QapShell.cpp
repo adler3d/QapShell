@@ -1614,6 +1614,11 @@ public:
           }
           if(!qrv.cpplike_from_file_system.empty()){
             cpplike=file_get_contents(qrv.cpplike_from_file_system);
+            if(cpplike.empty()){
+              pout->editor.text="file not found or empty with name:\n"+qrv.cpplike_from_file_system;
+              w.set_tab_name("out0");
+              break;
+            }
           }
           if(cpplike.empty())break;
           if(epilogue.size()){
@@ -1701,6 +1706,16 @@ public:
               piasm->editor.text=out;
               clock.Start();
               auto&cs2=(t_asm_core_stage2&)core;cs2.update_cmds();
+              if(bool inc_dec_optimizer=true)
+              {
+                vector<string>&lines=core.out;
+                // в lines - ровно одна инструкция на элемент вектора без пробелов и комментариев. метки/прыжки - строковые и поэтому не сьедут.
+                // тут надо оптимизировать серии из "inc(esp);" "dec(esp);" "add(esp,x);" "sub(esp,x);" в одну результирующую инструкцию
+                cs2.esp_opt2(lines);
+                cs2.update_labels();
+                out=join(core.out,"\n");
+                piasm->editor.text=out;
+              }
               for(int i=0;i<core.out.size();i++){
                 auto&ex=core.out[i];
                 TAutoPtr<t_asm_core::t_cmd_stat> obj;

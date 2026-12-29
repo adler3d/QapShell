@@ -913,6 +913,7 @@ public:
   std::string_view src_line;std::string_view cl_code;
   void update_cmds()
   {
+    if(cmds_types.size())return;
     for(int i=0;i<cmds.size();i++)
     {
       auto&ex=cmds[i];
@@ -986,6 +987,137 @@ public:
 
 
 struct t_asm_core_stage2:t_asm_core{
+  void update_labels(){
+    const auto*p="label(";
+    size_t pos=~0;
+    for(auto&ex:out){
+      pos++;
+      if(ex[0]!='l')continue;
+      if(ex.find(p)!=0)continue;
+      auto L=ex.substr(6,ex.size()-6-2);
+      auto r=name2label_v2(L);
+      r.p->pos=pos;
+    }
+  }
+  void esp_optimizer(vector<string>&lines){
+    auto parse_esp_delta=[](const string&s,long long&out)->bool{
+      if(s=="inc(esp);"){out=1;return true;}
+      if(s=="dec(esp);"){out=-1;return true;}
+      auto try_arg=[&](const char*prefix,long long sign)->bool{
+        size_t plen=strlen(prefix);
+        if(s.size()<=plen+2)return false;
+        if(s.compare(0,plen,prefix)!=0)return false;
+        if(s.compare(s.size()-2,2,");")!=0)return false;
+        string arg=s.substr(plen,s.size()-plen-2);
+        if(arg.empty())return false;
+        char*endp=nullptr;
+        long long val=strtoll(arg.c_str(),&endp,0); // 0 понимает и десятичные, и 0x...
+        if(endp!=arg.c_str()+arg.size())return false; // не число (например, регистр или переменная)
+        out=sign*val;
+        return true;
+      };
+      if(try_arg("add(esp,",+1))return true;
+      if(try_arg("sub(esp,",-1))return true;
+      return false;
+    };
+
+    vector<string> out;
+    out.reserve(lines.size());
+    long long delta=0;
+
+    auto flush=[&](){
+      if(delta==0)return;
+      if(delta==1)out.push_back("inc(esp);");
+      else if(delta==-1)out.push_back("dec(esp);");
+      else if(delta>0)out.push_back("add(esp,"+std::to_string(delta)+");");
+      else out.push_back("sub(esp,"+std::to_string(-delta)+");");
+      delta=0;
+    };
+
+    for(size_t i=0;i<lines.size();i++){
+      long long d=0;
+      if(parse_esp_delta(lines[i],d)){
+        delta+=d;
+      }else{
+        flush();
+        out.push_back(std::move(lines[i]));
+      }
+    }
+    flush();
+    int dt=lines.size()-out.size();
+    lines.swap(out);
+  }
+  void esp_opt2(vector<string>&lines){
+    auto parse_esp_delta=[](const string&s,long long&out)->bool{
+      if(s=="inc(esp);"){out=1;return true;}
+      if(s=="dec(esp);"){out=-1;return true;}
+      auto try_arg=[&](const char*prefix,long long sign)->bool{
+        size_t plen=strlen(prefix);
+        if(s.size()<=plen+2)return false;
+        if(s.compare(0,plen,prefix)!=0)return false;
+        if(s.compare(s.size()-2,2,");")!=0)return false;
+        auto arg=string_view(s).substr(plen,s.size()-plen-2);
+        if(arg.empty())return false;
+        int val=0;
+        if(!fast_atoi_sv(arg,val))return false;
+        //char*endp=nullptr;
+        //long long val=strtoll(arg,&endp,0);
+        //if(endp!=arg.c_str()+arg.size())return false;
+        out=sign*val;
+        return true;
+      };
+      if(try_arg("add(esp,",+1))return true;
+      if(try_arg("sub(esp,",-1))return true;
+      return false;
+    };
+
+    auto has_prefix=[](const string&s,const char*p)->bool{
+      size_t n=strlen(p);
+      return s.size()>=n && s.compare(0,n,p)==0;
+    };
+
+    auto can_sink_esp_past=[&](const string&s)->bool{
+      if(s.size()<2 || s.compare(s.size()-2,2,");")!=0)return false;
+      if(has_prefix(s,"mov(err,"))return false; // системный вызов / барьер
+      if(s.find("esp")!=string::npos)return false; // любая косвенная/прямая связь с esp
+      return has_prefix(s,"mov(") ||
+             has_prefix(s,"add(") ||
+             has_prefix(s,"sub(") ||
+             has_prefix(s,"mul(") ||
+             has_prefix(s,"div(") ||
+             has_prefix(s,"mod(") ||
+             has_prefix(s,"inc(") ||
+             has_prefix(s,"dec(");
+    };
+
+    vector<string> out;
+    out.reserve(lines.size());
+    long long delta=0;
+
+    auto flush=[&](){
+      if(delta==0)return;
+      if(delta==1)out.push_back("inc(esp);");
+      else if(delta==-1)out.push_back("dec(esp);");
+      else if(delta>0)out.push_back("add(esp,"+std::to_string(delta)+");");
+      else out.push_back("sub(esp,"+std::to_string(-delta)+");");
+      delta=0;
+    };
+
+    for(size_t i=0;i<lines.size();i++){
+      long long d=0;
+      if(parse_esp_delta(lines[i],d)){
+        delta+=d;
+      }else if(delta!=0 && can_sink_esp_past(lines[i])){
+        out.push_back(std::move(lines[i]));
+      }else{
+        flush();
+        out.push_back(std::move(lines[i]));
+      }
+    }
+    flush();
+    int dt=lines.size()-out.size();
+    lines.swap(out);
+  }
   void use(i_param&ref){
     struct t_vis:i_param::i_visitor{
       t_asm_core_stage2&core;
