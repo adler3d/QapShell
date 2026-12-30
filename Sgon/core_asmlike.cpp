@@ -1179,14 +1179,18 @@ struct t_asm_core_stage2:t_asm_core{
 
     size_t i=0;
     while(i<lines.size()){
+      bool detecter=i+4<lines.size()&&lines[i+2][0]=='c'&&(
+        f(lines[i+2],"call(\"func_","::get_ecx()\");")||
+        f(lines[i+2],"call(\"func_","::get_ptr()\");")
+      );
       string x1,y,x2,z;
-      bool case_a=i+4<lines.size() &&
+      bool case_a=detecter&&
          parse_ebp_slot(lines[i],"pushlea(ptr[","]);",x1) &&
          parse_ebp_slot(lines[i+1],"lea(ecx,ptr[","]);",y) &&
-         (
-           f(lines[i+2],"call(\"func_","::get_ecx()\");") ||
-           f(lines[i+2],"call(\"func_","::get_ptr()\");") 
-         )&&
+         //(
+         //  f(lines[i+2],"call(\"func_","::get_ecx()\");") ||
+         //  f(lines[i+2],"call(\"func_","::get_ptr()\");") 
+         //)&&
          parse_ebp_slot(lines[i+3],"mov(eax,ptr[","]);",x2) &&
          x1==x2 &&
          parse_ebp_slot(lines[i+4],"mov(ptr[","],eax);",z);
@@ -1197,14 +1201,13 @@ struct t_asm_core_stage2:t_asm_core{
         i+=5;
         continue;
       }
-      bool detecter=i+4<lines.size() &&f(lines[i+2],"call(\"func_","::get_ptr()\");");
-      bool case_b=i+4<lines.size() &&
+      bool case_b=detecter&&
          parse_ebp_slot(lines[i],"pushlea(ptr[","]);",x1) &&
          parse_ebp_slot(lines[i+1],"lea(ecx,ptr[","]);",y) &&
-         (
-           f(lines[i+2],"call(\"func_","::get_ecx()\");") ||
-           f(lines[i+2],"call(\"func_","::get_ptr()\");") 
-         )&&
+         //(
+         //  f(lines[i+2],"call(\"func_","::get_ecx()\");") ||
+         //  f(lines[i+2],"call(\"func_","::get_ptr()\");") 
+         //)&&
          lines[i+3]=="inc(esp);" &&
          parse_ebp_slot(lines[i+4],"push(ptr[","]);",z);
       if(case_b)case_b=(z==x1);
