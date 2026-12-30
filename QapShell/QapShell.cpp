@@ -1566,7 +1566,7 @@ public:
           break;
         }
         QapClock f5_clock;
-        w.ed("out0");w.ed("out_asmlike");w.ed("out_iasm");
+        w.ed("out0");w.ed("out_asmlike");w.ed("out_iasm");w.ed("out_iasm_Od");
         bool fail=false;
         string inp_body;t_tab*pit=nullptr;t_tab*pot=nullptr;
         auto*psrc=w.get_tab("inp");string cpplike;
@@ -1659,6 +1659,7 @@ public:
         }
         auto*pasm=w.get_tab("out_asmlike");
         auto*piasm=w.get_tab("out_iasm");
+        auto*piasm_Od=w.get_tab("out_iasm_Od");
         //auto*pout=w.get_tab("out0");
         string cpplike_ms,asmlike_ms;
         if(pout&&psrc){
@@ -1711,6 +1712,9 @@ public:
                 vector<string>&lines=core.out;
                 // в lines - ровно одна инструкция на элемент вектора без пробелов и комментариев. метки/прыжки - строковые и поэтому не сьедут.
                 // тут надо оптимизировать серии из "inc(esp);" "dec(esp);" "add(esp,x);" "sub(esp,x);" в одну результирующую инструкцию
+                piasm_Od->editor.text=out;
+                cs2.esp_opt2(lines);
+                cs2.optimiz_get_ecx(lines);
                 cs2.esp_opt2(lines);
                 cs2.update_labels();
                 out=join(core.out,"\n");

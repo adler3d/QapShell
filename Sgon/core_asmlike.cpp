@@ -1138,6 +1138,89 @@ struct t_asm_core_stage2:t_asm_core{
     int dt=lines.size()-out.size();
     lines.swap(out);
   }
+  void optimiz_get_ecx(vector<string>&lines){
+    // паттерн:
+    //   pushlea(ptr[ebp-X]);
+    //   lea(ecx,ptr[ebp-Y]);
+    //   call("func_mat4::get_ecx()");
+    //   mov(eax,ptr[ebp-X]);
+    //   mov(ptr[ebp-Z],eax);
+    // замена:
+    //   lea(eax,ptr[ebp-Y]);
+    //   mov(ptr[ebp-Z],eax);
+
+    auto parse_ebp_slot=[](const string&s,const char*prefix,const char*suffix,string&slot)->bool{
+      size_t plen=strlen(prefix);
+      size_t slen=strlen(suffix);
+      if(s.size()<=plen+slen)return false;
+      if(s.compare(0,plen,prefix)!=0)return false;
+      if(s.compare(s.size()-slen,slen,suffix)!=0)return false;
+      slot=s.substr(plen,s.size()-plen-slen);
+      if(slot.empty())return false;
+      // ожидаем смещение вида ebp-21 или ebp+8 (без пробелов)
+      if(slot.compare(0,3,"ebp")!=0)return false;
+      if(slot.size()<5 || (slot[3]!='-' && slot[3]!='+'))return false;
+      for(size_t i=4;i<slot.size();i++){
+        if(!isdigit((unsigned char)slot[i]))return false;
+      }
+      return true;
+    };
+
+    auto parse_mov_mem_eax=[parse_ebp_slot](const string&s,string&slot)->bool{
+      return parse_ebp_slot(s,"mov(ptr[","],eax);",slot);
+    };
+    auto f=[](const string_view&s,const string_view&a,const string_view&b)->bool{
+      if(s.find(a)!=0)return false;
+      if(s.find(b)+b.size()!=s.size())return false;
+      return true;
+    };
+    vector<string> out;
+    out.reserve(lines.size());
+
+    size_t i=0;
+    while(i<lines.size()){
+      string x1,y,x2,z;
+      bool case_a=i+4<lines.size() &&
+         parse_ebp_slot(lines[i],"pushlea(ptr[","]);",x1) &&
+         parse_ebp_slot(lines[i+1],"lea(ecx,ptr[","]);",y) &&
+         (
+           f(lines[i+2],"call(\"func_","::get_ecx()\");") ||
+           f(lines[i+2],"call(\"func_","::get_ptr()\");") 
+         )&&
+         parse_ebp_slot(lines[i+3],"mov(eax,ptr[","]);",x2) &&
+         x1==x2 &&
+         parse_ebp_slot(lines[i+4],"mov(ptr[","],eax);",z);
+      if(case_a){
+        out.push_back("lea(eax,ptr["+y+"]);");
+        out.push_back("mov(ptr["+z+"],eax);");
+        out.push_back("dec(esp);");
+        i+=5;
+        continue;
+      }
+      bool detecter=i+4<lines.size() &&f(lines[i+2],"call(\"func_","::get_ptr()\");");
+      bool case_b=i+4<lines.size() &&
+         parse_ebp_slot(lines[i],"pushlea(ptr[","]);",x1) &&
+         parse_ebp_slot(lines[i+1],"lea(ecx,ptr[","]);",y) &&
+         (
+           f(lines[i+2],"call(\"func_","::get_ecx()\");") ||
+           f(lines[i+2],"call(\"func_","::get_ptr()\");") 
+         )&&
+         lines[i+3]=="inc(esp);" &&
+         parse_ebp_slot(lines[i+4],"push(ptr[","]);",z);
+      if(case_b)case_b=(z==x1);
+      if(case_b){
+        //out.push_back("inc(esp);");
+        out.push_back("pushlea(ptr["+y+"]);");
+        i+=5;
+      }else{
+        out.push_back(std::move(lines[i]));
+        i+=1;
+      }
+    }
+    
+    int dt=lines.size()-out.size();
+    lines.swap(out);
+  }
   void use(i_param&ref){
     struct t_vis:i_param::i_visitor{
       t_asm_core_stage2&core;
