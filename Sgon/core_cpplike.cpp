@@ -1438,6 +1438,7 @@ struct t_core:t_simple_stat_lex{
     //out.fields=top.fields;      // MOVED TO GRAB_STRUCTS
     //qap_add_back(structs)=out;  // MOVED TO GRAB_STRUCTS
     use_arr(ref.methods);
+    gen_stuff_for_user_if_requested(ref);
     frames_pop();
     //add()+="}}\n";                // MOVED TO GRAB_STRUCTS
     //auto obj=use_code(out.name+" hack(){vec2i out;"+ctor_code+"return out;}"); obj.name=out.name+"::`ctor()"; use(obj);
@@ -1448,6 +1449,44 @@ struct t_core:t_simple_stat_lex{
     top.out+=ctor_code;
     frames_pop();
     add()+="}}\n";
+  }
+  void gen_stuff_for_user_if_requested(t_struct_lex&ref){
+    if(ref.fields.empty())return;
+    QapAssert(ref.arr.empty());
+    static const string_view about_pod="// >: compiler this struct is POD";
+    bool is_pod=string::npos!=ref.fields[0].sep0.value.find(about_pod);
+    static const string_view about_go="// >: compiler please emit go(t_save_dev_ptr) and go(t_load_dev_ptr) methods for this struct.";
+    bool is_go=string::npos!=ref.fields[0].sep0.value.find(about_go);
+    static const string_view about_pod_short="// >: POD";
+    if(string::npos!=ref.fields[0].sep0.value.find(about_pod_short))is_pod=true;
+    static const string_view about_go_short="// >: E:go(t_save_dev_ptr) E:go(t_load_dev_ptr)";
+    if(string::npos!=ref.fields[0].sep0.value.find(about_go_short))is_go=true;
+    if(!is_go)return;
+    auto struct_name=ref.name.value;auto rsn="t_save_dev";
+    vector<string> lines;auto f=[](auto&&s){return "  __asm(\""+join(split(s,"''"),"\\\"")+"\");";};
+    qap_add_back(lines)="void go(t_save_dev_ptr ptr){";
+    qap_add_back(lines)="  //if(!check_cap(ptr,sizeof(mat4)))return;";
+    qap_add_back(lines)=f("push(ecx);");
+    int i=0;
+    for(auto&field:ref.fields){
+      auto ft=field.body.type.first.name.value;
+      for(auto&tp:field.body.type.arr){
+        QapAssert(!tp.body.params);
+        ft+="::"+tp.body.name.value;
+      }
+      qap_add_back(lines)=f("pushlea("+field_prefix+field.body.name.value+");");
+      qap_add_back(lines)=f("mov(ecx,param_ptr[''p'']);"); // -> x=='mov(ecx,ptr["p"])' -> print('__asm("'+cppquote(x)+'");');
+      qap_add_back(lines)=f("call(''"+func_prefix+rsn+"::use("+ft+"_ptr)'');"); // -> call("func_t_save_dev::use("+field_type+"_ptr)");
+      qap_add_back(lines)=f("mov(ecx,ptr[esp+"+to_string(i++)+"]);");
+    }
+    qap_add_back(lines)="}";
+    auto new_code=join(lines,"\n");
+    TAutoPtr<t_simple_stat_lex::t_struct::t_method> tree;
+    auto r=load_obj_full_v2(tree,new_code);
+    if(!r.ok)QapDebugMsg("i generate new_code(for struct with name '"+struct_name+"') and them don't work :( look at it:\n"+r.msg+"\n\nall new_code:"+new_code);
+    auto*ps=name2struct(struct_name);
+    grab_method(ps,*tree.get());
+    use(tree);
   }
   void use(t_sep_struct&ref){EstimateFuncIsNoImplForLexer(ref);}
   void use(t_struct_stat&ref){use(ref.body);}
