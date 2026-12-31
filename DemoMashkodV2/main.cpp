@@ -3116,6 +3116,8 @@ public:
             return 0;
           };
           if(m.use_lights)apply_vertex_lighting(m.lights,m.ambient);
+          g_SceneHost.use_lights=m.use_lights;
+          g_SceneHost.lights=m.lights;
           for(auto&ex:m.update_sobjs){
             apply_sobj_update(g_SceneHost,ex);
           }

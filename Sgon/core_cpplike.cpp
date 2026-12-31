@@ -96,7 +96,45 @@ struct t_core:t_simple_stat_lex{
   #define T_FRAME_SCOPE_STAT_FORCED()t_frame_scope sys_frame_scope(*this,true,true);
   #define T_FRAME_SCOPE_STAT()t_frame_scope sys_frame_scope(*this,true);
   #define T_FRAME_SCOPE()t_frame_scope sys_frame_scope(*this,false);
-  static bool has_scope(const string&s){
+  static bool has_scope(const string_view&s){
+    auto n=s.size();
+    if(n<2)return false;
+
+    // --- первая строка: до первого '\n' ---
+    auto first_nl=s.find('\n');
+    if(first_nl==string_view::npos)return false;
+    {
+      size_t i=0;
+      while(i<first_nl&&(s[i]==' '||s[i]=='\t'))i++;
+      if(i>=first_nl||s[i]!='{')return false;
+    }
+
+    // --- последняя строка: после последнего '\n' ---
+    auto last_nl=s.rfind('\n');
+    if(last_nl==string_view::npos)return false;
+    {
+      size_t i=last_nl+1;
+      while(i<n&&(s[i]==' '||s[i]=='\t'))i++;
+      if(i>=n||s[i]!='}')return false;
+    }
+
+    // --- тело: между first_nl+1 и last_nl ---
+    // проверяем, что ни одна строка не начинается с '}' после пробелов
+    size_t pos=first_nl+1;
+    while(pos<last_nl){
+      auto nl=s.find('\n',pos);
+      auto end=(nl==string_view::npos||nl>last_nl)?last_nl:nl;
+      size_t i=pos;
+      while(i<end&&(s[i]==' '||s[i]=='\t'))i++;
+      if(i<end&&s[i]=='}')return false;
+      if(nl==string_view::npos||nl>=last_nl)break;
+      pos=nl+1;
+    }
+
+    return true;
+  }
+  static bool has_scope_orig(const string&s){
+    return false;// bug: в середине может быть разрыв блока
     auto n=s.size();
     if(n<2)return false;
     if(s[0]!='{')return false;
