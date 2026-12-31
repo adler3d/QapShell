@@ -64,6 +64,7 @@ F(t_for_stat)\
 F(t_if_stat)\
 F(t_struct_stat)\
 F(t_template_stat)\
+F(t_emit_stat)\
 // STAT_LIST //
 
 #define EXPR_LIST(F)\
@@ -155,6 +156,7 @@ struct t_core:t_simple_stat_lex{
   void grab_struct(t_struct_lex&ref)
   {
     t_struct out;
+    out.code=src_code.substr(ref.beg,ref.end-ref.beg);
     QapAssert(get_cur_struct_name().empty());
     out.name=ref.name.value;
     QapAssert(ref.arr.empty());
@@ -191,8 +193,7 @@ struct t_core:t_simple_stat_lex{
     }
     add()+="}}\n";
   }
-  void grab_structs(t_command_block&ref){
-    auto&arr=ref.arr;
+  void grab_structs(vector<TAutoPtr<t_simple_stat_lex::i_stat>>&arr){
     for(int i=0;i<arr.size();i++){
       auto&ex=arr[i];
       auto*ptr=ex.get();
@@ -201,6 +202,9 @@ struct t_core:t_simple_stat_lex{
       if(!ps)continue;
       grab_struct(ps->body);
     }
+  }
+  void grab_structs(t_command_block&ref){
+    grab_structs(ref.arr);
   }
   string get_esp_save_name(){
     for(int i=frames.size()-1;i>=0;i--){
@@ -692,6 +696,7 @@ struct t_core:t_simple_stat_lex{
     string name;
     vector<t_field> fields;
     vector<t_func> methods;
+    string code;
     PRO_FUNCGEN_GETP_BY_FIELD(t_field,name2field,fields,const string&,name);
     PRO_FUNCGEN_CHECK_BY_FIELD(check_method,methods,const string&,name);
     t_func*get_method_by_name_and_params_types(const string&method,const vector<string>&params_types){
@@ -752,6 +757,7 @@ struct t_core:t_simple_stat_lex{
   vector<t_frame> frames;
   int for_counter;
   int if_counter;
+  string_view src_code;
   //IEnvRTTI&Env;
   string tmpvar_prefix;string struct_prefix;string field_prefix;string var_prefix;string param_prefix;string reg_prefix;string num_prefix;string func_prefix;string str_prefix;
   t_core(/*IEnvRTTI&Env*/):/*Env(Env),*/struct_prefix("struct_"),field_prefix("field_"),var_prefix("var_"),param_prefix("param_"),func_prefix("func_"),for_counter(8000),if_counter(1000){retval.pcore=this;init();}
@@ -1508,6 +1514,30 @@ struct t_core:t_simple_stat_lex{
   void use(t_sep_struct&ref){EstimateFuncIsNoImplForLexer(ref);}
   void use(t_struct_stat&ref){use(ref.body);}
   void use(t_template_stat&ref){EstimateFuncIsNoImplForLexer(ref);}
+  void use(t_emit_stat&ref){
+    auto*ps=name2struct(ref.name.value);
+    if(!ps){QapDebugMsg("not found struct with name: "+ref.name.value);return;}
+    auto&code=ps->code;
+    auto t_string_to_str=[&](t_string&ts){
+      return BinString::fullCppStr2RawStr(string(src_code.substr(ts.beg,ts.end-ts.beg)));
+    };
+    auto bef=t_string_to_str(ref.bef);
+    auto aft=t_string_to_str(ref.aft);
+    auto new_code=join(split(code,bef),aft);
+    vector<TAutoPtr<t_simple_stat_lex::i_stat>> stats;
+    auto r=load_obj_full_v2(stats,new_code);
+    if(!r.ok)QapDebugMsg("i generate new_code(for struct with name '"+ref.name.value+"') and them don't work :( look at it:\n"+r.msg+"\n\nall new_code:"+new_code);
+    struct t_string_holder{
+      std::string_view&var;
+      std::string_view old;
+      t_string_holder(std::string_view&cl_code,const std::string&nc):var(cl_code),old(cl_code){var=nc;}
+     ~t_string_holder(){var=old;}
+    } string_holder(src_code,new_code);
+    grab_structs(stats);
+    for(auto&ex:stats){
+      use(ex);
+    }
+  }
   //
   string ctor(const string&type){return quote(func_prefix+type+"::`ctor()");}
   static string quote(const string&s){auto q="\"";return q+s+q;}

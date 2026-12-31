@@ -1,4 +1,4 @@
-// 1609.064014 ms
+// 1545.052975 ms
 struct t_simple_stat_lex:public t_node_base{
   //===>>===i_str_item_visitor
   #define DEF_PRO_BLANK()
@@ -357,6 +357,7 @@ struct t_simple_stat_lex:public t_node_base{
     ADD(t_if_stat)\
     ADD(t_struct_stat)\
     ADD(t_template_stat)\
+    ADD(t_emit_stat)\
   ADDEND()
   class i_stat;
   #define ADD(TYPE)class TYPE;
@@ -409,6 +410,7 @@ struct t_simple_stat_lex:public t_node_base{
   //  void Do(t_if_stat&r){}
   //  void Do(t_struct_stat&r){}
   //  void Do(t_template_stat&r){}
+  //  void Do(t_emit_stat&r){}
   //};
   #undef LIST
   #undef DEF_PRO_BLANK
@@ -448,6 +450,7 @@ struct t_simple_stat_lex:public t_node_base{
         F(t_if_stat);
         F(t_struct_stat);
         F(t_template_stat);
+        F(t_emit_stat);
         (void)count;(void)first_id;(void)out_arr;(void)this;
         main();
         return scope.ok;
@@ -4003,6 +4006,42 @@ struct t_sep_struct;
     }
   public:
   };
+  //__emit(vector_qap_msg.to_string().split("qap_msg").join("qap_geom3f_sobjm"));
+  struct t_emit_stat:public i_stat{
+  #define DEF_PRO_STRUCT_INFO(NAME,PARENT,OWNER)NAME(t_emit_stat)PARENT(i_stat)OWNER(t_simple_stat_lex)
+  #define DEF_PRO_VARIABLE(ADDBEG,ADDVAR,ADDEND)\
+  ADDBEG()\
+  ADDVAR(t_name,name,DEF,$,$)\
+  ADDVAR(t_string,bef,DEF,$,$)\
+  ADDVAR(t_string,aft,DEF,$,$)\
+  ADDEND()
+  //=====+>>>>>t_emit_stat
+  #include "QapGenStructNoTemplate.inl"
+  //<<<<<+=====t_emit_stat
+  public:
+    void Use(i_visitor&A){A.Do(*this);}
+    static SelfClass*UberCast(ParentClass*ptr){return i_visitor::UberCast<SelfClass>(ptr);}
+  public:
+    bool go(i_dev&dev){
+      t_fallback $(dev,"t_simple_stat_lex::t_emit_stat",nullptr,this,__LINE__);
+      auto&ok=$.ok;if(!ok)return ok;
+      ok=dev.go_const("__emit(");$(ok,",\"_\"");
+      if(!ok)return ok;
+      ok=dev.go_auto(name);$(ok,"t_name,gen_dips(\"@Zaz\")+\"$_\"");
+      if(!ok)return ok;
+      ok=dev.go_const(".to_string().split(");$(ok,",\".\"");
+      if(!ok)return ok;
+      ok=dev.go_auto(bef);$(ok,"t_string,\"\\\"\"");
+      if(!ok)return ok;
+      ok=dev.go_const(").join(");$(ok,",\")\"");
+      if(!ok)return ok;
+      ok=dev.go_auto(aft);$(ok,"t_string,\"\\\"\"");
+      if(!ok)return ok;
+      ok=dev.go_const("));");$(ok,",\")\"");
+      if(!ok)return ok;
+      return ok;
+    }
+  };
 #define DEF_PRO_NESTED(F)\
   /*<DEF_PRO_NESTED>*/\
   F(t_str_item_raw     )\
@@ -4067,6 +4106,7 @@ struct t_sep_struct;
   F(t_sep_struct       )\
   F(t_struct_stat      )\
   F(t_template_stat    )\
+  F(t_emit_stat        )\
   /*</DEF_PRO_NESTED>*/
 #define DEF_PRO_STRUCT_INFO(NAME,PARENT,OWNER)NAME(t_simple_stat_lex)
 #define DEF_PRO_VARIABLE(ADDBEG,ADDVAR,ADDEND)\
@@ -4145,7 +4185,7 @@ void t_simple_stat_lex::i_expr::t_poly_impl::load()
 void t_simple_stat_lex::i_stat::t_poly_impl::load()
 {
   #define F(TYPE,MASK)t_lex{#TYPE,[](t_poly_impl*self){self->go_for<TYPE>();},CharMask::fromStr(MASK,true)}
-  static std::array<t_lex,16> lex={
+  static std::array<t_lex,17> lex={
     F(t_var_stat,gen_dips("@Zaz")+"$_"),
     F(t_sep_stat,"\t\n\r /"),
     F(t_block_stat,"{"),
@@ -4161,7 +4201,8 @@ void t_simple_stat_lex::i_stat::t_poly_impl::load()
     F(t_for_stat,"f"),
     F(t_if_stat,"i"),
     F(t_struct_stat,"s"),
-    F(t_template_stat,"t")
+    F(t_template_stat,"t"),
+    F(t_emit_stat,"_")
   };
   #undef F
   #include "poly_fast_impl.inl"
@@ -4563,7 +4604,12 @@ y%3b%0a%20%20%20%20%7d%0a%20%20%20%20t%5foper%5fbody%3ai%5fbody%7b%0a%20%20%20%2
 dy%3ai%5fbody%7b%0a%20%20%20%20%20%20t%5fstruct%20body%3b%0a%20%20%20%20%7d%0a%2
 0%20%20%20%22template%22%0a%20%20%20%20t%5fsep%20sep0%3f%3b%0a%20%20%20%20t%5fpa
 rams%20params%3b%0a%20%20%20%20t%5fsep%20sep1%3f%3b%0a%20%20%20%20TAutoPtr%3ci%5
-fbody%3e%20body%3b%0a%20%20%7d%0a%7d
+fbody%3e%20body%3b%0a%20%20%7d%0a%20%20%2f%2f%5f%5femit%28vector%5fqap%5fmsg%2et
+o%5fstring%28%29%2esplit%28%22qap%5fmsg%22%29%2ejoin%28%22qap%5fgeom3f%5fsobjm%2
+2%29%29%3b%0a%20%20t%5femit%5fstat%3ai%5fstat%7b%0a%20%20%20%20%22%5f%5femit%28%
+22%0a%20%20%20%20t%5fname%20name%3b%0a%20%20%20%20%22%2eto%5fstring%28%29%2espli
+t%28%22%0a%20%20%20%20t%5fstring%20bef%3b%0a%20%20%20%20%22%29%2ejoin%28%22%0a%2
+0%20%20%20t%5fstring%20aft%3b%0a%20%20%20%20%22%29%29%3b%22%0a%20%20%7d%0a%7d
 */
 struct t_ast2json_conv:  t_simple_stat_lex::i_str_item::i_visitor,
   t_simple_stat_lex::i_char_item::i_visitor,
@@ -4698,6 +4744,7 @@ struct t_ast2json_conv:  t_simple_stat_lex::i_str_item::i_visitor,
   F(t_simple_stat_lex::t_template_stat::t_oper_body)
   F(t_simple_stat_lex::t_template_stat::t_struct_body)
   F(t_simple_stat_lex::t_template_stat)
+  F(t_simple_stat_lex::t_emit_stat)
   F(t_simple_stat_lex)*/
 public:DEF_PRO_VISITOR_IMPL();public:
   void Do(t_simple_stat_lex::t_str_item_raw&r){
@@ -5682,6 +5729,17 @@ public:DEF_PRO_VISITOR_IMPL();public:
     Do(r.body);
     out.end_object();
   }
+  void Do(t_simple_stat_lex::t_emit_stat&r){
+    out.begin_object();
+    if(poly){out.key("#");out.set_value("t_emit_stat");poly=false;}
+    out.key("name");
+    Do(r.name);
+    out.key("bef");
+    Do(r.bef);
+    out.key("aft");
+    Do(r.aft);
+    out.end_object();
+  }
   void Do(t_simple_stat_lex&r){
     out.begin_object();
     out.end_object();
@@ -5820,6 +5878,7 @@ struct t_ast_vistor:  t_simple_stat_lex::i_str_item::i_visitor,
   F(t_simple_stat_lex::t_template_stat::t_oper_body)
   F(t_simple_stat_lex::t_template_stat::t_struct_body)
   F(t_simple_stat_lex::t_template_stat)
+  F(t_simple_stat_lex::t_emit_stat)
   F(t_simple_stat_lex)*/
 public:DEF_PRO_VISITOR_IMPL();public:
   void Do(t_simple_stat_lex::t_str_item_raw&r){
@@ -6065,6 +6124,8 @@ public:DEF_PRO_VISITOR_IMPL();public:
   void Do(t_simple_stat_lex::t_template_stat::t_struct_body&r){
   }
   void Do(t_simple_stat_lex::t_template_stat&r){
+  }
+  void Do(t_simple_stat_lex::t_emit_stat&r){
   }
   void Do(t_simple_stat_lex&r){
   }

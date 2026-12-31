@@ -2042,7 +2042,7 @@ struct qap_msg{
   #define DEF_PRO_VARIABLE(ADD)\
   ADD(QapColor,color,QapColor(0xff000000))\
   ADD(vec2i,pos,$)\
-  ADD(string,text,$)\
+  ADD(vector<int>,text,$)\
   //===
   #include "defprovar.inl"
   //===
@@ -2160,6 +2160,45 @@ struct t_vm_input{
     kb_changed.resize(n);
     for(int i=0;i<n;i++)kb_down[i]=kb.Down[i];
     for(int i=0;i<n;i++)kb_changed[i]=kb.Changed[i];
+  }
+};
+struct vector_int{
+  #define DEF_PRO_CLASSNAME()vector_int
+  #define DEF_PRO_VARIABLE(ADD)\
+  ADD(int,p,0)\
+  ADD(int,n,0)\
+  ADD(int,cap,0)\
+  ADD(int,elem_size,0)\
+  //===
+  #include "defprovar.inl"
+  //===
+};
+
+struct t_vm_input_new{
+  #define DEF_PRO_CLASSNAME()t_vm_input_new
+  #define DEF_PRO_VARIABLE(ADD)\
+  ADD(vec2i,mpos,$)\
+  ADD(int,zDelta,$)\
+  ADD(vector_int,kb_down,$)\
+  ADD(vector_int,kb_changed,$)\
+  ADD(vec2i,acc_mpos,$)\
+  ADD(vec2i,sm_wh,$)\
+  ADD(t_quad,viewport,$)\
+  //===
+  #include "defprovar.inl"
+  //===
+  void load(QapKeyboard&kb){
+    static const int n=QapKeyboard::TKeyState::MAX_KEY;
+    kb_down.elem_size=1;
+    kb_down.p=1024*1024*32;
+    kb_down.n=n;
+    kb_down.cap=n;
+    for(int i=0;i<n;i++)pmem[kb_down.p+i]=kb.Down[i];
+    kb_changed.elem_size=1;
+    kb_changed.p=kb_down.p+n;
+    kb_changed.n=n;
+    kb_changed.cap=n;
+    for(int i=0;i<n;i++)pmem[kb_changed.p+i]=kb.Changed[i];
   }
 };
 
@@ -2713,8 +2752,8 @@ public:
     vm_input.zDelta=zDelta;
     auto&acc_mpos=gpMouseVM->acc_mpos;
     if(gpMouseVM->raw_input_mode)acc_mpos+=vec2i(p.x,p.y);
-    static vector<vec2i> acc_mpos_log;
-    acc_mpos_log.push_back(acc_mpos);
+    //static vector<vec2i> acc_mpos_log;
+    //acc_mpos_log.push_back(acc_mpos);
     vm_input.acc_mpos=acc_mpos;
     auto SM=GetScreenMode();
     vm_input.sm_wh=vec2i(SM.W,SM.H);
@@ -2838,6 +2877,11 @@ public:
             int n     = vm.reg[ebx];
             vm.reg[eax] = do_sys_write(start, n);
             vm.reg[err] = 0;
+        }else
+        if(vm.reg[err] == -2000031456){//share input request
+            int start = vm.reg[edi];
+            new_vm_inp(start,mpos,zDelta,kb);
+            vm.reg[err] = 0;
         }else break;
       }
     }else for(;;){
@@ -2858,6 +2902,18 @@ public:
     }
     time_sim+=clock.MS();
     vm_after_step(mpos,zDelta,kb);
+  }
+  void new_vm_inp(int start,const vec2d&mpos,int zDelta,QapKeyboard&kb){
+    t_vm_input_new&vm_input=(t_vm_input_new&)pmem[start];
+    vm_input.load(kb);
+    vm_input.mpos=vec2i(mpos.x,mpos.y);
+    vm_input.zDelta=zDelta;
+    auto&acc_mpos=gpMouseVM->acc_mpos;
+    if(gpMouseVM->raw_input_mode)acc_mpos+=vec2i(mpos.x,mpos.y);
+    vm_input.acc_mpos=acc_mpos;
+    auto SM=GetScreenMode();
+    vm_input.sm_wh=vec2i(SM.W,SM.H);
+    vm_input.viewport=viewport;
   }
   void draw_debugger(int zDelta,QapKeyboard&kb,QapDev&qDev,int offset=10)
   {
@@ -3099,7 +3155,9 @@ public:
           qDev.SetAlphaMode(qDev.AlphaMode);
           for(auto&msg:m.msgs){
             qDev.color=msg.color;
-            DrawNormalText(qDev,NormFont,msg.pos.x,msg.pos.y,msg.text);
+            string s;
+            for(int i=0;i<msg.text.size();i++)s.push_back(msg.text[i]&0xff);
+            DrawNormalText(qDev,NormFont,msg.pos.x,msg.pos.y,s);
           }
         }
         qDev.BindTex(0,0);
@@ -3110,6 +3168,7 @@ public:
     auto time_out=clock.MS();clock.Stop();clock.Start();
     int vm_ins=vm.reg[cmd_counter];
     int y=viewport.size.y/2-16;int dy=-16;int x=+viewport.size.x/2-220;
+    qDev.color=0xff000000;
     TQapGameV2::qap_text::draw(qDev,vec2d(x,y),"vm_ins = "+IToS(vm_ins),text_size);y+=dy;
     TQapGameV2::qap_text::draw(qDev,vec2d(x,y),"time_inp = "+FToS(time_inp)+" ms",text_size);y+=dy;
     TQapGameV2::qap_text::draw(qDev,vec2d(x,y),"time_sim = "+FToS(time_sim)+" ms",text_size);y+=dy;

@@ -613,4 +613,14 @@ t_simple_stat_lex{
     t_sep sep1?;
     TAutoPtr<i_body> body;
   }
+  //__emit(vector_qap_msg.to_string().split("qap_msg").join("qap_geom3f_sobjm"));
+  t_emit_stat:i_stat{
+    "__emit("
+    t_name name;
+    ".to_string().split("
+    t_string bef;
+    ").join("
+    t_string aft;
+    "));"
+  }
 }

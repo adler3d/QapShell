@@ -1676,6 +1676,7 @@ public:
             auto&a0=block->body.arr[0];
             auto*p=a0.get();
             t_core core;
+            core.src_code=text;
             core.use(block);
             text=core.top.out;
             cpplike_ms="// CppLike::V3::done in :"+FToS(clock.MS())+" ms";
