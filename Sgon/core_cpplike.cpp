@@ -778,6 +778,7 @@ struct t_core:t_simple_stat_lex{
   void init()
   {
     addsysfunc("void __asm(string name){}");
+    addsysfunc("void __call_v_go_with_sd(){}");
   }
   struct t_adder{string&out;void operator+=(const string&s){out+=s+"\n";}void operator*=(const string&s){if(s.empty())return;out+=s+"\n";}};
   t_adder add(int id=0){t_adder tmp={!id?top.out:frames[frames.size()-id].out};return tmp;}
@@ -1045,6 +1046,22 @@ struct t_core:t_simple_stat_lex{
       QapAssert(t_string_expr::UberCast(pparam0));
       auto v="\""+t_string_expr::UberCast(pparam0)->body.value+"\"";
       add(1)+=BinString::fullCppStr2RawStr(v);
+      top.out="";
+      return true;
+    }
+    if(func=="__call_v_go_with_sd"&&psysfunc->get_params_types_str().empty()){
+      auto*p=get_param_by_name("v");
+      if(!p)QapDebugMsg("param_v not found for __call_v_go_with_sd");
+      if(p->type.size()<=4)QapDebugMsg("param_v type of current method is to short for __call_v_go_with_sd");
+      if("_ptr"!=p->type.substr(int(p->type.size())-4)){
+        QapDebugMsg("param_v type of current method must end_with _ptr for __call_v_go_with_sd");
+      }
+      auto curstruct=get_cur_struct_name();
+      auto f=[](auto&&s){return join(split(s,"''"),"\"");};
+      add(1)+=f("push(ecx);");
+      add(1)+=f("mov(ecx,param_v[''p'']);");
+      add(1)+=f("call(''func_"+p->type.substr(0,int(p->type.size())-4)+"::go("+curstruct+"_ptr)'');");
+      add(1)+=f("pop(ecx);");
       top.out="";
       return true;
     }

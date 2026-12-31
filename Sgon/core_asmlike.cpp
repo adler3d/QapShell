@@ -115,7 +115,8 @@ struct t_ctti{
   int type2size(const string&type)
   {
     if(type=="int")return 1;
-    auto*p=name2struct(type);QapAssert(p);
+    auto*p=name2struct(type);
+    if(!p){QapDebugMsg("look like undefined type: "+type);return -1;}
     if(p->size==-1){
       calc_size(*p);
     }else{QapAssert(p->size>0);}
@@ -546,6 +547,13 @@ struct t_asm_core:t_asmcpplike2016,t_asmcpplike2016::i_stat_visitor,t_asmcpplike
     out.name=pn->name.value;
     return out;
   }
+  static string get_type(vector<TAutoPtr<i_param>>&arr){
+    t_type_and_name out;
+    QapAssert(arr.size()==1);
+    auto*pt=t_str_param::UberCast(arr[0].get());
+    QapAssert(pt);
+    return get(pt->value);
+  }
   //
   void check_pop_allowed(){QapAssert(!esp_info.inside_call_scope);}
   //
@@ -604,6 +612,13 @@ struct t_asm_core:t_asmcpplike2016,t_asmcpplike2016::i_stat_visitor,t_asmcpplike
       auto tn=get_type_and_name(ref.arr);
       qap_add_back(top.members).set(*this,tn);
       pos_member+=ctti.type2size(tn.type);
+      return;
+    }
+    if(cmd=="MOV_EDX_SIZEOF")
+    {
+      QapAssert(ref.arr.size()==1);
+      auto tn=get_type(ref.arr);
+      emit("mov(edx,"+to_string(ctti.type2size(tn))+");");
       return;
     }
     //
