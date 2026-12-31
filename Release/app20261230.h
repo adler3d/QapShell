@@ -677,6 +677,7 @@
     int aspect_y=5;
     int tick=0;
     void sobj_add(vec3f pos){
+      //color=rgb(255,255,255);
       auto addr=sobj.VA.addr_at(sobj.VA.v.n);
       pos.pod_copy_to(addr);
       set_int(addr+3,color);
@@ -825,20 +826,43 @@
       L.intensity=fc1();
       int angle=fmul(ffrom_int(tick), fdiv(fctau(), ffrom_int(360))); // tick * 2?/360
       int angle2=fadd(angle, fcpi());
-      {
+      if(0){
         int R=ffrom_int(34*3/2);  // радиус
-        int cx=fmul(fcos(angle), R);
-        int cz=fmul(fsin(angle), R);
+        int k=ffrom_int(34*3*3/2);
+        int cx=fmul(fcos(angle), R);auto x=fsub(k,cx);
+        int cz=fmul(fsin(angle), R);auto z=fsub(k,cz);
           auto od3=fdiv(fc1(),fc3());
           int yoff=fadd(
-            fmul(fsin(fmul(fmul(cx-34*3/2,od3), fc025())), fc05()),  // 0.5*sin(i*0.25)
-            fmul(fsin(fmul(fmul(cz-34*3/2,od3), fc025())), fc05())   // 0.5*sin(j*0.25)
+            fmul(fsin(fmul(fmul(x,od3), fc025())), fc05()),  // 0.5*sin(i*0.25)
+            fmul(fsin(fmul(fmul(z,od3), fc025())), fc05())   // 0.5*sin(j*0.25)
           );
         L.pos.x=fadd(R,cx);
         L.pos.z=fadd(R,cz);
         L.pos.y=fmul(fc10(),yoff);//ffrom_int(3);
         L1=L.pos;
       }
+// --- свет 0: ходит по окружности над статикой, yoff по координатам ---
+{
+  int angle=fmul(ffrom_int(tick), fdiv(fctau(), ffrom_int(360)));
+  int R=ffrom_int(34*3/2);
+  int center_xz=ffrom_int(49*0);  // центр сетки: (34-1)*3/2 ? 49.5
+  int cx=fmul(fcos(angle), R);
+  int cz=fmul(fsin(angle), R);
+  int wx=fadd(center_xz, cx);   // мировая x света
+  int wz=fadd(center_xz, cz);   // мировая z света
+  // yoff как у куба в (i,j)=(wx/3, wz/3)
+  int inv3=fdiv(fc1(), ffrom_int(3));
+  int i_f=fmul(wx, inv3);
+  int j_f=fmul(wz, inv3);
+  int yoff=fadd(
+    fmul(fsin(fmul(i_f, fc025())), fc05()),
+    fmul(fsin(fmul(j_f, fc025())), fc05())
+  );
+  L.pos.x=wx;
+  L.pos.z=wz;
+  L.pos.y=fadd(fmul(ffrom_int(5), yoff),fc2());  // высота=10 * yoff (как у статики)
+  L1=L.pos;
+}
       {
         g.use_lights=1;
         auto addr=g.lights.addr_at(0);g.lights.v.n++;L.pod_copy_to(addr);
@@ -850,12 +874,12 @@
         int R=ffrom_int(34*3/2);  // радиус
         int cx=fmul(fcos(angle2), R);
         int cz=fmul(fsin(angle2), R);
-        L.pos.x=fadd(R,cx);
-        L.pos.z=fadd(R,cz);
+        L.pos.x=cx;//fadd(R,cx);
+        L.pos.z=cz;//fadd(R,cz);
         L.pos.y=ffrom_int(3);
         L2=L.pos;
       }
-      {
+      if(1){
         g.use_lights=1;
         auto addr=g.lights.addr_at(1);g.lights.v.n++;L.pod_copy_to(addr);
       }
@@ -866,8 +890,9 @@
         int n=34;
         sobj.VA.reserve(36*n*n+1024);
         sobj.IA.reserve(36*n*n+1024);
-        for(int i=0;i<n;i++)for(int j=0;j<n;j++){
-          color=rgb(128+i*128/n,128+j*128/n,0);
+        for(int x=0;x<n;x++)for(int y=0;y<n;y++){
+          int i=x-n/2;int j=y-n/2;
+          color=rgb(128+x*128/n,128+y*128/n,0);
           int yoff=fadd(
             fmul(fsin(fmul(ffrom_int(i), fc025())), fc05()),  // 0.5*sin(i*0.25)
             fmul(fsin(fmul(ffrom_int(j), fc025())), fc05())   // 0.5*sin(j*0.25)
@@ -879,9 +904,9 @@
       sobj.VA.reserve(1024*16);
       sobj.IA.reserve(1024*16);
       color=rgb(255,128,tick);
-      sobj_add_cube3f(vec3f(fc3(),fc3(),fc3()),fc1(),fc1());
+      //sobj_add_cube3f(vec3f(fc3(),fc3(),fc3()),fc1(),fc1());
       sobj_add_cube3f(vec3f(fneg(fc3()),fc3(),fc3()),fc1(),fc1());
-      sobj_add_cube3f(vec3f(fc3(),fc3(),fneg(fc3())),fc1(),fc1());
+      //sobj_add_cube3f(vec3f(fc3(),fc3(),fneg(fc3())),fc1(),fc1());
       color=rgb(128,255,tick);
       sobj_add_cube3f(vec3f(fc3(),fneg(fc3()),fc3()),fc1(),fc1());
       add_sobj(1);// если id тот же, то геометрия на хосте обновляется новой иначе рисутеся старая.
@@ -896,7 +921,7 @@
       g.color=rgb(99,99,99);
       //
       g.update_sobjms.reserve(2+64);
-      {
+      if(0){
         qap_geom3f_sobjm tmp;
         tmp.sobjm_id=0;
         tmp.sobj_id=-1;// используем статику с первого кадра, хоть она и не расшарена.
@@ -910,6 +935,43 @@
         tmp.mat.m31=fadd(ffrom_int(12),fmul(fc2(),fsin(t)));// растянул вверх и получил z-файтинг
         add(tmp);
       }
+{
+  qap_geom3f_sobjm tmp;
+  tmp.sobjm_id=0;
+  tmp.sobj_id=-1;
+  tmp.color=rgb(255,255,255);
+  tmp.need_use_color=1;
+  tmp.need_kill=0;
+
+  // центр масс сетки
+  int cx=ffrom_int(49*0);   // (34-1)*3/2
+  int cz=ffrom_int(49*0);
+  int cy=fc0();
+
+  // угол вращения: tick * 2?/360
+  int angle=fmul(fmul(fc025(),ffrom_int(tick)), fdiv(fctau(), ffrom_int(360)));
+  int c=fcos(angle*0);
+  int s=fsin(angle*0);
+  auto od64 = fmul(fc0125(), fc0125());
+  auto t = fmul(od64, ffrom_int(tick));
+  int y = fadd(ffrom_int(19), fmul(fc2(), fsin(t)));
+  // R=mat4_rot_y(angle)
+  tmp.mat=mat4_rot_y(angle);
+
+  // t=c - R*c
+  // t.x=cx - (c*cx - s*cz)
+  // t.z=cz - (s*cx + c*cz)
+  int rcx=fsub(fmul(c, cx), fmul(s, cz));
+  int rcz=fadd(fmul(s, cx), fmul(c, cz));
+  tmp.mat.m30=fsub(cx, rcx);
+  tmp.mat.m31=y;              // + опционально yoff
+  tmp.mat.m32=fsub(cz, rcz);
+
+  // опционально: yoff как у статики (можно добавить)
+  // int yoff=...; tmp.mat.m31=fadd(cy, yoff);
+
+  add(tmp);
+}
       //
   // --- второй массив: shared-куб + инстансы ---
   /*sobj.VA.reserve(64);
