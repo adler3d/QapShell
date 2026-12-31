@@ -829,9 +829,14 @@
         int R=ffrom_int(34*3/2);  // радиус
         int cx=fmul(fcos(angle), R);
         int cz=fmul(fsin(angle), R);
+          auto od3=fdiv(fc1(),fc3());
+          int yoff=fadd(
+            fmul(fsin(fmul(fmul(cx-34*3/2,od3), fc025())), fc05()),  // 0.5*sin(i*0.25)
+            fmul(fsin(fmul(fmul(cz-34*3/2,od3), fc025())), fc05())   // 0.5*sin(j*0.25)
+          );
         L.pos.x=fadd(R,cx);
         L.pos.z=fadd(R,cz);
-        L.pos.y=ffrom_int(3);
+        L.pos.y=fmul(fc10(),yoff);//ffrom_int(3);
         L1=L.pos;
       }
       {
