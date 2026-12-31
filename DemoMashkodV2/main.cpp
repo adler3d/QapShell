@@ -2331,7 +2331,7 @@ void apply_vertex_lighting(std::vector<qap_vertex3f>& VA,
         const auto& v0 = VA[i0]; const auto& v1 = VA[i1]; const auto& v2 = VA[i2];
         float e1[3] = { v1.pos.x - v0.pos.x, v1.pos.y - v0.pos.y, v1.pos.z - v0.pos.z };
         float e2[3] = { v2.pos.x - v0.pos.x, v2.pos.y - v0.pos.y, v2.pos.z - v0.pos.z };
-        float fn[3]; cross3(e2, e1, fn);
+        float fn[3]; cross3(e1, e2, fn);
         float* n0 = &N[(size_t)i0*3];
         float* n1 = &N[(size_t)i1*3];
         float* n2 = &N[(size_t)i2*3];

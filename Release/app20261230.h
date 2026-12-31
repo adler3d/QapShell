@@ -186,6 +186,14 @@
     vector_int IA;
     int keep_geom;
     mat4 mat;
+    void pod_copy_to(int addr){
+      __asm("MOV_EDX_SIZEOF(\"qap_geom3f_dobj\");");
+      __asm("mov(edi,param_addr);");
+      __asm("mov(esi,ecx);");
+      __asm("mov(ecx,edx);");
+      __asm("rep_movsd_inc();");
+      __asm("mov(ecx,this_ptr);");
+    }
   };
   struct qap_geom3f_sobjm_ptr{int p;};
   struct qap_geom3f_sobjm{
@@ -197,6 +205,14 @@
     int need_use_color;
     int need_kill;
     mat4 mat;
+    void pod_copy_to(int addr){
+      __asm("MOV_EDX_SIZEOF(\"qap_geom3f_sobjm\");");
+      __asm("mov(edi,param_addr);");
+      __asm("mov(esi,ecx);");
+      __asm("mov(ecx,edx);");
+      __asm("rep_movsd_inc();");
+      __asm("mov(ecx,this_ptr);");
+    }
   };
   int g_itos_addr(){return 1024*(64+7)+1;}
   int g_putc_addr(){return 1024*(64+7)+1+16*2*2+1;}
@@ -655,7 +671,7 @@
     t_fps_cam cam;
     int color=2147483647;
     qap_geom3f_sobj sobj;
-    int camera_far=64;
+    int camera_far=164;
     int camera_fov=70;
     int aspect_x=8;
     int aspect_y=5;
@@ -772,7 +788,7 @@
     int rgb(int r,int g,int b){return (255<<24)+(r<<16)+(g<<8)+b;}
     void add_sobj(int id){
       sobj.sobj_id=id;
-      sobj.shared=0;
+      sobj.shared=0;// этот флаг на самом деле для скрытия геометри только нужен
       auto addr=g.update_sobjs.addr_at(g.update_sobjs.v.n);
       g.update_sobjs.v.n++;
       sobj.pod_copy_to(addr);
@@ -788,6 +804,11 @@
       qap_geom3f_sobj empty;
       sobj=empty;
     }
+    void add(qap_geom3f_sobjm tmp){
+      auto addr=g.update_sobjms.addr_at(g.update_sobjms.v.n);
+      g.update_sobjms.v.n++;
+      tmp.pod_copy_to(addr);
+    }
     int render(){
       g.update_sobjs.v.n=0;
       g.update_dobjs.v.n=0;
@@ -797,10 +818,22 @@
       g.lights.reserve(3);
       g.lights.v.n=0;
       g.use_lights=0;
+      vec3f L1;vec3f L2;
       t_light3f L;
       L.color.x=fc1();L.color.y=fc1();L.color.z=fc1();
       L.pos.y=ffrom_int(3);
       L.intensity=fc1();
+      int angle=fmul(ffrom_int(tick), fdiv(fctau(), ffrom_int(360))); // tick * 2?/360
+      int angle2=fadd(angle, fcpi());
+      {
+        int R=ffrom_int(34*3/2);  // радиус
+        int cx=fmul(fcos(angle), R);
+        int cz=fmul(fsin(angle), R);
+        L.pos.x=fadd(R,cx);
+        L.pos.z=fadd(R,cz);
+        L.pos.y=ffrom_int(3);
+        L1=L.pos;
+      }
       {
         g.use_lights=1;
         auto addr=g.lights.addr_at(0);g.lights.v.n++;L.pod_copy_to(addr);
@@ -809,19 +842,32 @@
       L.pos.x=ffrom_int(3);
       L.intensity=fc1();
       {
+        int R=ffrom_int(34*3/2);  // радиус
+        int cx=fmul(fcos(angle2), R);
+        int cz=fmul(fsin(angle2), R);
+        L.pos.x=fadd(R,cx);
+        L.pos.z=fadd(R,cz);
+        L.pos.y=ffrom_int(3);
+        L2=L.pos;
+      }
+      {
         g.use_lights=1;
         auto addr=g.lights.addr_at(1);g.lights.v.n++;L.pod_copy_to(addr);
       }
-      g.update_sobjs.reserve(2);
+      g.update_sobjs.reserve(3);
       qap_geom3f_sobj empty;
       sobj=empty;
       if(tick==0){ // sobj(-1) рисуем только на нулвеом кадре, чтобы не гонять статику каждый кадр.
-        sobj.VA.reserve(1024*16);
-        sobj.IA.reserve(1024*16);
-        int n=14;
+        int n=34;
+        sobj.VA.reserve(36*n*n+1024);
+        sobj.IA.reserve(36*n*n+1024);
         for(int i=0;i<n;i++)for(int j=0;j<n;j++){
           color=rgb(128+i*128/n,128+j*128/n,0);
-          sobj_add_cube3f(vec3f(ffrom_int(i*3),ffrom_int(0),ffrom_int(j*3)),ffrom_int(1),fc1());
+          int yoff=fadd(
+            fmul(fsin(fmul(ffrom_int(i), fc025())), fc05()),  // 0.5*sin(i*0.25)
+            fmul(fsin(fmul(ffrom_int(j), fc025())), fc05())   // 0.5*sin(j*0.25)
+          );
+          sobj_add_cube3f(vec3f(ffrom_int(i*3),fmul(yoff,ffrom_int(5)),ffrom_int(j*3)),ffrom_int(1),fc1());
         }
         add_sobj(-1);// id не такой же как у всех остальных(мы будем перерисовывать их каждый кадр) кубов.
       }
@@ -835,6 +881,57 @@
       sobj_add_cube3f(vec3f(fc3(),fneg(fc3()),fc3()),fc1(),fc1());
       add_sobj(1);// если id тот же, то геометрия на хосте обновляется новой иначе рисутеся старая.
       g.color=rgb(99,99,99);
+      //
+      sobj.VA.reserve(1024*16);
+      sobj.IA.reserve(1024*16);
+      color=rgb(255,255,255);
+      sobj_add_cube3f(L1,fc1(),fc1());
+      sobj_add_cube3f(L2,fc1(),fc1());
+      add_sobj(2);// если id тот же, то геометрия на хосте обновляется новой иначе рисутеся старая.
+      g.color=rgb(99,99,99);
+      //
+      g.update_sobjms.reserve(2+64);
+      {
+        qap_geom3f_sobjm tmp;
+        tmp.sobjm_id=0;
+        tmp.sobj_id=-1;// используем статику с первого кадра, хоть она и не расшарена.
+        tmp.color=rgb(255,255,255);
+        tmp.need_use_color=1;
+        tmp.need_kill=0;
+        tmp.mat=mat4_identity();
+        //tmp.mat.m11=fc3();// растянул вверх и получил z-файтинг
+        auto od64=fmul(fc0125(),fc0125());
+        auto t=fmul(od64,ffrom_int(tick));
+        tmp.mat.m31=fadd(ffrom_int(12),fmul(fc2(),fsin(t)));// растянул вверх и получил z-файтинг
+        add(tmp);
+      }
+      //
+  // --- второй массив: shared-куб + инстансы ---
+  /*sobj.VA.reserve(64);
+  sobj.IA.reserve(64);
+  color=rgb(0,128,255);
+  sobj_add_cube3f(vec3f(fc0(),fc0(),fc0()), ffrom_int(1), fc1());
+  add_shared_sobj(2);
+
+  //g.update_sobjms.reserve(64);
+  for(int i=0;i<8;i++)for(int j=0;j<8;j++){
+    qap_geom3f_sobjm tmp;
+    tmp.sobjm_id=1+i+j*8;
+    tmp.sobj_id=2;
+    tmp.color=rgb(0, 128+i*16, 255-j*16);
+    tmp.need_use_color=1;
+    tmp.need_kill=0;
+    int yoff=fadd(
+      fmul(fsin(fmul(ffrom_int(i), fc025())), fc05()),
+      fmul(fsin(fmul(ffrom_int(j), fc025())), fc05())
+    );
+    tmp.mat=mat4_identity();
+    tmp.mat.m30=ffrom_int(i*4 - 14);
+    tmp.mat.m31=yoff;
+    tmp.mat.m32=ffrom_int(j*4 - 14);
+    add(tmp);
+  }*/
+      //
       g.msgs.reserve(1024);g.msgs.v.n=0;
       auto msg="text inside qap_msg::text";
       if(inp.kb_down.int_at('A')){
@@ -844,7 +941,7 @@
       add_msg(-400,-200,msg,rgb(0,128,0));
       auto msg2="Hi from cpplike lang";
       add_msg(-400,-350,msg2,rgb(0,255,0));
-      auto msg3="tick = ";
+      auto msg3="tick=";
       add_msg(-400,+350,cat(msg3,IToS(tick)),rgb(0,255,0));
       g.version=75;
       //g.ambient=1056964608;
