@@ -1375,6 +1375,214 @@ public:
   t_editor_v0&get_ed(){
     return w.ed(w.tab_name);
   }
+  bool resolve_run_request(
+    t_tab*pcur,
+    t_tab*pout,
+    t_qap_run_v3_visitor&qrv,
+    t_tab*&pit,
+    t_tab*&pot,
+    string&cpplike,
+    string&inp_body
+  ){
+    if(w.tab_name.substr(0,3)!="qap")return true;
+
+    auto&s=pcur->editor.text;
+    auto ed_pos=pcur->editor.get_pos(s,pcur->editor.caret);
+    auto m=get_last_message(ed_pos>=0&&ed_pos<s.size()?s.substr(0,ed_pos):s);
+    if(m.body.empty())return false;
+
+    TAutoPtr<t_qap_run_v3> qr;
+    auto r=load_obj_full_v2(qr,m.body);
+    if(!r.ok){
+      pout->editor.text="load_obj_full_v2 for t_qap_run_v3 failed with:\n"+r.msg;
+      w.set_tab_name("out0");
+      return false;
+    }
+
+    qrv.Do(qr);
+    qrv.calc_errors();
+    if(qrv.err.size()){
+      pout->editor.text="t_qap_run_v3 say:\n"+qrv.err;
+      w.set_tab_name("out0");
+      return false;
+    }
+
+    string epilogue;
+    if(qrv.epilogue_from_tab_name.size())if(auto*ptab=w.get_tab(qrv.epilogue_from_tab_name)){
+      epilogue=ptab->editor.text;
+    }
+    if(qrv.cpplike.size())cpplike=qrv.cpplike;
+    if(qrv.cpplike_from_tab_name.size())if(auto*ptab=w.get_tab(qrv.cpplike_from_tab_name)){
+      cpplike=ptab->editor.text;
+    }
+    if(!qrv.cpplike_from_file_system.empty()){
+      cpplike=file_get_contents(qrv.cpplike_from_file_system);
+      if(cpplike.empty()){
+        pout->editor.text="file not found or empty with name:\n"+qrv.cpplike_from_file_system;
+        w.set_tab_name("out0");
+        return false;
+      }
+    }
+    if(cpplike.empty())return false;
+    if(epilogue.size()){
+      static string n="<<<...epilogue...>>>";
+      auto arr=split(cpplike,n);
+      if(arr.size()>1){
+        auto a0=arr[0];
+        QapPopFront(arr);
+        cpplike=a0+epilogue+join(arr,n);
+      }
+    }
+
+    inp_body=qrv.inp_body;
+    if(!qrv.inp_from_file_system.empty()){
+      inp_body=file_get_contents(qrv.inp_from_file_system);
+    }
+    if(!qrv.inp_from_tab_name.empty()){
+      pit=w.get_tab(qrv.inp_from_tab_name);
+      if(pit){
+        inp_body.clear();
+      }else{
+        pout->editor.text="inp_from_tab_name not found with name:\n"+qrv.inp_from_tab_name;
+        w.set_tab_name("out0");
+        return false;
+      }
+    }
+    if(!qrv.out_to_tab_name.empty()){
+      pot=w.get_tab(qrv.out_to_tab_name);
+      if(!pot){
+        pout->editor.text="out_tab_name not found with name:\n"+qrv.out_to_tab_name;
+        w.set_tab_name("out0");
+        return false;
+      }
+    }else{
+      pot=pcur;
+    }
+    return true;
+  }
+  bool compile_run_source(
+    string&text,
+    t_tab*pasm,
+    t_tab*piasm,
+    t_tab*piasm_Od,
+    string&cpplike_ms,
+    string&asmlike_ms,
+    QapClock&clock
+  ){
+    TAutoPtr<t_simple_stat_lex::t_block_stat> block;
+    auto r=load_obj_full_v2(block,text);
+    if(!r.ok){
+      text=r.msg;
+      return false;
+    }
+
+    auto&a0=block->body.arr[0];
+    auto*p=a0.get();
+    t_core core;
+    core.src_code=text;
+    core.use(block);
+    text=core.top.out;
+    cpplike_ms="// CppLike::V3::done in :"+FToS(clock.MS())+" ms";
+    clock.Start();
+
+    while(!text.empty()&&text.back()=='\n')text.pop_back();
+    pasm->editor.text=text;
+    TAutoPtr<t_asmcpplike2016> tree;
+    r=load_obj_full_v2(tree,text);
+    if(!r.ok){
+      text=r.msg+"\n//asmlike:\n"+text;
+      return false;
+    }
+
+    t_asm_core core;
+    #define F(CODE)core.emit(#CODE)
+    F(jmp("begin"););
+    core.cl_code=text;
+    core.use(tree);
+    F(label("begin");{VAR("int",var_eax);pushlea(var_eax);push(ecx);call("func_main(int)");add(esp,2);mov(eax,var_eax);}mov(err,1););
+    #undef F
+    auto out=join(core.out,"\n");
+    asmlike_ms="// AsmLike::done in :"+FToS(clock.MS())+" ms";
+    piasm->editor.text=out;
+    clock.Start();
+
+    auto&cs2=(t_asm_core_stage2&)core;
+    cs2.update_cmds();
+    vector<string>&lines=core.out;
+    piasm_Od->editor.text=out;
+    cs2.esp_opt2(lines);
+    cs2.optimiz_get_ecx(lines);
+    cs2.esp_opt2(lines);
+    cs2.update_labels();
+    out=join(core.out,"\n");
+    piasm->editor.text=out;
+
+    for(int i=0;i<core.out.size();i++){
+      auto&ex=core.out[i];
+      TAutoPtr<t_asm_core::t_cmd_stat> obj;
+      r=load_obj_full_v2(obj,ex);
+      if(!r.ok){
+        text=r.msg+"\ninternal asm transform failed at line "+IToS(i)+". internal asm:"+out+"\n//asmlike:\n"+text;
+        return false;
+      }
+      cs2.src_line=ex;
+      cs2.use(*obj.get());
+      if(cs2.fails.size()){
+        text="asm_core_stage2::fails:"+cs2.fails+"\ninternal asm transform failed at line "+IToS(i)+". internal asm:"+out+"\n//asmlike:\n"+text;
+        return false;
+      }
+    }
+
+    auto lines=join(core.lines,"\n");
+    text="/* "+cpplike_ms+" -> "+asmlike_ms+" -> // mashkod::done in :"+FToS(clock.MS())+" ms\n"+lines+"\n*/\n"+out;
+    return true;
+  }
+  void finish_run_hotkey(
+    bool compilation_ok,
+    bool on_f5,
+    bool on_f7,
+    const string&text,
+    t_qap_run_v3_visitor&qrv,
+    t_tab*pcur,
+    t_tab*pit,
+    t_tab*pot,
+    const string&inp_body,
+    QapClock&f5_clock
+  ){
+    if(compilation_ok&&on_f5){
+      gvm={};
+      gvm.vm_stdout.clear();gvm.vm_stdin_pos=0;g_vm_mode="geom2i";g_SceneHost={};
+      gvm.enabled=true;g_vm_done=false;
+      gvm.mashkod=text;
+      gvm.vm_stdinp=pit?pit->editor.text:inp_body;
+      bool gui=qrv.out_to_file_system.empty()&&!pot;
+      if(!gui&&qrv.app_mode=="log"){
+        gvm.set_to_def();
+        gvm.enabled=false;
+        g_vm_mode=qrv.app_mode;
+        if(pot&&qrv.append.empty())pot->editor.text.clear();
+        bool need_tss=qrv.with_tss.size();bool need_tss_at_cur=pcur&&qrv.nots.empty()&&pcur!=pot;
+        if(need_tss&&pot)pot->editor.text+="\n---\n"+local_cur_date_str_v4()+" // qap_run_v3\n";
+        if(need_tss_at_cur)pcur->editor.text+="\n---\n"+local_cur_date_str_v4()+" // qap_run_v3\n";
+        gvm.vm_step(mpos,win.zDelta,gvm_kb,'O');g_vm_done=true;
+        if(need_tss_at_cur)pcur->editor.text+="\n---\n"+local_cur_date_str_v4()+" // "+FToS(f5_clock.MS())+" ms\n";
+        if(pot){
+          auto part=need_tss?"\n---\n"+local_cur_date_str_v4()+" // "+FToS(f5_clock.MS())+" ms\n":"";
+          pot->editor.text+=string(qrv.out_to_tab_name.size()?gvm.vm_stdout:"")+part;
+        }
+        if(!qrv.out_to_file_system.empty()){
+          file_put_contents(qrv.out_to_file_system,gvm.vm_stdout);
+        }
+      }else if(qrv.app_mode=="geom2i"||qrv.app_mode=="geom3f"){
+        g_vm_mode=qrv.app_mode;
+        if(pot)pot->editor.text+="\n---\n"+local_cur_date_str_v4()+" // qap_run_v3\n";
+      }
+    }else if(on_f5){
+      w.set_tab_name("out0");
+    }else if(on_f7&&pcur){
+      pcur->editor.text+="\n---\n"+local_cur_date_str_v4()+" // qap_run_v3::cl "+FToS(f5_clock.MS())+" ms\n";
+    }
+  }
   //QapColor old_color;
   QapKeyboard gvm_kb;
   void DoPreMove()
@@ -1573,90 +1781,7 @@ public:
         auto*pout=w.get_tab("out0");
         t_qap_run_v3_visitor qrv;
         auto*pcur=w.get_tab(w.tab_name);
-        if(w.tab_name.substr(0,3)=="qap"){
-          auto&s=pcur->editor.text;auto ed_pos=pcur->editor.get_pos(s,pcur->editor.caret);
-          auto m=get_last_message(ed_pos>=0&&ed_pos<s.size()?s.substr(0,ed_pos):s);
-          if(m.body.empty())break;
-          TAutoPtr<t_qap_run_v3> qr;
-          auto r=load_obj_full_v2(qr,m.body);
-          if(!r.ok){
-            pout->editor.text="load_obj_full_v2 for t_qap_run_v3 failed with:\n"+r.msg;
-            w.set_tab_name("out0");
-            break;
-          }
-          qrv.Do(qr);
-          qrv.calc_errors();
-          if(qrv.err.size()){
-            pout->editor.text="t_qap_run_v3 say:\n"+qrv.err;
-            w.set_tab_name("out0");
-            break;
-          }
-          /*
-            string epilogue_tn;
-            string clfrom_tn;
-            string cpplike;
-            string out_tn;
-            string inp_body;
-            string from_tn;
-            string args;
-            если out_tn не установлен что делать-то?
-            получается я должен запускать код в любом случии в это ветке в блокирующем режиме?
-            и если out_tn не установлен то всегда добавлять вывод в конец текущего таба?
-            но как тогда юзер не сможет его игнорить и это правильно.
-          */
-          string epilogue;
-          if(qrv.epilogue_from_tab_name.size())if(auto*ptab=w.get_tab(qrv.epilogue_from_tab_name)){
-            epilogue=ptab->editor.text;
-          }
-          if(qrv.cpplike.size())cpplike=qrv.cpplike;
-          if(qrv.cpplike_from_tab_name.size())if(auto*ptab=w.get_tab(qrv.cpplike_from_tab_name)){
-            cpplike=ptab->editor.text;
-          }
-          if(!qrv.cpplike_from_file_system.empty()){
-            cpplike=file_get_contents(qrv.cpplike_from_file_system);
-            if(cpplike.empty()){
-              pout->editor.text="file not found or empty with name:\n"+qrv.cpplike_from_file_system;
-              w.set_tab_name("out0");
-              break;
-            }
-          }
-          if(cpplike.empty())break;
-          if(epilogue.size()){
-            static string n="<<<...epilogue...>>>";
-            auto arr=split(cpplike,n);
-            if(arr.size()>1){
-              auto a0=arr[0];
-              QapPopFront(arr);
-              cpplike=a0+epilogue+join(arr,n);
-            }
-          }
-          inp_body=qrv.inp_body;
-          if(!qrv.inp_from_file_system.empty()){
-            inp_body=file_get_contents(qrv.inp_from_file_system);
-          }
-          if(!qrv.inp_from_tab_name.empty()){
-            pit=w.get_tab(qrv.inp_from_tab_name);
-            if(pit){
-              inp_body.clear();
-            }else{
-              pout->editor.text="inp_from_tab_name not found with name:\n"+qrv.inp_from_tab_name;
-              w.set_tab_name("out0");
-              break;
-            }
-          }
-          if(!qrv.out_to_tab_name.empty()){
-            if(pot=w.get_tab(qrv.out_to_tab_name)){
-              //pout=pot;
-            }else{
-              pout->editor.text="out_tab_name not found with name:\n"+qrv.out_to_tab_name;
-              w.set_tab_name("out0");
-              break;
-            }
-          }else{
-            pot=pcur;
-          }
-          // TODO: use args
-        }
+        if(!resolve_run_request(pcur,pout,qrv,pit,pot,cpplike,inp_body))break;
         auto*pasm=w.get_tab("out_asmlike");
         auto*piasm=w.get_tab("out_iasm");
         auto*piasm_Od=w.get_tab("out_iasm_Od");
@@ -1665,120 +1790,9 @@ public:
         if(pout&&psrc){
           QapClock clock;
           auto text=cpplike.size()?cpplike:psrc->editor.text;
-          TAutoPtr<t_simple_stat_lex::t_block_stat> block;
-          auto r=load_obj_full_v2(block,text);
-          if(!r.ok){
-            text=r.msg;
-            fail=true;
-            goto end;
-          }else{
-            //auto s=QapPublicUberFullSaverProtoToStr(Env,QapRawUberObject(block));
-            auto&a0=block->body.arr[0];
-            auto*p=a0.get();
-            t_core core;
-            core.src_code=text;
-            core.use(block);
-            text=core.top.out;
-            cpplike_ms="// CppLike::V3::done in :"+FToS(clock.MS())+" ms";
-            //text=join(split("\1"+text,"\1{"),"{ "+cpplike_ms);
-            clock.Start();
-          }
-          while(!text.empty()&&text.back()=='\n')text.pop_back();
-          pasm->editor.text=text;
-          {
-            TAutoPtr<t_asmcpplike2016> tree;
-            auto r=load_obj_full_v2(tree,text);
-            if(!r.ok){
-              text=r.msg+"\n//asmlike:\n"+text;
-              fail=true;
-              goto end;
-            }else{
-              //auto s=QapPublicUberFullSaverProtoToStr(Env,QapRawUberObject(block));
-              //auto&a0=block.body.arr[0];
-              //auto*p=a0.get();
-              t_asm_core core;
-              #define F(CODE)core.emit(#CODE)
-              F(jmp("begin"););
-              core.cl_code=text;
-              core.use(tree);
-              F(label("begin");{VAR("int",var_eax);pushlea(var_eax);push(ecx);call("func_main(int)");add(esp,2);mov(eax,var_eax);}mov(err,1););
-              #undef F
-              auto out=join(core.out,"\n");
-              asmlike_ms="// AsmLike::done in :"+FToS(clock.MS())+" ms";
-              piasm->editor.text=out;
-              clock.Start();
-              auto&cs2=(t_asm_core_stage2&)core;cs2.update_cmds();
-              if(bool inc_dec_optimizer=true)
-              {
-                vector<string>&lines=core.out;
-                // в lines - ровно одна инструкция на элемент вектора без пробелов и комментариев. метки/прыжки - строковые и поэтому не сьедут.
-                // тут надо оптимизировать серии из "inc(esp);" "dec(esp);" "add(esp,x);" "sub(esp,x);" в одну результирующую инструкцию
-                piasm_Od->editor.text=out;
-                cs2.esp_opt2(lines);
-                cs2.optimiz_get_ecx(lines);
-                cs2.esp_opt2(lines);
-                cs2.update_labels();
-                out=join(core.out,"\n");
-                piasm->editor.text=out;
-              }
-              for(int i=0;i<core.out.size();i++){
-                auto&ex=core.out[i];
-                TAutoPtr<t_asm_core::t_cmd_stat> obj;
-                auto r=load_obj_full_v2(obj,ex);
-                if(!r.ok){
-                  text=r.msg+"\ninternal asm transform failed at line "+IToS(i)+". internal asm:"+out+"\n//asmlike:\n"+text;
-                  fail=true;
-                  break;
-                }
-                cs2.src_line=ex;
-                cs2.use(*obj.get());
-                if(cs2.fails.size()){
-                  text="asm_core_stage2::fails:"+cs2.fails+"\ninternal asm transform failed at line "+IToS(i)+". internal asm:"+out+"\n//asmlike:\n"+text;
-                  fail=true;
-                  break;
-                }
-              }
-              if(!fail){
-                auto lines=join(core.lines,"\n");
-                //auto cmds_types=join(core.cmds_types,"\n");
-                text="/* "+cpplike_ms+" -> "+asmlike_ms+" -> // mashkod::done in :"+FToS(clock.MS())+" ms\n"+lines+"\n*/\n"+out;
-              }
-            }
-          }
-          end:
+          fail=!compile_run_source(text,pasm,piasm,piasm_Od,cpplike_ms,asmlike_ms,clock);
           pout->editor.text=text;
-          if(!fail&&on_f5){
-            gvm={};
-            gvm.vm_stdout.clear();gvm.vm_stdin_pos=0;g_vm_mode="geom2i";g_SceneHost={};
-            gvm.enabled=true;g_vm_done=false;
-            gvm.mashkod=text;
-            gvm.vm_stdinp=pit?pit->editor.text:inp_body;
-            bool gui=qrv.out_to_file_system.empty()&&!pot;
-            if(!gui&&qrv.app_mode=="log"){
-              //if(!qrv.out_to_file_system.empty())pot=nullptr;
-              gvm.set_to_def();
-              gvm.enabled=false;
-              g_vm_mode=qrv.app_mode;
-              if(pot&&qrv.append.empty())pot->editor.text.clear();
-              bool need_tss=qrv.with_tss.size();bool need_tss_at_cur=pcur&&qrv.nots.empty()&&pcur!=pot;
-              if(need_tss&&pot)pot->editor.text+="\n---\n"+local_cur_date_str_v4()+" // qap_run_v3\n";
-              if(need_tss_at_cur)pcur->editor.text+="\n---\n"+local_cur_date_str_v4()+" // qap_run_v3\n";
-              gvm.vm_step(mpos,win.zDelta,gvm_kb,'O');g_vm_done=true;
-              if(need_tss_at_cur)pcur->editor.text+="\n---\n"+local_cur_date_str_v4()+" // "+FToS(f5_clock.MS())+" ms\n";
-              if(pot){
-                auto part=need_tss?"\n---\n"+local_cur_date_str_v4()+" // "+FToS(f5_clock.MS())+" ms\n":"";
-                pot->editor.text+=string(qrv.out_to_tab_name.size()?gvm.vm_stdout:"")+part;
-              }
-              if(!qrv.out_to_file_system.empty()){
-                file_put_contents(qrv.out_to_file_system,gvm.vm_stdout);
-              }
-            }else if(qrv.app_mode=="geom2i"||qrv.app_mode=="geom3f"){
-              g_vm_mode=qrv.app_mode;
-              if(pot)pot->editor.text+="\n---\n"+local_cur_date_str_v4()+" // qap_run_v3\n";
-            }
-          }else if(on_f5){w.set_tab_name("out0");}else if(on_f7){
-            if(pcur)pcur->editor.text+="\n---\n"+local_cur_date_str_v4()+" // qap_run_v3::cl "+FToS(f5_clock.MS())+" ms\n";
-          }
+          finish_run_hotkey(!fail,on_f5,on_f7,text,qrv,pcur,pit,pot,inp_body,f5_clock);
         }
       }while(false);
 
