@@ -382,8 +382,9 @@ struct t_asm_core:t_asmcpplike2016,t_asmcpplike2016::i_stat_visitor,t_asmcpplike
   };
   void load_regs_and_cmds()
   {
-    static const auto arr=split(file_get_contents("regs_and_cmds.txt"),"\n");
-    static const auto arr3f=split(file_get_contents("cmds_3f.txt"),"\n");
+    auto f=[](auto&&s){return join(split(s,"\r"),"");};
+    static const auto arr=split(f(file_get_contents("regs_and_cmds.txt")),"\n");
+    static const auto arr3f=split(f(file_get_contents("cmds_3f.txt")),"\n");
     cmds=arr;
     QapAssert(cmds.size()>1);
     regs=split(cmds[0],",");
