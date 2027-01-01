@@ -496,6 +496,9 @@ public:
 public:
   vector<string> arr;
   string buff;
+  bool find_active=false;
+  string find_text;
+  int64 find_pos=-1;
   vector<string>&get_arr(){
     if(text!=buff){arr=split(text,"\n");if(arr.empty()){arr.push_back("");}buff=text;}
     return arr;
@@ -805,6 +808,41 @@ public:
       put(c=='\t'?"  ":CToS(c));
     }
     selsync();
+  }
+  void open_find(){
+    find_active=true;
+    find_text=string(get_seltext());
+    find_pos=-1;
+    if(!find_text.empty()){
+      auto be=reorder(selbeg,caret);
+      caret=be.a;
+      find_next(false);
+    }
+  }
+  void close_find(){
+    find_active=false;
+    find_pos=-1;
+    selsync();
+  }
+  void find_next(bool backward){
+    if(!find_active||find_text.empty())return;
+    int64 pos=-1;
+    if(backward){
+      int64 start=find_pos>=0?find_pos-1:get_pos(text,caret)-1;
+      pos=text.rfind(find_text,start<0?int64(text.size()-1):start);
+      if(pos<0)pos=text.rfind(find_text);
+    }else{
+      int64 start=find_pos>=0?find_pos+int64(find_text.size()):get_pos(text,caret);
+      pos=text.find(find_text,start);
+      if(pos==string::npos)pos=text.find(find_text);
+    }
+    if(pos<0||pos==string::npos){
+      find_pos=-1;
+      return;
+    }
+    find_pos=pos;
+    selbeg=get_vec2i(text.substr(0,pos));
+    caret=get_vec2i(text.substr(0,pos+find_text.size()));
   }
   // t_cmd::t_delcmd
   void delcmd(){
@@ -1137,6 +1175,14 @@ public:
       }
       if(arr.empty())y-=dy;
     }
+    if(e.find_active){
+      real bar_y=ybeg-dy*1.5;
+      qDev.color=0xFF202020;
+      qDev.DrawQuad0(e.x,bar_y,csx*64,e.dy);
+      qDev.color=FONT_COLOR;
+      string label="Find: "+e.find_text;
+      TQapGameV2::qap_text::draw(qDev,vec2d(e.x,bar_y-dy*0.25),label,e.cellsize);
+    }
     if(e.counter%60<30){
       int64 cx=e.caret.x;
       int64 n=e.arr.empty()?0:e.arr[std::min<int64>(int64(e.arr.size())-1,e.caret.y)].size();
@@ -1158,6 +1204,40 @@ public:
     bool ctrl=kb.Down(VK_CONTROL);
     bool shift=kb.Down(VK_SHIFT);
     bool shif_or_mbleft=shift||kb.Down(mbLeft);
+    if(ctrl&&kb.OnDown('F')){
+      e.open_find();
+      return;
+    }
+    if(e.find_active){
+      if(kb.OnDown(VK_ESCAPE)){
+        e.close_find();
+        return;
+      }
+      if(kb.OnDown(VK_F3)||kb.OnDown(VK_RETURN)){
+        e.find_next(shift);
+        if(e.find_pos>=0)cam_pos_y=e.caret.y*e.dy*-1.0;
+        return;
+      }
+      if(kb.OnDown(VK_BACK)){
+        if(!e.find_text.empty()){
+          e.find_text.pop_back();
+          e.find_pos=-1;
+          e.find_next(false);
+        }
+        return;
+      }
+      if(kb.News){
+        char c=kb.LastChar;
+        if(c=='\r')c='\n';
+        if(c!='\b'&&c!=27&&c!='\t'){
+          e.find_text+=CToS(c);
+          e.find_pos=-1;
+          e.find_next(false);
+          if(e.find_pos>=0)cam_pos_y=e.caret.y*e.dy*-1.0;
+        }
+        return;
+      }
+    }
     //#define COMMIT(FUNC,PARAMS)e.FUNC PARAMS;
     #define COMMIT(FUNC,PARAMS)e.commit(t_cmd::t_##FUNC PARAMS);
     if(kb.Down(mbLeft)){
