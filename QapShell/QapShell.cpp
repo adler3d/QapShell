@@ -112,6 +112,184 @@ typedef double real;
 #include "pi_code.h"
 using std::vector;
 using std::string;
+#include <cstring>
+#include <stdint.h>
+
+namespace{
+  enum{
+    vm_exec_cpplike=0,
+    vm_exec_asmlike=1,
+    vm_exec_mashkod=2,
+    vm_exec_same_vm=0,
+    vm_exec_new_vm=1
+  };
+
+  bool compile_vm_source(int language,const string&source,string&compiled,string&error){
+    if(language==vm_exec_mashkod){
+      compiled=source;
+      return true;
+    }
+
+    string asmlike=source;
+    if(language==vm_exec_cpplike){
+      TAutoPtr<t_simple_stat_lex::t_block_stat> block;
+      auto r=load_obj_full_v2(block,asmlike);
+      if(!r.ok){error=r.msg;return false;}
+      t_core core;
+      core.src_code=asmlike;
+      core.use(block);
+      asmlike=core.top.out;
+    }else if(language!=vm_exec_asmlike){
+      error="unknown source language";
+      return false;
+    }
+
+    TAutoPtr<t_asmcpplike2016> tree;
+    auto parsed=load_obj_full_v2(tree,asmlike);
+    if(!parsed.ok){error=parsed.msg;return false;}
+
+    t_asm_core core;
+    core.cl_code=asmlike;
+    core.emit("jmp(\"begin\");");
+    core.use(tree);
+    core.emit("label(\"begin\");{VAR(\"int\",var_eax);pushlea(var_eax);push(ecx);call(\"func_main(int)\");add(esp,2);mov(eax,var_eax);}mov(err,1);");
+
+    auto&stage2=(t_asm_core_stage2&)core;
+    stage2.update_cmds();
+    for(int i=0;i<core.out.size();i++){
+      auto&line=core.out[i];
+      TAutoPtr<t_asm_core::t_cmd_stat> cmd;
+      auto r=load_obj_full_v2(cmd,line);
+      if(!r.ok){error=r.msg;return false;}
+      stage2.src_line=line;
+      stage2.use(*cmd.get());
+      if(!stage2.fails.empty()){error=stage2.fails;return false;}
+    }
+    compiled="/*\n"+join(core.lines,"\n")+"\n*/\n"+join(core.out,"\n");
+    return true;
+  }
+
+  bool vm_range_valid(const t_machine&machine,int start,int size){
+    return start>=0&&size>=0&&int64_t(start)+size<=machine.mem.size();
+  }
+
+  int run_vm_program(TGameVM*host,t_machine&machine){
+    for(;;){
+      machine.sim_n(1);
+      auto&reg=machine.reg;
+      auto trap=reg[err];
+      if(!trap)continue;
+      if(trap==1)return 0;
+      if(trap==31456){
+        int start=reg[eax],size=reg[ebx];
+        if(!vm_range_valid(machine,start,size))return -3;
+        int read=0;
+        if(host){
+          while(read<size&&host->vm_stdin_pos<host->vm_stdinp.size()){
+            machine.mem[start+read]=(unsigned char)host->vm_stdinp[host->vm_stdin_pos++];
+            read++;
+          }
+        }
+        reg[eax]=read;
+        reg[err]=0;
+        continue;
+      }
+      if(trap==31457){
+        int start=reg[eax],size=reg[ebx];
+        if(!vm_range_valid(machine,start,size))return -3;
+        if(host){
+          if(host->vm_stdout.size()+size>1024*1024*768)return -3;
+          for(int i=0;i<size;i++)host->vm_stdout.push_back((char)(machine.mem[start+i]&0xff));
+        }else{
+          string out;
+          out.reserve(size);
+          for(int i=0;i<size;i++)out.push_back((char)(machine.mem[start+i]&0xff));
+          std::cout.write(out.data(),out.size());
+        }
+        reg[eax]=size;
+        reg[err]=0;
+        continue;
+      }
+      if(trap==vm_exec_request){
+        int status=g_vm_exec_callback?g_vm_exec_callback(host,machine,reg[eax],reg[ebx],reg[ecx],reg[edx]):-1;
+        reg[eax]=status;
+        reg[err]=0;
+        continue;
+      }
+      return -3;
+    }
+  }
+
+  int run_vm_source(TGameVM*host,t_machine&caller,int source_addr,int source_size,int language,int mode){
+    if(source_size<=0||source_addr<0||int64_t(source_addr)+((int64_t(source_size)+3)/4)>caller.mem.size())return -1;
+    if(mode!=vm_exec_same_vm&&mode!=vm_exec_new_vm)return -1;
+
+    string source(source_size,'\0');
+    auto*bytes=reinterpret_cast<const unsigned char*>(caller.mem.data()+source_addr);
+    std::memcpy(source.data(),bytes,source_size);
+
+    string code,error;
+    if(!compile_vm_source(language,source,code,error)){
+      QapDebugMsg("VM dynamic compile failed: "+error);
+      return -2;
+    }
+
+    t_machine program;
+    program.load_mashkod_from_string(code);
+    if(program.arr.empty()){
+      QapDebugMsg("VM dynamic compile produced no instructions");
+      return -2;
+    }
+
+    auto*old_pmem=pmem;
+    auto*old_preg=preg;
+    struct t_vm_exec_context{
+      int*&pmem;int*&preg;int*old_pmem;int*old_preg;
+      t_vm_exec_context(int*&pmem,int*&preg,int*old_pmem,int*old_preg):pmem(pmem),preg(preg),old_pmem(old_pmem),old_preg(old_preg){}
+      ~t_vm_exec_context(){pmem=old_pmem;preg=old_preg;}
+    } context(pmem,preg,old_pmem,old_preg);
+
+    if(mode==vm_exec_same_vm){
+      auto saved_arr=std::move(caller.arr);
+      auto saved_arr2str=std::move(caller.arr2str);
+      auto saved_labels=std::move(caller.labels);
+      auto saved_regs=caller.reg;
+      caller.arr=std::move(program.arr);
+      caller.arr2str=std::move(program.arr2str);
+      caller.labels=std::move(program.labels);
+      caller.reg[eip]=0;
+      caller.reg[err]=0;
+      pmem=caller.mem.data();
+      preg=caller.reg.data();
+      int status=run_vm_program(host,caller);
+      std::copy(saved_regs.begin(),saved_regs.end(),caller.reg.begin());
+      caller.arr=std::move(saved_arr);
+      caller.arr2str=std::move(saved_arr2str);
+      caller.labels=std::move(saved_labels);
+      return status;
+    }
+
+    t_machine child;
+    child.mem.resize(caller.mem.size());
+    child.reg.resize(num_of_registers);
+    child.arr=std::move(program.arr);
+    child.arr2str=std::move(program.arr2str);
+    child.labels=std::move(program.labels);
+    child.dno=caller.dno;
+    child.reg[esp]=child.dno;
+    child.reg[ebp]=child.dno;
+    child.reg[eip]=0;
+    child.reg[err]=0;
+    pmem=child.mem.data();
+    preg=child.reg.data();
+    return run_vm_program(host,child);
+  }
+
+  struct t_vm_exec_registration{
+    t_vm_exec_registration(){g_vm_exec_callback=run_vm_source;}
+  } vm_exec_registration;
+}
+
 /*
 #define QapAssert(UNUSED)
 #define QapNoWay()
