@@ -1213,7 +1213,7 @@ public:
         e.close_find();
         return;
       }
-      if(kb.OnDown(VK_F3)||kb.OnDown(VK_RETURN)){
+      if(kb.OnDown(VK_RETURN)||(kb.OnDown(VK_DOWN)&&ctrl)){
         e.find_next(shift);
         if(e.find_pos>=0)cam_pos_y=e.caret.y*e.dy*-1.0;
         return;
