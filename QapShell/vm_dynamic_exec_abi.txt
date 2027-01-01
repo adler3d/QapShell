@@ -1,0 +1,29 @@
+Dynamic VM execution syscall
+============================
+
+Issue the syscall with:
+
+  mov(eax, source_address);
+  mov(ebx, source_byte_count);
+  mov(ecx, language);
+  mov(edx, execution_mode);
+  mov(err, -2000031457);
+
+The source starts at the first byte of the VM memory word at source_address.
+Bytes are packed into words as on the host (four source bytes per VM word).
+
+Language selectors:
+  0  cpplike
+  1  asmlike
+  2  mashkod
+
+Execution modes:
+  0  same VM: run with the caller's memory; restore its registers and program
+     after execution (except eax, which receives the syscall status)
+  1  new VM: run with fresh memory and registers; the caller's memory and
+     registers are unchanged except for the returned status in eax
+
+The syscall is synchronous. eax receives 0 on success, -1 for invalid
+arguments/selectors, -2 for a parse/compile failure, or -3 for a VM execution
+trap. Memory writes made in same-VM mode are retained. VM stdin/stdout requests
+are serviced by the host VM in either mode.

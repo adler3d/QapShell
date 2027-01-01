@@ -509,6 +509,12 @@ static void fuck_u_debugger()
 int*pmem=0;
 int*preg=0;
 int fmem=0;//TODO: sync with pmem;
+struct t_machine;
+struct TGameVM;
+using t_vm_exec_callback=int(*)(TGameVM*,t_machine&,int,int,int,int);
+t_vm_exec_callback g_vm_exec_callback=nullptr;
+// ABI: see QapShell/vm_dynamic_exec_abi.txt.
+constexpr int vm_exec_request=-2000031457;
 // Внутри области видимости t_machine / new_exec:
 //#define xmm(X)   freg[X]
 #define mem32 fmem
@@ -2882,6 +2888,11 @@ public:
             int start = vm.reg[edi];
             new_vm_inp(start,mpos,zDelta,kb);
             vm.reg[err] = 0;
+        }else
+        if(vm.reg[err] == vm_exec_request){
+            int status=g_vm_exec_callback?g_vm_exec_callback(this,vm,vm.reg[eax],vm.reg[ebx],vm.reg[ecx],vm.reg[edx]):-1;
+            vm.reg[eax]=status;
+            vm.reg[err]=0;
         }else break;
       }
     }else for(;;){
@@ -2897,6 +2908,11 @@ public:
           int n     = vm.reg[ebx];
           vm.reg[eax] = do_sys_write(start, n);
           vm.reg[err] = 0;
+      }
+      if(vm.reg[err] == vm_exec_request){
+          int status=g_vm_exec_callback?g_vm_exec_callback(this,vm,vm.reg[eax],vm.reg[ebx],vm.reg[ecx],vm.reg[edx]):-1;
+          vm.reg[eax]=status;
+          vm.reg[err]=0;
       }
       if(mode=='I'||vm.reg[err]||cur_depth>=depth)break;
     }
@@ -3317,6 +3333,12 @@ int console_main3(int argc,const char*argv[]){
             int n     = vm.reg[ebx];
             vm.reg[eax] = do_sys_write(start, n);
             vm.reg[err] = 0;
+            continue;
+        }
+        if(vm.reg[err] == vm_exec_request){
+            int status=g_vm_exec_callback?g_vm_exec_callback(nullptr,vm,vm.reg[eax],vm.reg[ebx],vm.reg[ecx],vm.reg[edx]):-1;
+            vm.reg[eax]=status;
+            vm.reg[err]=0;
             continue;
         }
         if(vm.reg[err] == 31458){
