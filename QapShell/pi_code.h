@@ -2,9 +2,9 @@ struct TMouseVMImpl:IMouseVMInput{
   TD3DGameBox*box=nullptr;
   bool enabled=false; // VM активна
   bool sink_mode=false; // получать ввод и без фокуса
-  vec2i frame_delta; // накоплено с прошлого кадра
-  vec2i pending_delta; // накоплено, но ещё не отправлено в VM
-  vec2i last_pos; // абсолютная позиция (для пары с клавой)
+  vec2i frame_delta{0,0}; // накоплено с прошлого кадра
+  vec2i pending_delta{0,0}; // накоплено, но ещё не отправлено в VM
+  vec2i last_pos{0,0}; // абсолютная позиция (для пары с клавой)
   bool last_pos_valid=false;
   bool setup_called=false;
   bool shutdown_called=false;

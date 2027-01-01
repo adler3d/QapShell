@@ -1206,6 +1206,8 @@ struct t_core:t_simple_stat_lex{
       }
       if(!is_int)
       {
+        if(accum.getType()!=retval.getType())
+          QapLexError("copy type mismatch: "+accum.getType()+" = "+retval.getType());
         QapAssert(cmd=="mov");
         cmd="copy";
       }

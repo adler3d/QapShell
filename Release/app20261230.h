@@ -16,6 +16,8 @@
     __asm("mov(eax,param_addr);mov(ptr[eax],param_v);");
     return addr+1;
   }
+  int hypot(int x,int y){int out=0;__asm("mov(eax,param_x);mov(ebx,param_y);hypot(eax,ebx);mov(var_out,eax);");return out;}
+  int sqrt(int v){int out=0;__asm("sqrt(eax,param_v);mov(var_out,eax);");return out;}
   int sys_read(int addr,int max_len){
     int out=0;__asm("mov(eax,param_addr);mov(ebx,param_max_len);mov(err,31456);mov(var_out,eax);");return out;
   }
@@ -107,6 +109,18 @@
     int x;int y;
     int get_ecx(){int ecx;__asm("mov(var_ecx,ecx);");return ecx;}
   };
+  vec2i vec2i(int x,int y){vec2i tmp;tmp.x=x;tmp.y=y;return tmp;};
+  int add(int addr,int v){return set_int(addr,v);}
+  int hypot(vec2i v){return hypot(v.x,v.y);}
+  vec2i sub(vec2i a,vec2i b){return vec2i(a.x-b.x,a.y-b.y);}
+  vec2i add(vec2i a,vec2i b){return vec2i(a.x+b.x,a.y+b.y);}
+  vec2i mul(vec2i a,int k){return vec2i(a.x*k,a.y*k);}
+  vec2i div(vec2i a,int k){return vec2i(a.x/k,a.y/k);}
+  int QapAssert(int cond){if(!cond){__asm("label(\"Run-time error!\");mov(err,-1);");};}
+  int QapAssert(int A,int B){if(A!=B){__asm("label(\"Run-time error!\");mov(err,-1);");};}
+  int min(int a,int b){if(a<b)return a;return b;}
+  int max(int a,int b){if(a>b)return a;return b;}
+  int clamp(int low,int top,int value){return min(max(low,value),top);}
   struct t_quad{
     // >: compiler this struct is POD
     // >: compiler please emit go(t_save_dev_ptr) and go(t_load_dev_ptr) methods for this struct.
@@ -662,7 +676,71 @@
     set_int(base+6,c.godmode);
     return 0;
   }*/
-
+  int CatmullRomEx(int p1,int p2,int p3,int p4,int t,int z){
+    int a=p2;
+    int b=p3-p1;
+    int c=2*p1-5*p2+4*p3-p4;
+    int d=3*(p2-p3)+p4-p1;
+    d=(d*t)/z;
+    d+=c;
+    d=(d*t)/z;
+    d+=b;
+    d=(d*t)/z;
+    return a+d/2;
+  }
+  vec2i VCatmullRom(vec2i a_,vec2i b,vec2i c,vec2i d_,int t,int z)
+  {
+    vec2i a=a_;vec2i d=d_;
+    int m=hypot(sub(b,c));
+    {
+      vec2i v=sub(a,b);
+      int D=hypot(v);
+      if(D)
+      {
+        a=add(b,div(mul(v,m),D));
+      }
+    }
+    {
+      vec2i v=sub(d,c);
+      int D=hypot(v);
+      if(D)
+      {
+        d=add(c,div(mul(v,m),D));
+      }
+    }
+    return vec2i(
+      CatmullRomEx(a.x,b.x,c.x,d.x,t,z),
+      CatmullRomEx(a.y,b.y,c.y,d.y,t,z)
+    );
+  }
+  struct vector_vec2i{
+    int p;int n;
+    int sys_add(int ref){p=set_int(p,ref);return p;}
+    int add(vec2i ref){sys_add(ref.x);sys_add(ref.y);n++;return p;}
+    vec2i get(int addr){
+      return vec2i(get_int(addr),get_int(addr+1));
+    }
+    int addr_at(int id){return p+(id-n)*2;}
+    vec2i at(int id){
+      return get(p+(id-n)*2);
+    }
+    int CatmullRom(vector_vec2i arr,int id){
+      QapAssert(arr.n>=2);
+      int n=arr.n;
+      vec2i a=arr.at(clamp(0,n-1,id-1));
+      vec2i b=arr.at(clamp(0,n-1,id+0));
+      vec2i c=arr.at(clamp(0,n-1,id+1));
+      vec2i d=arr.at(clamp(0,n-1,id+2));
+      int point_count=hypot(sub(b,c))/32;int z=point_count;
+      for(int i=0;i<point_count;i++)
+      {
+        int t=(i*z)/point_count;
+        add(VCatmullRom(a,b,c,d,t,z));
+      }
+      add(VCatmullRom(a,b,c,d,z,z));
+      return p;
+    }
+  };
   //template{class TYPE}struct vector{int p;int n;int cap;int elem_size;};
   struct t_app20261230{
     int inited=0;
@@ -810,7 +888,565 @@
       g.update_sobjms.v.n++;
       tmp.pod_copy_to(addr);
     }
-    int render(){
+int build_spline_static(vector_vec2i spline){
+  // 1. —эмплируем сплайн в плотный набор точек (x, z)
+  //    CatmullRom(arr, id) добавл€ет точки в arr.p и возвращает p.
+  //    Ќо нам нужно получить массив точек. ѕроще: использовать arr.at() после CatmullRom.
+  //    ќднако CatmullRom мутирует arr (добавл€ет точки в конец). Ёто неудобно.
+  //    ¬место этого Ч сэмплируем вручную через VCatmullRom.
+
+  int n=spline.n;
+  if(n < 2) return 0;
+
+  // —обираем плотные точки в локальный массив (через alloc)
+  // ‘ормат: пары (x, z) подр€д
+  int pts_p=alloc(0);  // начало
+  int pts_n=0;
+
+  int step=32;  // шаг сэмплировани€ (как в CatmullRom)
+  for(int i=0; i<n-1; i++){
+    vec2i a=spline.at(clamp(0, n-1, i-1));
+    vec2i b=spline.at(clamp(0, n-1, i+0));
+    vec2i c=spline.at(clamp(0, n-1, i+1));
+    vec2i d=spline.at(clamp(0, n-1, i+2));
+    int point_count=hypot(sub(b, c)) / step;
+    if(point_count < 1) point_count=1;
+    int z=point_count;
+    for(int k=0; k<point_count; k++){
+      int t=(k * z) / point_count;
+      vec2i p=VCatmullRom(a, b, c, d, t, z);
+      pts_p=set_int(pts_p, p.x);
+      pts_p=set_int(pts_p, p.y);
+      pts_n++;
+    }
+  }
+  // последн€€ точка
+  {
+    vec2i a=spline.at(clamp(0, n-1, n-3));
+    vec2i b=spline.at(clamp(0, n-1, n-2));
+    vec2i c=spline.at(clamp(0, n-1, n-1));
+    vec2i d=spline.at(clamp(0, n-1, n-1));
+    vec2i p=VCatmullRom(a, b, c, d, 1, 1);
+    pts_p=set_int(pts_p, p.x);
+    pts_p=set_int(pts_p, p.y);
+    pts_n++;
+  }
+
+  int base_p=pts_p - pts_n * 2;  // начало массива
+
+  // 2. ƒл€ каждой точки Ч куб с высотой по синусу
+  //    y=sin(index * 0.25) * 3
+  int y_scale=ffrom_int(3);
+  for(int i=0; i<pts_n; i++){
+    int x=get_int(base_p + i*2);
+    int z=get_int(base_p + i*2 + 1);
+    int y=fmul(fsin(fmul(ffrom_int(i), fc025())), y_scale);
+
+    // цвет Ч градиент по индексу
+    int r=64 + (i * 128) / pts_n;
+    int g_c=255 - (i * 128) / pts_n;
+    int b=128;
+    color=rgb(r, g_c, b);
+
+    sobj_add_cube3f(vec3f(x, y, z), ffrom_int(1), fc0());
+
+    // 3. Ђ—теныї по бокам Ч два куба слева и справа от точки
+    //    Ќаправление Ч от текущей точки к следующей
+    if(i + 1 < pts_n){
+      int nx=get_int(base_p + (i+1)*2);
+      int nz=get_int(base_p + (i+1)*2 + 1);
+      int dx=nx - x;
+      int dz=nz - z;
+      // нормаль: (-dz, dx), нормализуем
+      int len=fsqrt(fadd(fmul(ffrom_int(dx), ffrom_int(dx)), fmul(ffrom_int(dz), ffrom_int(dz))));
+      int over=0;int ot=fdiv(fc1(),ffrom_int(1000));
+      __asm("mov(eax,var_len);mov(ebx,var_ot);f_mov(xmm0,eax);f_mov(xmm1,ebx);f_cmpgt(eax,xmm0,xmm1);mov(var_over,eax);");
+      if(over){
+        int inv_len=fdiv(fc1(), len);
+        int nx_dir=fmul(ffrom_int(-dz), inv_len);
+        int nz_dir=fmul(ffrom_int(dx), inv_len);
+        int wall_offset=ffrom_int(2);
+        int wx=fadd(ffrom_int(x), fmul(nx_dir, wall_offset));
+        int wz=fadd(ffrom_int(z), fmul(nz_dir, wall_offset));
+        color=rgb(80, 80, 80);
+        sobj_add_cube3f(vec3f(wx, y, wz), ffrom_int(1), fc0());
+        // и с другой стороны
+        int wx2=fsub(ffrom_int(x), fmul(nx_dir, wall_offset));
+        int wz2=fsub(ffrom_int(z), fmul(nz_dir, wall_offset));
+        sobj_add_cube3f(vec3f(wx2, y, wz2), ffrom_int(1), fc0());
+      }
+    }
+  }
+
+  // 4. Ђћостыї между соседними точками Ч кубы посередине
+  for(int i=0; i+1<pts_n; i++){
+    int x1=get_int(base_p + i*2);
+    int z1=get_int(base_p + i*2 + 1);
+    int x2=get_int(base_p + (i+1)*2);
+    int z2=get_int(base_p + (i+1)*2 + 1);
+    int mx=(x1 + x2) / 2;
+    int mz=(z1 + z2) / 2;
+    int y=fmul(fsin(fmul(ffrom_int(i), fc025())), y_scale);
+    color=rgb(100, 150, 100);
+    sobj_add_cube3f(vec3f(mx, y, mz), ffrom_int(1), fc0());
+  }
+}
+void render_spline(){
+  if(tick==0){
+    // статика: танк (как раньше) + сплайн-трасса
+    sobj.VA.reserve(36*256);
+    sobj.IA.reserve(36*256);
+
+    // ... танк ...
+
+    // сплайн-трасса: задаЄм контрольные точки
+    vector_vec2i spline;
+    spline.p=alloc(0);
+    spline.n=0;
+    // контрольные точки: Ђзмейкаї вокруг танка
+    spline.add(vec2i(-200, -100));
+    spline.add(vec2i(-100, -200));
+    spline.add(vec2i(0, -100));
+    spline.add(vec2i(100, -200));
+    spline.add(vec2i(200, -100));
+    spline.add(vec2i(200, 100));
+    spline.add(vec2i(100, 200));
+    spline.add(vec2i(0, 100));
+    spline.add(vec2i(-100, 200));
+    spline.add(vec2i(-200, 100));
+
+    build_spline_static(spline);
+
+    add_sobj(-2);
+  }
+}
+int render(){
+  render_orig();
+  //render2();
+}
+int render_for_splines(){
+  g.update_sobjs.v.n=0;
+  g.update_dobjs.v.n=0;
+  g.update_sobjms.v.n=0;
+
+  int angle=fmul(ffrom_int(tick), fdiv(fctau(), ffrom_int(360)));  // tick * 2?/360
+
+  // ============================================================
+  // —¬≈“
+  // ============================================================
+  color=rgb(255,128,0);
+  g.lights.reserve(4);
+  g.lights.v.n=0;
+  g.use_lights=0;
+g.color=rgb(255,255,255);
+  t_light3f L;
+
+  // --- свет 0: над танком, качаетс€ по Y ---
+  L.color.x=fc1();L.color.y=fc1();L.color.z=fc1();
+  L.intensity=fc1();
+  {
+    auto od64=fmul(fc0125(), fc0125());
+    auto t=fmul(od64, ffrom_int(tick));
+    L.pos.x=fc0();
+    L.pos.y=fadd(ffrom_int(14), fmul(fc4(), fsin(t)));
+    L.pos.z=fc0();
+  }
+  {
+    g.use_lights=1;
+    auto addr=g.lights.addr_at(0);g.lights.v.n++;L.pod_copy_to(addr);
+  }
+
+  // --- свет 1: вращаетс€ по окружности вокруг танка ---
+  L.color.x=fc1();L.color.y=fc075();L.color.z=fc05();
+  L.intensity=fc1();
+  {
+    int angle2=fadd(angle, fcpi());
+    int R=ffrom_int(25);
+    L.pos.x=fmul(fcos(angle2), R);
+    L.pos.z=fmul(fsin(angle2), R);
+    L.pos.y=ffrom_int(10);
+  }
+  {
+    g.use_lights=1;
+    auto addr=g.lights.addr_at(1);g.lights.v.n++;L.pod_copy_to(addr);
+  }
+
+  // ============================================================
+  // —“ј“» ј: танк по центру
+  // ============================================================
+  g.update_sobjs.reserve(8);
+  qap_geom3f_sobj empty;
+  sobj=empty;
+
+  if(tick==0){
+    sobj.VA.reserve(36*64);sobj.VA.v.n=0;
+    sobj.IA.reserve(36*64);sobj.VA.v.n=0;
+
+    // --- корпус: 6 x 2 x 3 (ширина x высота x длина) ---
+    color=rgb(60,80,60);
+    sobj_add_cube3f(vec3f(fc0(), ffrom_int(2), fc0()), ffrom_int(2), fc0());
+    // раст€нуть куб: центр (0,2,0), half_size 2 -> 4x4x4. Ќужно 6x2x3.
+    // ѕроще: добавить несколько кубов, чтобы получить нужную форму.
+    //  орпус: три куба вдоль Z
+    color=rgb(70,90,70);
+    sobj_add_cube3f(vec3f(fc0(), ffrom_int(2), fneg(fc3())), ffrom_int(2), fc0());
+    sobj_add_cube3f(vec3f(fc0(), ffrom_int(2), fc0()),     ffrom_int(2), fc0());
+    sobj_add_cube3f(vec3f(fc0(), ffrom_int(2), fc3()),     ffrom_int(2), fc0());
+
+    // --- башн€: куб 2x2x2 на высоте 5 ---
+    color=rgb(90,110,90);
+    sobj_add_cube3f(vec3f(fc0(), ffrom_int(5), fc0()), ffrom_int(1), fc0());
+
+    // --- ствол: длинный куб вдоль +Z ---
+    color=rgb(50,60,50);
+    sobj_add_cube3f(vec3f(fc0(), ffrom_int(5), fc3()), ffrom_int(1), fc0());
+    sobj_add_cube3f(vec3f(fc0(), ffrom_int(5), fc6()), ffrom_int(1), fc0());
+
+    // --- колЄса: 3 пары (слева и справа) ---
+    color=rgb(40,40,40);
+    for(int side=-1; side<=1; side+=2){
+      for(int k=0; k<3; k++){
+        int z=ffrom_int(-6 + k*4);
+        int x=fmul(ffrom_int(side), fc3());
+        sobj_add_cube3f(vec3f(x, ffrom_int(0), z), ffrom_int(1), fc0());
+      }
+    }
+
+    // --- гусеницы: две длинные коробки по бокам ---
+    color=rgb(30,30,30);
+    for(int side=-1; side<=1; side+=2){
+      int x=fmul(ffrom_int(side), fc3());
+      sobj_add_cube3f(vec3f(x, ffrom_int(-1), fneg(fc3())), ffrom_int(1), fc0());
+      sobj_add_cube3f(vec3f(x, ffrom_int(-1), fc0()),     ffrom_int(1), fc0());
+      sobj_add_cube3f(vec3f(x, ffrom_int(-1), fc3()),     ffrom_int(1), fc0());
+    }
+
+    // --- Ђглазї башни: маленький куб спереди ---
+    color=rgb(200,50,50);
+    sobj_add_cube3f(vec3f(fc0(), ffrom_int(5), fneg(fc1())), ffrom_int(1), fc0());
+
+    add_sobj(-1);
+  }
+  render_spline();
+  // ============================================================
+  // ƒ»Ќјћ» ј: shared-объекты дл€ инстансов
+  // ============================================================
+
+  // --- shared id=2: кольцо из 6 кубов ---
+  sobj.VA.reserve(36*8);sobj.VA.v.n=0;
+  sobj.IA.reserve(36*8);sobj.VA.v.n=0;
+  color=rgb(0,200,255);
+  for(int k=0; k<6; k++){
+    int a=fmul(ffrom_int(k), fdiv(fctau(), ffrom_int(6)));
+    int x=fmul(fcos(a), fc2());
+    int z=fmul(fsin(a), fc2());
+    sobj_add_cube3f(vec3f(x, fc0(), z), ffrom_int(1), a);
+  }
+  add_shared_sobj(2);
+
+  // --- shared id=3: спутник Ч один куб ---
+  sobj.VA.reserve(36);sobj.VA.v.n=0;
+  sobj.IA.reserve(36);sobj.VA.v.n=0;
+  color=rgb(255,255,0);
+  sobj_add_cube3f(vec3f(fc0(), fc0(), fc0()), ffrom_int(1), fc0());
+  add_shared_sobj(3);
+
+  // ============================================================
+  // »Ќ—“јЌ—џ (sobjm)
+  // ============================================================
+  g.update_sobjms.reserve(16);
+
+  // --- sobjm_id=0: кольцо вращаетс€ вокруг танка ---
+  {
+    qap_geom3f_sobjm tmp;
+    tmp.sobjm_id=0;
+    tmp.sobj_id=2;
+    tmp.color=rgb(0,200,255);
+    tmp.need_use_color=1;
+    tmp.need_kill=0;
+
+    tmp.mat=mat4_rot_y(angle);
+    tmp.mat.m30=fc0();
+    tmp.mat.m31=ffrom_int(2);
+    tmp.mat.m32=fc0();
+
+    add(tmp);
+  }
+
+  // --- sobjm_id=1: спутник летает по окружности ---
+  {
+    qap_geom3f_sobjm tmp;
+    tmp.sobjm_id=1;
+    tmp.sobj_id=3;
+    tmp.color=rgb(255,255,0);
+    tmp.need_use_color=1;
+    tmp.need_kill=0;
+
+    int angle3=fmul(angle, ffrom_int(2));
+    int R=ffrom_int(18);
+    int x=fmul(fcos(angle3), R);
+    int z=fmul(fsin(angle3), R);
+    int y=fadd(ffrom_int(8), fmul(fc3(), fsin(angle3)));
+
+    tmp.mat=mat4_identity();
+    tmp.mat.m30=x;
+    tmp.mat.m31=y;
+    tmp.mat.m32=z;
+
+    add(tmp);
+  }
+
+  // --- sobjm_id=2: кольцо пульсирует и вращаетс€ в противофазе ---
+  {
+    qap_geom3f_sobjm tmp;
+    tmp.sobjm_id=2;
+    tmp.sobj_id=2;
+    tmp.color=rgb(255,100,255);
+    tmp.need_use_color=1;
+    tmp.need_kill=0;
+
+    int angle2=fadd(angle, fcpi());
+    auto od=fmul(fc0125(), fc0125());
+    auto t=fmul(od, ffrom_int(tick));
+    int scale=fadd(fc1(), fmul(fc05(), fsin(t)));  // 1..1.5
+
+    tmp.mat=mat4_rot_y(angle2);
+    tmp.mat.m00=fmul(tmp.mat.m00, scale);
+    tmp.mat.m02=fmul(tmp.mat.m02, scale);
+    tmp.mat.m20=fmul(tmp.mat.m20, scale);
+    tmp.mat.m22=fmul(tmp.mat.m22, scale);
+
+    tmp.mat.m30=fc0();
+    tmp.mat.m31=ffrom_int(6);
+    tmp.mat.m32=fc0();
+
+    add(tmp);
+  }
+
+  // ============================================================
+  // —ќќЅў≈Ќ»я
+  // ============================================================
+  g.msgs.reserve(1024); g.msgs.v.n=0;
+  auto msg="Tank in the center";
+  //if(inp.kb_down.int_at('A')){ msg="key A pressed"; }
+  add_msg(-400,-200,msg,rgb(0,255,128));
+  //add_msg(-400,-350,"Hi from cpplike lang",rgb(0,255,0));
+  auto ts="tick=";
+  add_msg(-400,+350,cat(ts,IToS(tick)),rgb(0,255,0));
+
+  g.version=75;
+  g.cursor.newpos.x=-9;
+  return 0;
+}
+int render2(){
+  g.update_sobjs.v.n=0;
+  g.update_dobjs.v.n=0;
+  g.update_sobjms.v.n=0;
+
+  int angle=fmul(ffrom_int(tick), fdiv(fctau(), ffrom_int(360)));  // tick * 2?/360
+
+  // ============================================================
+  // —¬≈“
+  // ============================================================
+  color=rgb(255,128,0);
+  g.lights.reserve(4);
+  g.lights.v.n=0;
+  g.use_lights=0;
+
+  t_light3f L;
+
+  // --- свет 0: над центром, качаетс€ по Y ---
+  L.color.x=fc1();L.color.y=fc1();L.color.z=fc1();
+  L.intensity=fc1();
+  {
+    auto od64=fmul(fc0125(), fc0125());
+    auto t=fmul(od64, ffrom_int(tick));
+    int y=fadd(ffrom_int(18), fmul(fc4(), fsin(t)));
+    L.pos.x=ffrom_int(0);
+    L.pos.y=y;
+    L.pos.z=ffrom_int(0);
+  }
+  {
+    g.use_lights=1;
+    auto addr=g.lights.addr_at(0);g.lights.v.n++;L.pod_copy_to(addr);
+  }
+
+  // --- свет 1: вращаетс€ по окружности в противофазе со статикой ---
+  L.color.x=fc1();L.color.y=fc05();L.color.z=fc05();
+  L.intensity=fc1();
+  {
+    int angle2=fadd(angle, fcpi());
+    int R=ffrom_int(45);
+    L.pos.x=fmul(fcos(angle2), R);
+    L.pos.z=fmul(fsin(angle2), R);
+    L.pos.y=ffrom_int(25);
+  }
+  {
+    g.use_lights=1;
+    auto addr=g.lights.addr_at(1);g.lights.v.n++;L.pod_copy_to(addr);
+  }
+
+  // ============================================================
+  // —“ј“» ј: Ђархипелагї Ч кольца кубов с высотой по радиусу
+  // ============================================================
+  g.update_sobjs.reserve(8);
+  qap_geom3f_sobj empty;
+  sobj=empty;
+
+  if(tick==0){
+    // 5 колец, в каждом k*6 кубов, радиус r=8 + ring*7, высота=sin(r*0.15)*5
+    int rings=5;
+    int total=0;
+    for(int ring=0; ring<rings; ring++) total+=(ring+1)*6;
+    sobj.VA.reserve(36*(total+8));
+    sobj.IA.reserve(36*(total+8));
+
+    for(int ring=0; ring<rings; ring++){
+      int n=(ring+1)*6;
+      int r_f=ffrom_int(8 + ring*7);
+      int y_f=fmul(fsin(fmul(r_f, fc025())), ffrom_int(5));  // высота по радиусу
+      for(int k=0; k<n; k++){
+        int a=fmul(ffrom_int(k), fdiv(fctau(), ffrom_int(n)));
+        int x=fmul(fcos(a), r_f);
+        int z=fmul(fsin(a), r_f);
+        // цвет по кольцу и углу
+        int r=64 + ring*40;
+        int g_c=128 + (k*128/n);
+        int b=255 - ring*40;
+        color=rgb(r, g_c, b);
+        sobj_add_cube3f(vec3f(x, y_f, z), ffrom_int(1), a);
+      }
+    }
+    add_sobj(-1);
+  }
+
+  // ============================================================
+  // ƒ»Ќјћ» ј: три shared-объекта дл€ инстансов
+  // ============================================================
+
+  // --- shared id=2: Ђкольцої Ч 8 кубов по окружности радиуса 3 ---
+  sobj.VA.reserve(36*16);
+  sobj.IA.reserve(36*16);
+  color=rgb(0,200,255);
+  for(int k=0; k<8; k++){
+    int a=fmul(ffrom_int(k), fdiv(fctau(), ffrom_int(8)));
+    int x=fmul(fcos(a), fc3());
+    int z=fmul(fsin(a), fc3());
+    sobj_add_cube3f(vec3f(x, fc0(), z), ffrom_int(1), a);
+  }
+  add_shared_sobj(2);
+
+  // --- shared id=3: Ђспутникї Ч один куб ---
+  sobj.VA.reserve(36);
+  sobj.IA.reserve(36);
+  color=rgb(255,255,0);
+  sobj_add_cube3f(vec3f(fc0(), fc0(), fc0()), ffrom_int(1), fc0());
+  add_shared_sobj(3);
+
+  // ============================================================
+  // »Ќ—“јЌ—џ (sobjm)
+  // ============================================================
+  g.update_sobjms.reserve(8);
+
+  // --- sobjm_id=0: вс€ статика вращаетс€ вокруг центра + качаетс€ по Y ---
+  {
+    qap_geom3f_sobjm tmp;
+    tmp.sobjm_id=0;
+    tmp.sobj_id=-1;
+    tmp.color=rgb(255,255,255);
+    tmp.need_use_color=1;
+    tmp.need_kill=0;
+
+    int cx=ffrom_int(0);   // центр архипелага Ч в (0,0)
+    int cz=ffrom_int(0);
+    int c=fcos(angle);
+    int s=fsin(angle);
+
+    auto od64=fmul(fc0125(), fc0125());
+    auto t=fmul(od64, ffrom_int(tick));
+    int y=fadd(ffrom_int(12), fmul(fc2(), fsin(t)));
+
+    tmp.mat=mat4_rot_y(angle);
+    int rcx=fsub(fmul(c, cx), fmul(s, cz));
+    int rcz=fadd(fmul(s, cx), fmul(c, cz));
+    tmp.mat.m30=fsub(cx, rcx);
+    tmp.mat.m31=y;
+    tmp.mat.m32=fsub(cz, rcz);
+
+    add(tmp);
+  }
+
+  // --- sobjm_id=1: кольцо вращаетс€ в противофазе и пульсирует ---
+  {
+    qap_geom3f_sobjm tmp;
+    tmp.sobjm_id=1;
+    tmp.sobj_id=2;
+    tmp.color=rgb(255,128,255);
+    tmp.need_use_color=1;
+    tmp.need_kill=0;
+
+    int angle2=fadd(angle, fcpi());
+    int c=fcos(angle2);
+    int s=fsin(angle2);
+
+    // пульсаци€ масштаба: 1 + 0.3*sin(tick*0.07)
+    auto od=fmul(fc0125(), fc0125());
+    auto t=fmul(od, ffrom_int(tick));
+    int scale=fadd(fc1(), fmul(fc05(), fsin(t)));  // 1..1.5
+
+    tmp.mat=mat4_rot_y(angle2);
+    // масштаб по XZ
+    tmp.mat.m00=fmul(tmp.mat.m00, scale);
+    tmp.mat.m02=fmul(tmp.mat.m02, scale);
+    tmp.mat.m20=fmul(tmp.mat.m20, scale);
+    tmp.mat.m22=fmul(tmp.mat.m22, scale);
+
+    tmp.mat.m30=fc0();
+    tmp.mat.m31=ffrom_int(12);
+    tmp.mat.m32=fc0();
+
+    add(tmp);
+  }
+
+  // --- sobjm_id=2: спутник летает по окружности ---
+  {
+    qap_geom3f_sobjm tmp;
+    tmp.sobjm_id=2;
+    tmp.sobj_id=3;
+    tmp.color=rgb(255,255,0);
+    tmp.need_use_color=1;
+    tmp.need_kill=0;
+
+    int angle3=fmul(angle, ffrom_int(2));  // в 2 раза быстрее
+    int R=ffrom_int(20);
+    int x=fmul(fcos(angle3), R);
+    int z=fmul(fsin(angle3), R);
+    int y=fadd(ffrom_int(20), fmul(fc3(), fsin(angle3)));  // по Y тоже синус
+
+    tmp.mat=mat4_identity();
+    tmp.mat.m30=x;
+    tmp.mat.m31=y;
+    tmp.mat.m32=z;
+
+    add(tmp);
+  }
+
+  // ============================================================
+  // —ќќЅў≈Ќ»я
+  // ============================================================
+  g.msgs.reserve(1024); g.msgs.v.n=0;
+  auto msg="Pulsating Archipelago";
+  //if(inp.kb_down.int_at('A')){ msg="key A pressed"; }
+  add_msg(-400,-200,msg,rgb(0,255,128));
+  //add_msg(-400,-350,"Hi from cpplike lang",rgb(0,255,0));
+  auto tick_str="tick=";
+  add_msg(-400,+350,cat(tick_str,IToS(tick)),rgb(0,255,0));
+
+  g.version=75;
+  g.cursor.newpos.x=-9;
+  return 0;
+}
+    int render_orig(){
       g.update_sobjs.v.n=0;
       g.update_dobjs.v.n=0;
       g.update_sobjms.v.n=0;
@@ -952,9 +1588,9 @@
   int angle=fmul(fmul(fc025(),ffrom_int(tick)), fdiv(fctau(), ffrom_int(360)));
   int c=fcos(angle*0);
   int s=fsin(angle*0);
-  auto od64 = fmul(fc0125(), fc0125());
-  auto t = fmul(od64, ffrom_int(tick));
-  int y = fadd(ffrom_int(19), fmul(fc2(), fsin(t)));
+  auto od64=fmul(fc0125(), fc0125());
+  auto t=fmul(od64, ffrom_int(tick));
+  int y=fadd(ffrom_int(19), fmul(fc2(), fsin(t)));
   // R=mat4_rot_y(angle)
   tmp.mat=mat4_rot_y(angle);
 
