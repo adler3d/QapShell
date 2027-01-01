@@ -222,6 +222,7 @@ namespace{
 
   int run_vm_source(TGameVM*host,t_machine&caller,int source_addr,int source_size,int language,int mode){
     if(source_size<=0||source_addr<0||int64_t(source_addr)+((int64_t(source_size)+3)/4)>caller.mem.size())return -1;
+    if(language<vm_exec_cpplike||language>vm_exec_mashkod)return -1;
     if(mode!=vm_exec_same_vm&&mode!=vm_exec_new_vm)return -1;
 
     string source(source_size,'\0');
