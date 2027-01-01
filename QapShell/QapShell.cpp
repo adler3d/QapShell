@@ -1213,8 +1213,9 @@ public:
         e.close_find();
         return;
       }
-      if(kb.OnDown(VK_RETURN)||(kb.OnDown(VK_DOWN)&&ctrl)){
-        e.find_next(shift);
+      bool find_backward=(kb.OnDown(VK_UP)&&ctrl)||(kb.OnDown(VK_RETURN)&&shift);
+      if(kb.OnDown(VK_RETURN)||(ctrl&&(kb.OnDown(VK_DOWN)||kb.OnDown(VK_UP)))){
+        e.find_next(find_backward);
         if(e.find_pos>=0)cam_pos_y=e.caret.y*e.dy*-1.0;
         return;
       }
@@ -1227,9 +1228,8 @@ public:
         return;
       }
       if(kb.News){
-        char c=kb.LastChar;
-        if(c=='\r')c='\n';
-        if(c!='\b'&&c!=27&&c!='\t'){
+        unsigned char c=static_cast<unsigned char>(kb.LastChar);
+        if(c>=32&&c!=127){
           e.find_text+=CToS(c);
           e.find_pos=-1;
           e.find_next(false);
@@ -1569,7 +1569,7 @@ public:
       const bool shift=kb.Down(VK_SHIFT);
       if(!ctrl)
       {
-        if(kb.OnDown(VK_ESCAPE))win.Close();
+        if(kb.OnDown(VK_ESCAPE)&&!get_ed().find_active)win.Close();
         if(kb.OnDown(VK_F1))w.set_tab_name("ed");
         //if(kb.OnDown(VK_F7))ShowWindow(GetConsoleWindow(),SW_HIDE);
         //if(kb.OnDown(VK_F8))ShowWindow(GetConsoleWindow(),SW_SHOW);
