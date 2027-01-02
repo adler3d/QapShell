@@ -1,3 +1,5 @@
+#include <functional>
+
 typedef QapTex QapTex;
 #if(0)
 class QapTex{

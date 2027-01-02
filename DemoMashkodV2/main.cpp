@@ -1,3 +1,5 @@
+#include <string_view>
+
 #ifndef DEF_BUILD_MICRO
 //#include "QapLite.h"
 //#include "TQapGameV2.inl"
@@ -135,8 +137,8 @@ F(CMD,less)\
 F(CMD,more)\
 F(CMD,nless)\
 F(CMD,nmore)\
-F(CMD,or)\
-F(CMD,and)\
+F(CMD,logical_or)\
+F(CMD,logical_and)\
 F(CMD,bwxor)\
 F(CMD,bwor)\
 F(CMD,bwand)\
@@ -156,7 +158,7 @@ F_INC_DEC(F,CMD,add_mulsd)\
 F(CMD,jz)\
 F(CMD,jnz)\
 F(CMD,mov)\
-F(CMD,not)\
+F(CMD,logical_not)\
 F(CMD,inv)\
 F(CMD,sqrt)\
 CMDS_LIKE_ADD(CMD,F)\
@@ -185,7 +187,7 @@ F_INC_DEC(F,CMD,bwandsd)\
 F(CMD,pop)\
 F(CMD,inc)\
 F(CMD,dec)\
-F(CMD,not)\
+F(CMD,logical_not)\
 F(CMD,inv)\
 /* CMDS_ONEPARAM_IS_OUT */
 
@@ -592,16 +594,16 @@ struct t_machine{
   void jnz(const int&dest,const int&src){if(src)jmp(dest);}
   void lea(const int&dest,const int&src){QapNoWay();}
   void mov(const int&,const int&){QapNoWay();}
-  void not(const int&,const int&){QapNoWay();}
+  void logical_not(const int&,const int&){QapNoWay();}
   void inv(const int&,const int&){QapNoWay();}
   void sqrt(const int&dest,const int&src){QapNoWay();}
   void lea(int&dest,const int&src){dest=(&src)-(&mem[0]);}
   void mov(int&dest,const int&src){dest=src;}
-  void not(int&dest,const int&src){dest=!bool(src);}
+  void logical_not(int&dest,const int&src){dest=!bool(src);}
   void inv(int&dest,const int&src){dest=-src;}
   void sqrt(int&dest,const int&src){dest=::sqrt(double(src));}
   //
-  void not(int&dest){dest=!bool(dest);}
+  void logical_not(int&dest){dest=!bool(dest);}
   void inv(int&dest){dest=-dest;}
   void pushlea(const int&src){push((&src)-(&mem[0]));}
   void loop(const int&dest){reg[ecx]--;if(!reg[ecx])return;mov(reg[eip],dest);}
@@ -625,7 +627,7 @@ struct t_machine{
   #undef REP
   #undef F
   //
-  #define F(CMD,DIR,OPER)void CMD##sd_##DIR(const int&b){mem[reg[edi]]=mem[reg[esi]]##OPER##b;DIR(reg[esi]);DIR(reg[edi]);}
+  #define F(CMD,DIR,OPER)void CMD##sd_##DIR(const int&b){mem[reg[edi]]=mem[reg[esi]] OPER b;DIR(reg[esi]);DIR(reg[edi]);}
   #define SD_INC_DEC(NAME,OPER)F(NAME,inc,OPER);F(NAME,dec,OPER);
   SD_INC_DEC(add,+);
   SD_INC_DEC(sub,-);
@@ -667,8 +669,8 @@ struct t_machine{
   F(bwxor,a^b )\
   F(bwor ,a|b )\
   F(bwand,a&b )\
-  F(or   ,a||b)\
-  F(and  ,a&&b)\
+  F(logical_or   ,a||b)\
+  F(logical_and  ,a&&b)\
   F(shr  ,a>>b)\
   F(shl  ,a<<b)\
   F(ushr  ,unsigned(a)>>b)\
@@ -755,7 +757,13 @@ struct t_machine{
   }
   static string cmd2body(int id){
     int cur_id=0;
-    #define F(BODY)if(id==cur_id++){return #BODY;};;
+    // Keep the command names used by the assembly text.
+    auto command_text=[](std::string_view body){
+      constexpr std::string_view prefix="logical_";
+      if(body.substr(0,prefix.size())==prefix)body.remove_prefix(prefix.size());
+      return string(body);
+    };
+    #define F(BODY)if(id==cur_id++){return command_text(#BODY);};;
     CMDS(F);
 if (id == 1449) return "f_mov(freg[dest],freg[src])";
 if (id == 1450) return "f_mov(freg[dest],fmem[src])";

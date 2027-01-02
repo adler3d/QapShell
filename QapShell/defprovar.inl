@@ -18,28 +18,34 @@ void DoReset()
 }
 #ifdef DEF_PRO_CLASSNAME
   #ifndef DEF_PRO_UNSAVEABLE
+    #ifdef DEF_PRO_TEMPLATE_DATAIO
+      // Delay lookup until the serializer specializations are defined.
+      #define DEF_PRO_SERIALIZER Serializer
+    #else
+      #define DEF_PRO_SERIALIZER Sys$$
+    #endif
     struct ProxySys$${
       #ifdef DEF_PRO_TEMPLATE_DATAIO
-        template<class TDataIO>
+        template<class TDataIO, template<class> class Serializer=Sys$$>
       #endif //DEF_PRO_TEMPLATE_DATAIO
       static void Save(TDataIO&IO,DEF_PRO_CLASSNAME()&ref)
       {
         #ifdef DEF_PRO_CLASSPARENT
-        Sys$$<DEF_PRO_CLASSPARENT()>::Save(IO,ref);
+        DEF_PRO_SERIALIZER<DEF_PRO_CLASSPARENT()>::Save(IO,ref);
         #endif
-        #define F(TYPE,NAME,VALUE)Sys$$<TYPE>::Save(IO,ref.NAME);
+        #define F(TYPE,NAME,VALUE)DEF_PRO_SERIALIZER<TYPE>::Save(IO,ref.NAME);
         DEF_PRO_VARIABLE(F);
         #undef F
       }
       #ifdef DEF_PRO_TEMPLATE_DATAIO
-        template<class TDataIO>
+        template<class TDataIO, template<class> class Serializer=Sys$$>
       #endif //DEF_PRO_TEMPLATE_DATAIO
       static void Load(TDataIO&IO,DEF_PRO_CLASSNAME()&ref)
       {
         #ifdef DEF_PRO_CLASSPARENT
-        Sys$$<DEF_PRO_CLASSPARENT()>::Load(IO,ref);
+        DEF_PRO_SERIALIZER<DEF_PRO_CLASSPARENT()>::Load(IO,ref);
         #endif
-        #define F(TYPE,NAME,VALUE)Sys$$<TYPE>::Load(IO,ref.NAME);
+        #define F(TYPE,NAME,VALUE)DEF_PRO_SERIALIZER<TYPE>::Load(IO,ref.NAME);
         DEF_PRO_VARIABLE(F);
         #undef F
       }
@@ -47,6 +53,7 @@ void DoReset()
         #undef DEF_PRO_TEMPLATE_DATAIO
       #endif //DEF_PRO_TEMPLATE_DATAIO
     };
+    #undef DEF_PRO_SERIALIZER
   #endif //DEF_PRO_UNSAVEABLE
   void operator=(DEF_PRO_CLASSNAME()&&ref){oper_set(std::move(ref));}
   DEF_PRO_CLASSNAME()(DEF_PRO_CLASSNAME()&&ref){DoReset();oper_set(std::move(ref));}

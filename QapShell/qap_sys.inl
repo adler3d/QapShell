@@ -13,6 +13,9 @@ namespace detail{
   };
 };
 
+template<typename TYPE,bool is_proxy>
+struct ProxySys$$;
+
 template<class TYPE>
 struct Sys$${
   static void Save(TDataIO&IO,TYPE&ref)
@@ -48,8 +51,6 @@ template<class TYPE>void QapLoadFromStrWithSizeOfType(TYPE&ref,const string&data
   QapLoad(IO,ref);
 }
 
-template<typename TYPE,bool is_proxy>
-struct ProxySys$$;
 template<typename TYPE>
 struct ProxySys$$<TYPE,true>
 {
