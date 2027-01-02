@@ -279,10 +279,10 @@ struct t_core:t_simple_stat_lex{
     return ps->get_method_by_name_and_params_types(parts[1],params_types);
   }
   bool check_method_fullname(const string&name){
-    if(name.find("::")==string::npos)return nullptr;
+    if(name.find("::")==string::npos)return false;
     auto parts=split(name,"::");auto sn=parts[0];QapAssert(parts.size()==2);
     auto*ps=name2struct(sn);
-    if(!ps)return nullptr;
+    if(!ps)return false;
     return ps->check_method(parts[1]);
   }
   t_func*get_func_by_name_and_params_types_raw(const string&name,const vector<string>&params_types){

@@ -1334,12 +1334,6 @@ public:
       }
       return r;
     }
-    bool has_grammar_error() const {
-      return error_cache.has_any_error();
-    }
-    bool has_grammar_error(int id) const {
-      return error_cache.has_error(id);
-    }
     template<size_t N=0>
     void main(array<t_lex,N>*plexs=nullptr)
     {

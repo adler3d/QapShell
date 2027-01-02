@@ -584,11 +584,11 @@ public:
   real sqr_dist_to(const vec2d&p)const{return (p-*this).SqrMag();}
   bool dist_to_point_less_that_r(const vec2d&p,real r)const{return (p-*this).SqrMag()<r*r;}
 public:
-  friend inline static real dot(const vec2d&a,const vec2d&b)
+  friend inline real dot(const vec2d&a,const vec2d&b)
   {
     return a.x*b.x+a.y*b.y;
   }
-  friend inline static real cross(const vec2d&a,const vec2d&b)
+  friend inline real cross(const vec2d&a,const vec2d&b)
   {
     return a.x*b.y-a.y*b.x;
   }
@@ -1716,6 +1716,8 @@ enum TMouseButton
   mbRight=258,
   mbMiddle=259,
 };
+template<class TYPE>struct Sys$$;
+
 class QapKeyboard
 {
 public:
@@ -2702,7 +2704,7 @@ public:
   }
 public:
   bool DrawPass(){return this->DynRes.pDev->DrawPass;}
-  void QapDev::BeginBatch()
+  void BeginBatch()
   {
     QapAssert(DrawPass());
     Batching=true;
@@ -2793,13 +2795,7 @@ public:
     this->Textured=Textured;
   }
   template<class QAP_TEX>
-  void BindTex(int Stage,QAP_TEX*pTex)
-  {
-    QapTex*Tex=pTex;
-    pDev->SetTexture(Stage,Tex?Tex->Tex:nullptr);
-    txf.set_ident();
-    Textured=Tex?true:false;
-  }
+  void BindTex(int Stage,QAP_TEX*pTex);
   void BindTex(int Stage,const nullptr_t)
   {
     pDev->SetTexture(Stage,nullptr);
@@ -3969,11 +3965,21 @@ public:
     Sys->pDev->SetTexture(lvl,Tex);
   };
 public:
-  void QapTex::operator=(const QapTex&)
+  void operator=(const QapTex&)
   {
     QapDebugMsg("fail");
   }
 };
+
+template<class QAP_TEX>
+void QapDev::BindTex(int Stage,QAP_TEX*pTex)
+{
+  QapTex*Tex=pTex;
+  pDev->SetTexture(Stage,Tex?Tex->Tex:nullptr);
+  txf.set_ident();
+  Textured=Tex!=nullptr;
+}
+
 #pragma once
 class GlobalEnv
 {
@@ -6103,7 +6109,7 @@ inline string CToS(const char&val){string tmp="";tmp.push_back(val);return tmp;}
 inline string UpperStr(const string&s){string str=s;for(int i=0;i<int(str.size());i++)str[i]=toupper(str[i]);return std::move(str);}
 inline string LowerStr(const string&s){string str=s;for(int i=0;i<str.size();i++)str[i]=tolower(str[i]);return std::move(str);}
 template<class TYPE,class FUNC>
-void QapCleanIf(vector<TYPE>&Arr,FUNC&Pred)
+void QapCleanIf(vector<TYPE>&Arr,FUNC&&Pred)
 {
   int last=0;
   for(int i=0;i<Arr.size();i++)

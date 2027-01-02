@@ -11,7 +11,7 @@
   #define RUSS_COLOR 0xFFff8800
   #define KWDS_COLOR 0xFFB080ff
   #define NUMS_COLOR 0xFFff8000
-  #define NUMS_COLOR_MID QapColor::Mix(NUMS_COLOR,FONT_COLOR,0.75+0.125);
+  #define NUMS_COLOR_MID QapColor::Mix(NUMS_COLOR,FONT_COLOR,0.75+0.125)
 #else
   #define FONT_COLOR 0xffFFFFFF
   #define BACK_COLOR 0xff000000
@@ -23,7 +23,7 @@
   #define RUSS_COLOR 0xFFffffAA
   #define KWDS_COLOR 0xFFB080ff
   #define NUMS_COLOR 0xFFff8000
-  #define NUMS_COLOR_MID QapColor::Mix(NUMS_COLOR,FONT_COLOR,0.75+0.125);
+  #define NUMS_COLOR_MID QapColor::Mix(NUMS_COLOR,FONT_COLOR,0.75+0.125)
 #endif
 
 #define tab_name_size_limit 128
@@ -56,6 +56,8 @@ bool is_cursor_shown(){
 #include <algorithm>
 #include <stdio.h>
 #include <map>
+#include <unordered_map>
+#include <string_view>
 #undef small
 using std::map;
 using std::pair;
@@ -967,7 +969,7 @@ public:
     return buf;
   };
   static QapStrFinder&get_qsf_for_kws(){
-    static auto&qsf=QapStrFinder::fromArr(get_list_of_kws());
+    static auto qsf=QapStrFinder::fromArr(get_list_of_kws());
     return qsf;
   }
   static void draw(QapDev&qDev,t_editor_v0&e,real ybeg,real yend,vec2d mpos,string&msg){
@@ -1072,7 +1074,7 @@ public:
                   auto n=(uchar)text[z];
                   if(n=='.'||cm_nums[n])continue;
                 }
-                qDev.color=prev_is_sep?NUMS_COLOR:NUMS_COLOR_MID;
+                qDev.color=prev_is_sep?QapColor(NUMS_COLOR):NUMS_COLOR_MID;
                 //offset=TQapGameV2::qap_text::draw(qDev,offset,text.substr(i,z-i),e.cellsize);
                 offset=DrawNormalText(qDev,NormFont,offset.x,offset.y,text.substr(i,z-i));
                 i+=z-i;
@@ -1080,7 +1082,7 @@ public:
                 prev_is_sep=false;
                 return false;
               }
-              qDev.color=prev_is_sep?NUMS_COLOR:NUMS_COLOR_MID;
+              qDev.color=prev_is_sep?QapColor(NUMS_COLOR):NUMS_COLOR_MID;
               prev_is_sep=false;
             }else{
               prev_is_sep=is_sep;
